@@ -1,4 +1,4 @@
-# Inner Pages — Frontend
+# makth — Frontend
 
 React 18 SPA with TypeScript, Vite, Tailwind CSS, TanStack Query, Playwright.
 
@@ -14,13 +14,16 @@ React 18 SPA with TypeScript, Vite, Tailwind CSS, TanStack Query, Playwright.
 - Path aliases: import via `@/`, `@components/`, `@hooks/`, etc.
 - No routing library — single-page app with conditional rendering on `activeView`. Implemented a custom `useRouter` hook that synchronizes navigation state with URL query parameters and HTML5 history events (`popstate`) to enable browser/mobile back-button navigation and reload preservation.
 - Zod v4 for API response validation (in `utils/api.ts`)
-- ChatView always mounted (CSS `hidden` class) — preserves chat state across view switches
+- ChatView (`PastConversationsView`) always mounted (CSS `hidden` class) alongside inline `AnchoredChatPanel` instances on Journal and Patterns; note `standaloneChatNav` is `false` in `src/config/features.ts`
+- Styling uses CSS custom properties in `src/styles/tokens.css`, self-hosted `@fontsource/instrument-sans` & `@fontsource/quicksand`, Tailwind selector `darkMode: ['selector', '[data-mode="dark"]']`, and custom token keys (`paper`, `panel`, `ink`, `muted-ink`, `brand`, `brand-text`, `line`, `control`)
 
 ## Architecture
-- **Feature-based components:** `auth/`, `journal/`, `chat/`, `settings/`, `admin/`, `landing/`, `layout/`, `common/`
-- **No router:** `App.tsx` renders the active view (values: `journal`, `discoveries`, `chat`, `settings`, `admin`, `feedback`) based on query parameters parsed by the `useRouter` hook, making the URL the single source of truth.
-- **State:** AuthContext (global auth), ThemeContext (preferences), TanStack React Query (server data), local state for ephemeral UI, useRouter (navigation)
-- **SSE chat streaming:** `useChatStream` hook manages streaming state via `fetch()` + `ReadableStream`, with `AbortController` for cancellation. ConnectionState (`connected` | `disconnected` | `failed`) reflects whether a chat is loaded and ready. ChatView is always mounted (CSS `hidden`) to preserve state across view switches.
+- **Feature-based components:** `auth/`, `journal/`, `discoveries/` ("Patterns"), `chat/`, `settings/`, `admin/`, `landing/`, `layout/`, `common/`
+- **No router:** `App.tsx` renders the active view (values: `journal`, `discoveries` ("Patterns"), `chat` ("Past conversations"), `settings`, `admin`, `feedback`) based on query parameters parsed by the `useRouter` hook, making the URL the single source of truth.
+- **Navigation & quiet writing shell:** `AppShell.tsx` (`>= 900px` `220px` left rail, `< 900px` bottom bar via `useIsDesktop`) + `ShellContext` (`writingActive` fade-in-place chrome, `registerBeforeLeave` save-flush hook before view transitions or creating a new entry).
+- **State:** AuthContext (global auth), ThemeContext (light/dark/system + S/M/L/XL size preferences; accent/fontStyle fields retained on API schema but fixed in v2), ShellContext (quiet chrome & navigation save guard), TanStack React Query (server data), local state for ephemeral UI, useRouter (navigation)
+- **SSE chat streaming & anchored threads:** `useChatStream` hook manages streaming state via `fetch()` + `ReadableStream` (`openAnchoredChat()` + `sendMessage()`), with `AbortController` for cancellation and `ChatAnchor` metadata (`linked_entry_id`, `context_type`, `source_*`). `AnchoredChatPanel` opens as a `380px` desktop split pane or `78dvh` mobile bottom sheet beside `JournalPage` and `DiscoveriesView`, with `"Anything you want to keep?"` takeaway entry creation on close; `PastConversationsView` (exported also as `ChatView`) stays mounted for `Settings > Past conversations`.
+- **Feature flags:** Legacy UI controls (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`) and unbuilt backend capabilities (`echo`, `noteImport`, `dataExport`, `accountDeletion`) are gated in `src/config/features.ts`.
 - **Offline/Sync:** Keystrokes are instantly persisted locally to IndexedDB via Yjs + `y-indexeddb` per journal entry, making the local document the source of truth. Unsynced changes (including offline-created drafts starting with `draft-`) are written to `localStorage` and synced to the backend in the background via `useBackgroundSync` hook (online/focus listeners, 30s interval) which calls `syncService.syncUnsyncedEntries()` to map draft IDs to MongoDB ObjectIds.
 - **Tiptap Rich Text Editor:** Journal editing powered by Tiptap v3 (`useEditor`), synchronized with Yjs collaboration document (`ydoc`). Floating contextual bubble menu (`EditorBubbleMenu.tsx`) built with `@tiptap/extension-bubble-menu` and `@tiptap/extension-link`. Transmits `content_json` AST subdocuments to API endpoints. Supports multi-mime HTML/plain text clipboard copying (`ClipboardItem`).
 - **Barrel exports:** each component directory has `index.ts`
@@ -66,6 +69,7 @@ To add a new `VITE_*` env var, update these 3 places:
 - Do NOT use relative imports like `../../` when `@components/` alias exists
 
 ## Reference docs
+- `DESIGN.md` — makth v2 design system, CSS tokens, Tailwind mapping, brand geometry, `-v2` static icon cache rules, motion, and feature flags
 - `README.md` — setup guide, features overview, user flow, configuration
 - `docs/features/` — feature-specific docs (tag system, local-first editor, SSE chat streaming)
 - `docs/adr/` — architecture decision records

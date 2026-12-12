@@ -1,4 +1,4 @@
-# Inner Pages
+# makth (formerly Inner Pages)
 
 AI-powered private journaling app. Backend: FastAPI + MongoDB. Frontend: React + Vite.
 
@@ -10,7 +10,7 @@ local-only repo that is not part of this one. It is the "why"; this repo is the 
 When `planning/` is present, read these before planning or scoping feature work:
 - `planning/intro.md` — what the project is, and how work moves through it
 - `planning/goals.md` — active goals and their `[G-n]` identifiers
-- `planning/design-philosophy.md` — product positioning and guardrails
+- `planning/philosophy.md` — core product philosophy, identity, positioning, and guardrails
 
 Goals are referenced from code and commits by identifier (e.g. `[G-4]`), so those
 IDs are the link between intent here and implementation in `backend/` / `frontend/`.
@@ -85,5 +85,6 @@ Single instance via `docker compose up -d mongodb --no-build` (network: `my-inne
 - Keep `AGENTS.md` files updated alongside code changes in the same PR
 
 ## Reference docs
+- `DESIGN.md` — makth v2 design system, brand identity, logo geometry, CSS tokens (`tokens.css`), Staircase grammar, motion, and feature flags
 - `docs/architecture/overview.md` — system architecture overview
 - `docs/changelog.md` — project changelog

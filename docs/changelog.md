@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **makth Brand & Design System v2 (`[G-19]`)**: Rebranded visible UI and metadata from Inner Pages to **makth** (`مکث`), added self-hosted `Instrument Sans` (`400`/`500`/`600`) & `Quicksand` (`700`), CSS custom property tokens (`frontend/src/styles/tokens.css`), selector dark mode (`[data-mode="dark"]`), outlined SVG wordmarks & `-v2` static icons (`favicon-v2.svg`, `icon-*-v2.png`, `apple-touch-icon-v2.png`), `<Mark>`, `<Lockup>`, `<WaitMark>`, and canonical design/brand spec (`DESIGN.md`).
+- **Quiet Writing & Responsive AppShell (`[G-19]`)**: Replaced top `Header` and `Sidebar` with `AppShell` (`220px` left rail on `>=900px`, bottom tab bar on `<900px` via `useIsDesktop`), `ShellContext` flush-on-navigation save guard, and quiet writing mode (chrome fades in place while preserving layout bounds until `Escape` or outside `pointerdown`).
+- **Calm Journal List & Client Date Search (`[G-19]`)**: Simplified `JournalTimeline` into single-line rows grouped by month with faint trailing dates and icon-toggled search matching entry text, typed `#tags`, and localized dates (`dateUtils.ts`).
+- **Landing Writer & Restyled Secondary Views (`[G-19]`)**: Rebuilt `LandingPage` around `LandingWriter` Staircase animation (pause on pointer/touch and `prefers-reduced-motion` support) and restyled `DiscoveriesView` ("Patterns"), `SettingsView` (grouped hairlines, S/M/L/XL preview), `AuthShell`/Auth pages, `PrivacyModal`, `AlphaWarningModal`, and Sentry `ErrorBoundary`.
+- **Anchored Conversations & Past Conversations (`[G-19]`)**: Added anchor metadata (`linked_entry_id`, `context_type`, `source_title`, `source_quote`, `source_date`) + `?linked_entry_id=` filter on `GET /api/v0/chats` and `open_anchored` SSE streaming (`POST /api/v0/chat/stream`) omitting `UserModel` baseline injection; built `AnchoredChatPanel` / `ConversationThread` (`380px` side pane / `78dvh` sheet), soft 6-message boundary notice, `"Anything you want to keep?"` follow-up entry creation, per-entry `"Conversations about this entry"` list, and `Settings > Past conversations` (`PastConversationsView`).
+
+### Changed & Removed
+- Gated legacy/deferred surfaces behind `frontend/src/config/features.ts` (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`, `echo`, `noteImport`, `dataExport`, `accountDeletion`), removed journal Share buttons and unused mood-dot UI, and retired `.landing-*` stylesheet classes and legacy v1 color/font pickers.
+
+### Fixed
+- Fixed Groq provider preset identifier in `useLlmProviders.ts` (`groq/openai/gpt-oss-120` → `groq/openai/gpt-oss-120b`).
+- Guarded `scrollIntoView` in `useChatScroll.ts` for jsdom test environments and shared responsive `useIsDesktop` hook between `AppShell` and `AnchoredChatPanel`.
+
 ## [v0.6.1-alpha] - 2026-11-25
 
 ### Fixed & Improved

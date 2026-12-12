@@ -1,6 +1,6 @@
-# Inner Pages - Backend
+# makth - Backend
 
-FastAPI backend with MongoDB for journaling app with authentication, AI-powered reflections, and real-time AI chat.
+FastAPI backend with MongoDB for makth (formerly Inner Pages): journaling with authentication, pattern detection, and anchored SSE AI conversations.
 
 ## Quick Start
 
@@ -89,15 +89,15 @@ Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and
 - **Memory** (`/api/v0/memory`) — user model (dev only)
   - `POST /update-user-model` — manual LLM re-build
   - `GET /user-model` — inspect current model
-- **Chats** (`/api/v0/chats`) — persistent chat storage (JWT required)
-  - `GET /chats` — list chats (paginated, `?page=1&page_size=50`)
-  - `GET /chats/{chat_id}` — get single chat with full messages
+- **Chats** (`/api/v0/chats`) — persistent anchored/standalone chat storage (JWT required)
+  - `GET /chats` — list chats (paginated `?page=1&page_size=50`, optional `?linked_entry_id=<id>`)
+  - `GET /chats/{chat_id}` — get single chat with messages and anchor metadata (`linked_entry_id`, `context_type`, `source_title`, `source_quote`, `source_date`)
   - `DELETE /chats/{chat_id}` — delete a chat
 
 ### SSE Streaming
 - **Chat** (`POST /api/v0/chat/stream`) — stream AI chat responses via Server-Sent Events
 
-  **Request:** `{ "content": "...", "chat_id": "<id>", "message_id": "<uuid>", "edit_message_index": <int> }`
+  **Request:** `{ "content": "...", "chat_id": "<id>", "message_id": "<uuid>", "edit_message_index": <int>, "open_anchored": <bool>, "linked_entry_id": "<id>", "context_type": "journal|pattern|echo", "source_title": "...", "source_quote": "...", "source_date": "..." }`
   **Events:** `context_loaded` → `ack` → `token`* → `done` | `error`
 
   Authenticated via HttpOnly `access_token` cookie. Cancel by aborting the HTTP request.

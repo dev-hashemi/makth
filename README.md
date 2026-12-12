@@ -1,42 +1,42 @@
-# 📓 Inner Pages
+# makth
 
-> An AI-powered journaling space for deep self-knowledge and inner clarity.
-
----
-
-## ✨ What Is This?
-
-**Inner Pages** is a private journal where you can write, discuss entries with AI, and explore recurring themes grounded in your writing.
-
-Write freely. See yourself more clearly. Grow.
+> **makth** (`مکث`): Persian for *pause* — a private place to write that helps you notice what you keep returning to, in your own words.
 
 ---
 
-## 🪄 How It Works
+## What It Is
 
-1. **✍️ Write** — Pour your thoughts onto the page. No judgment, no pressure.
-2. **💬 Chat** — Talk through a journal entry or a thought with AI. Your conversations are saved.
-3. **💡 Explore** — Use Discoveries to see recurring themes and the journal excerpts behind them.
+**makth** is a quiet, local-first journaling web app with passage-anchored AI conversations and recurring-pattern reflection.
 
----
-
-## 🔒 Your Privacy Matters
-
-Your journal is yours alone. Entries are protected behind secure authentication, never shared, never exposed. Just you and your words.
+- **Quiet writing (`JournalPage`)**: Focused writing hides navigation and entry chrome in place as soon as the cursor enters the title or body (`Escape` or clicking outside reveals chrome). Keystrokes persist locally via Yjs + IndexedDB and sync automatically in the background.
+- **Calm chronological journal (`JournalTimeline`)**: Single-line entries grouped by month with faint trailing dates, client/server search across words, dates, and typed `#tags`, plus date sorting.
+- **Anchored conversations (`AnchoredChatPanel`)**: Open **"Explore in chat"** from an entry menu or pattern card to reflect in a `380px` side pane (desktop) or bottom sheet (mobile) with the passage pinned above the thread, a gentle turn boundary at 6+ messages, and an **"Anything you want to keep?"** flow that saves only your own words as a follow-up entry. Older threads remain accessible under each entry and in **Settings > Past conversations**.
+- **Patterns (`DiscoveriesView`)**: Surfaces recurring themes paired verbatim with your dated excerpts (`You wrote, ...`) and an option to explore a pattern in context.
 
 ---
 
-## 💛 Who Is This For?
+## Privacy Posture
 
-- Reflective souls seeking self-knowledge
-- People working on personal growth
-- Those using journaling alongside therapy
-- Overthinkers craving clarity
-- Anyone who just needs a quiet place to think
+Your writing is stored on our server so it follows you across devices. AI reflection features send context to configured third-party inference providers with zero-training policies. Data is **not** end-to-end encrypted. Always verify provider configurations (`OPENROUTER_API_KEY`, admin LLM provider settings) against your deployment requirements.
 
 ---
 
-## ⚠️ A Small but Important Note
+## Documentation Index
 
-This is a self-reflection tool, not a mental health product. If you're going through something serious, please reach out to a qualified professional. 💙
+- **[DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md)** — makth v2 design system, tokens (`tokens.css`), stepped-pause logo geometry, Staircase grammar, `-v2` cache rules, and feature flags.
+- **[docs/architecture/overview.md](file:///home/ali/projects/inner-pages/docs/architecture/overview.md)** — Full-stack FastAPI + React + MongoDB/Redis architecture, data flows, and security model.
+- **[docs/changelog.md](file:///home/ali/projects/inner-pages/docs/changelog.md)** — Release history and `[Unreleased]` changelog.
+- **[backend/README.md](file:///home/ali/projects/inner-pages/backend/README.md)** & **[frontend/README.md](file:///home/ali/projects/inner-pages/frontend/README.md)** — Setup, environment variables, commands, and testing guides.
 
+---
+
+## Development Quick Start
+
+From the monorepo root:
+
+```bash
+make run        # Start backend (uvicorn --reload :8000) and frontend (Vite :5173)
+make stop       # Stop both processes
+```
+
+See [backend/README.md](file:///home/ali/projects/inner-pages/backend/README.md) (`uv sync`, `USE_MOCK_LLM=true`) and [frontend/README.md](file:///home/ali/projects/inner-pages/frontend/README.md) (`npm test`, `npm run test:e2e`) for full test and environment instructions.

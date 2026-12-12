@@ -1,6 +1,6 @@
-# Inner Pages - Frontend
+# makth - Frontend
 
-React + TypeScript journaling app with authentication and AI-powered reflections.
+React + TypeScript journaling app (`makth`, `مکث`) with local-first Tiptap/Yjs editing, passage-anchored AI conversations, and recurring pattern detection.
 
 ## Quick Start
 
@@ -13,18 +13,23 @@ npm run dev
 
 ```
 src/
+├── assets/brand/      # Outlined makth SVG marks & lockups
 ├── components/
-│   ├── landing/       # Landing page (pre-auth)
-│   ├── auth/          # Authentication (Login, Register, etc)
-│   ├── journal/       # Journal entries, pages, tags
-│   ├── chat/          # AI Chat (ChatView, ChatHistorySidebar, MarkdownRenderer)
-│   ├── settings/      # User settings
-│   ├── layout/        # Header, Sidebar
-│   └── common/        # Reusable components (DropdownMenu, IconButton)
-├── contexts/          # React contexts (AuthContext)
-├── hooks/             # Custom hooks (useChatStream, useJournalEntries, useSettings, usePageFlip)
-├── types/             # TypeScript types (includes chat types)
-└── utils/             # Helpers (theme, errorHandler, fonts, textDirection, api)
+│   ├── landing/       # LandingPage, LandingWriter (Staircase self-writing demo)
+│   ├── auth/          # AuthShell, LoginPage, RegisterPage, ForgotPasswordPage, EmailVerificationPage
+│   ├── journal/       # JournalView, JournalPage (quiet mode), JournalTimeline, EditorBubbleMenu
+│   ├── discoveries/   # DiscoveriesView ("Patterns"), JourneySection, EmergingSection
+│   ├── chat/          # AnchoredChatPanel, ConversationThread, PastConversationsView, MarkdownRenderer
+│   ├── settings/      # SettingsView, ActiveSessionsCard
+│   ├── admin/         # AdminView (lazy-loaded)
+│   ├── layout/        # AppShell (left rail / bottom bar), AlphaWarningModal
+│   └── common/        # Mark, Lockup, WaitMark, ConfirmModal, PrivacyModal, CopyButton
+├── config/            # Feature flags (features.ts)
+├── contexts/          # AuthContext, ThemeContext, ShellContext
+├── hooks/             # useChatStream, useJournalEntries, useJournalAutosave, useRouter, useIsDesktop, etc.
+├── styles/            # Design tokens (tokens.css)
+├── types/             # TypeScript interfaces + Zod response schemas
+└── utils/             # Helpers (api, themeTokens, offlineStorage, fonts, textDirection, errorHandler)
 ```
 
 ## Configuration (Environment Variables)
@@ -49,24 +54,14 @@ To add a new variable in production (e.g. `VITE_SENTRY_DSN`), you must also crea
 
 ## Features
 
-- **Landing Page** - Calm, reflective pre-auth page with app overview
-- **Authentication** - Login/Register with email verification (via Resend)
-- **Journal** - Entries with tags, page flip animations
-- **Journal Navigation** - Right sidebar with search, sort, and filter capabilities
-  - Access via list icon in top-right corner (journal section only)
-  - Real-time search across titles and content
-  - Sort by date (newest/oldest) or title (A-Z/Z-A)
-  - Multi-select tag filtering
-  - Click any entry to jump directly to that page
-  - Visual highlighting of current journal
-  - Closes when clicking outside sidebar
-- **AI Chat** - Real-time AI chat via SSE streaming over HTTP. Conversations persisted
-  (survive sessions), browsable via right sidebar. Lazy-created on first message.
-  Auto-title from first user message. Per-message delivery status (sending/delivered/failed).
-  Cancel streaming mid-response via AbortController. Access via list icon in top-right corner
-  (chat section). Preserved across view switches within a session.
-- **Themes** - Vintage, minimal, dark
-- **Settings** - Font, size, theme, ambient sound
+- **Landing Page (`LandingWriter`)** - Staircase self-writing animation with human pauses, pointer/reduced-motion handling, quiet privacy overview, and `"Start writing"` / `"Sign In"` entry points
+- **Authentication** - Email/password, Google OAuth, and email verification (via Resend)
+- **Quiet Writing & Journal (`JournalPage`, `JournalTimeline`)** - Local-first Tiptap + Yjs editing with chrome that fades in place on focus (`Escape` or outside pointerdown reveals), calm month-grouped one-line rows with faint trailing dates, client/server search across titles/text/dates/`#tags`, and date sorting
+- **Anchored Conversations (`AnchoredChatPanel`, `PastConversationsView`)** - Opens beside an entry (380px right pane) or below on mobile (78dvh sheet) with pinned source passage (`You wrote, ...`), SSE streaming via `POST /api/v0/chat/stream` (`open_anchored=True` for opening reflections), gentle `>= 6` message boundary notice, and `"Anything you want to keep?"` takeaway entry creation on close. Past threads are listed under each entry and in **Settings > Past conversations**.
+- **Patterns (`DiscoveriesView`)** - Recurring-theme observations paired with verbatim clickable entry excerpts and inline `"Explore in chat"`
+- **Settings (`SettingsView`)** - Light / Dark / System mode, S / M / L / XL writing size preview, Past conversations, Active Devices & Sessions, About, and Feedback
+
+See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, logo geometry, `-v2` static icon cache rules, and feature flags.
 
 ## Tech Stack
 
@@ -97,7 +92,6 @@ npm run test:e2e
 Single-page app with feature-based organization. Auth state via Context API. Single-page navigation via custom `useRouter` hook synchronized with URL query parameters and HTML5 history events (`popstate`), conditionally rendering active views (`journal` | `discoveries` | `chat` | `settings` | `admin` | `feedback`).
 
 **User Flow:**
-1. Unauthenticated users see landing page
-2. Click "Start Writing" → Login/Register
-3. After auth → Main app with journal view
-4. Can return to landing via "Back to landing" link on auth pages
+1. Unauthenticated users see the landing page with `"Start writing"` (Sign up) and `"Sign In"`
+2. After auth → Main app with `AppShell` (desktop left rail / mobile bottom bar) opening on **Journal**
+3. Select or write an entry in quiet mode → open **Entry options > Explore in chat** for an inline anchored conversation, or open **Patterns** / **Settings > Past conversations**

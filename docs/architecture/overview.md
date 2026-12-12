@@ -29,7 +29,7 @@
 │  - RefreshToken documents (session rotation, TTL index)     │
 │  - Journal documents (Tiptap JSON AST, tags, rumination)    │
 │  - Tag documents (registry: name, usage_count, color)       │
-│  - Chat documents (messages, metadata, linked_entry_id)     │
+│  - Chat documents (messages, metadata, linked_entry_id, context_type, source_*) │
 │  - UserModel documents (baseline, verified patterns)        │
 │  - LLMProvider & Feedback documents                         │
 │  Redis:                                                     │
@@ -76,39 +76,34 @@
 ```
 App (root)
 ├── LandingPage (when unauthenticated and not in auth flow)
-├── AuthContainer (when not authenticated)
+│   └── LandingWriter (Staircase self-writing animation + sample passages)
+├── AuthContainer (when not authenticated, inside AuthShell)
 │   ├── LoginPage (email/password + Google OAuth)
 │   ├── RegisterPage
 │   ├── ForgotPasswordPage
 │   └── EmailVerificationPage
 └── Authenticated App (when logged in)
-    ├── Header
-    │   └── List button toggles ChatHistorySidebar when in Chat view
-    ├── Sidebar (navigation menu)
-    └── Main Content
+    ├── ShellProvider (quiet writing chrome state + before-leave save flush)
+    └── AppShell (220px left rail >=900px, bottom bar <900px via useIsDesktop)
         ├── JournalView (activeView === 'journal')
-        │   ├── JournalPage (Tiptap + Yjs editor, tag autocomplete, colored pills)
-        │   ├── JournalTimeline (entry cards with search, sort, tag filters, AND/OR toggle)
-        │   └── TagManager (modal: browse, rename, delete, color picker, cloud view)
-        ├── DiscoveriesView (activeView === 'discoveries')
+        │   ├── JournalTimeline (month-grouped one-line rows, faint dates, icon search + sort)
+        │   └── JournalPage (Tiptap + Yjs quiet editor, Conversations about this entry, AnchoredChatPanel)
+        ├── DiscoveriesView (activeView === 'discoveries', labeled "Patterns")
         │   ├── JourneySection
-        │   ├── EmergingSection
-        │   └── MomentsSection
-        ├── ChatView (always mounted, hidden via CSS when not active)
-        │   ├── SSE HTTP POST stream to /api/v0/chat/stream
-        │   ├── Message list with Markdown rendering
-        │   ├── Message actions (copy, edit, regenerate)
-        │   └── ChatHistorySidebar (right overlay)
-        ├── SettingsView (activeView === 'settings', includes ActiveSessionsCard)
+        │   ├── EmergingSection (clickable excerpts + inline AnchoredChatPanel)
+        │   └── MomentsSection (hidden behind features.moments = false)
+        ├── PastConversationsView (activeView === 'chat', always mounted, hidden when inactive; Settings > Past conversations archive + thread reader)
+        ├── SettingsView (activeView === 'settings': Appearance, Your writing > Past conversations, ActiveSessionsCard, About, Logout)
         ├── AdminView (activeView === 'admin', lazy-loaded; Overview, Users, LLM Providers, Feedback)
         └── FullSurvey (activeView === 'feedback') + ShortSurvey (contextual modal)
 ```
 
 ### State Management
-- **Global State**: `AuthContext` (user, login, logout), `ThemeContext` (mode, accent, font style/size)
-- **Feature State**: TanStack React Query (`useJournalEntries`, `useTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
-  - `useChatStream` manages SSE streaming state, `AbortController` cancellation, and chat message state
+- **Global State**: `AuthContext` (user, login, logout), `ThemeContext` (mode, writing size — v2 keeps light/dark/system + `S/M/L/XL`, retaining legacy schema fields on API), `ShellContext` (quiet writing chrome + `registerBeforeLeave` flush hook)
+- **Feature State**: TanStack React Query (`useJournalEntries`, `useTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
+  - `useChatStream` manages SSE streaming state (`openAnchoredChat()` + `sendMessage()`), `AbortController` cancellation, `ChatAnchor` metadata, and chat message state
 - **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`my-inner-pages-theme`) and the user-scoped offline sync queue (`my-inner-pages-unsynced-journals`)
+- **Feature Flags (`src/config/features.ts`)**: Controls dormant UI (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`) and pending backend capabilities (`echo`, `noteImport`, `dataExport`, `accountDeletion`)
 - **Editor State**: `Y.Doc` per journal entry, persisted to IndexedDB via `y-indexeddb` (local source of truth)
 
 ## Data Flow
@@ -142,33 +137,11 @@ When triggered:
 5. On failure: log error, retry on next cycle
 ```
 
-### Tag Flow
+### Tag Flow *(UI hidden behind `features.tagUI = false`)*
 ```
-Tags follow a hybrid embedded+registry model:
-
-1. **On journal create/update/delete** → JournalFacade syncs Tag registry:
-   - Upsert: increment usage_count or create Tag document
-   - Remove: decrement usage_count; delete if 0
-   - Replace: diff old vs new tags, apply upsert/remove
-
-2. **Tag display**:
-   - Timeline: entry cards show up to 2 tags with overflow +N
-   - Editor: colored pills with remove button, #hashtag autocomplete
-   - Filter panel: toggle buttons with OR/AND mode, colors from registry
-
-3. **Tag management** (TagManager modal):
-   - Browse all tags with usage_counts and colors
-   - Rename → PUT /tags/{name} (updates registry + all journal documents)
-   - Delete → DELETE /tags/{name} (removes registry + pulls from journals)
-   - Color → PATCH /tags/{name} { "color": "#e74c3c" }
-   - Cloud view: tags sized by usage_count
-
-4. **API endpoints**:
-   - GET  /tags?q=&limit=    — prefix search for autocomplete
-   - GET  /tags/all          — all tags with usage_count + color
-   - PUT  /tags/{name}       — rename tag (updates all journals)
-   - PATCH /tags/{name}      — update tag metadata (color)
-   - DELETE /tags/{name}     — delete tag (removes from all journals)
+Tags continue syncing internally behind a hybrid embedded+registry model:
+1. #hashtag parsing in JournalPage and MongoDB Tag registry stay active on create/update/delete, and search matches #tags in text.
+2. TagManager, colored entry pills, and filter toggles remain in codebase behind features.tagUI (currently false in v2).
 ```
 
 ### Preferences Flow
@@ -181,16 +154,15 @@ Tags follow a hybrid embedded+registry model:
 6. ThemeContext merges server preferences with local cache
 ```
 
-### Chat Flow
+### Anchored Conversations & Past Conversations Flow
 ```
-1. User opens Chat view → ChatView mounts
-2. User types message → sendMessage() sends POST to /api/v0/chat/stream with credentials ('include') using HttpOnly access_token cookie
-3. Server receives request, validates user, loads/creates chat, and streams SSE events (text/event-stream)
-4. Server emits context_loaded, ack, and streams LLM tokens (event: token)
-5. Stream completes → backend persists assistant message → frontend receives event: done
-6. If user clicks "Stop" → AbortController cancels the HTTP POST stream natively
-7. Chat list loaded via REST GET /chats for sidebar
-8. User can browse history via ChatHistorySidebar (right overlay, REST-backed)
+1. User clicks "Explore in chat" on a journal entry (or a Patterns observation card)
+2. AnchoredChatPanel opens as a 380px right pane (>=900px) or 78dvh bottom sheet (<900px) with the source passage pinned ("You wrote, ...")
+3. useChatStream.openAnchoredChat() posts POST /api/v0/chat/stream with open_anchored=true and anchor metadata (linked_entry_id, context_type, source_title, source_quote, source_date)
+4. Backend omits UserModel baseline trait injection while anchored and streams an opening assistant question without inserting a fake user message
+5. User replies stream tokens over SSE; after >=6 messages, a soft notice suggests pausing
+6. Closing after user replies prompts "Anything you want to keep?" -> saving creates a user-only follow-up journal entry linked cleanly in the timeline
+7. Threads linked to an entry appear under "Conversations about this entry" on JournalPage (GET /chats?linked_entry_id=...); all threads remain browsable and deletable in Settings > Past conversations (PastConversationsView, ?view=chat)
 ```
 
 ## Key Design Patterns
