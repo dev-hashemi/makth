@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Calendar, Tag, Search, Filter, X, Loader2, UnfoldVertical, Settings2 } from 'lucide-react';
+import { Calendar, Tag, Search, Filter, X, UnfoldVertical, Settings2 } from 'lucide-react';
 import { JournalEntry, FontStyle, ContentFontSize } from '@/types';
+import { WaitMark } from '@components/common';
 import { getUnsyncedEntriesSnapshot, subscribeUnsyncedChanges } from '@utils/offlineStorage';
 import { formatTagStyle } from '@utils/tagUtils';
-import { getFontClass, getFontSizeClass } from '@utils/fonts';
 import { renderTextWithLineDirection } from '@utils/textDirection';
 import { EntryMenu } from './EntryMenu';
 import { ConfirmModal } from './ConfirmModal';
@@ -69,8 +69,8 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   entries,
   allTags,
   tagColorMap,
-  font,
-  fontSize,
+  font: _font,
+  fontSize: _fontSize,
   searchQuery,
   selectedTags,
   tagMode,
@@ -217,7 +217,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                           onClick={() => onTagToggle(tag)}
                           className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
                             isSelected
-                              ? color ? '' : 'bg-accent text-white'
+                              ? color ? '' : 'btn-primary'
                               : 'bg-surface-hover text-muted hover:text-accent'
                           }`}
                           style={isSelected && color ? { backgroundColor: color, color: textColor } : {}}
@@ -296,7 +296,8 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                 </div>
 
                 <h2
-                  className={`text-xl ${getFontClass(font)} font-bold text-body mb-2 break-words line-clamp-2`}
+                  className="text-xl font-bold text-body mb-2 break-words line-clamp-2"
+                  style={{ fontFamily: 'var(--font-write)' }}
                 >
                   {entry.title}
                 </h2>
@@ -327,7 +328,8 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
 
                 {entry.content && (
                   <div
-                    className={`${getFontClass(font)} ${getFontSizeClass(fontSize)} leading-relaxed text-body line-clamp-3`}
+                    className="leading-relaxed text-body line-clamp-3"
+                    style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)' }}
                   >
                     {renderTextWithLineDirection(entry.content)}
                   </div>
@@ -355,7 +357,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
 
       {isLoadingMore && (
         <div className="flex justify-center py-6">
-          <Loader2 className="w-5 h-5 animate-spin text-muted" />
+          <WaitMark size={20} label="Loading..." />
         </div>
       )}
 

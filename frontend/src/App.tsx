@@ -15,6 +15,7 @@ import { SettingsView } from '@components/settings';
 const AdminView = lazy(() => import('@components/admin/AdminView').then(m => ({ default: m.AdminView })));
 import { FullSurvey, ShortSurvey } from '@components/feedback';
 import { Toaster } from 'sonner';
+import { WaitMark } from '@components/common';
 import { useRouter } from '@hooks/useRouter';
 import { useBackendHealth } from '@hooks/useBackendHealth';
 import { useFeedbackTriggers } from '@hooks/useFeedbackTriggers';
@@ -193,11 +194,11 @@ const AppInner: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-base flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 border-4 border-current border-t-transparent rounded-full animate-spin text-accent" />
-          <p className="text-secondary text-lg">Loading...</p>
-        </div>
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: 'var(--paper, #F5F0E6)' }}
+      >
+        <WaitMark size={24} label="Loading..." />
       </div>
     );
   }
@@ -293,8 +294,8 @@ const AppInner: React.FC = () => {
         {activeView === 'admin' && (
           user?.role === 'admin' ? (
             <Suspense fallback={
-              <div className="flex items-center justify-center min-h-[600px] text-secondary">
-                Loading admin panel...
+              <div className="flex items-center justify-center min-h-[600px]">
+                <WaitMark size={24} label="Loading admin panel..." />
               </div>
             }>
               <AdminView />

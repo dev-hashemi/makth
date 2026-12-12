@@ -66,7 +66,10 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
             {msg.role === 'user' ? (
               <div className={`flex flex-col items-end gap-1 ${editingId === msg.id ? 'max-w-full w-full' : 'max-w-[90%] sm:max-w-[85%]'}`}>
                 {editingId === msg.id ? (
-                  <div className="rounded-2xl p-2 bg-accent w-full">
+                  <div
+                    className="rounded-2xl p-2 w-full"
+                    style={{ background: 'var(--ink)', color: 'var(--paper)' }}
+                  >
                     <textarea
                       ref={editInputRef}
                       value={editContent}
@@ -83,13 +86,13 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           setEditContent('');
                         }
                       }}
-                      className="w-full resize-none bg-transparent outline-none text-white placeholder:text-white/50 scrollbar-theme"
+                      className="w-full resize-none bg-transparent outline-none text-inherit placeholder:opacity-50 scrollbar-theme"
                       autoFocus
                     />
                     <div className="flex gap-2 justify-end mt-2">
                       <button
                         onClick={() => { setEditingId(null); setEditContent(''); }}
-                        className="text-xs text-white/70 hover:text-white transition-colors px-2 py-1"
+                        className="text-xs opacity-70 hover:opacity-100 transition-opacity px-2 py-1"
                       >
                         Cancel
                       </button>
@@ -99,22 +102,28 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           setEditingId(null);
                           setEditContent('');
                         }}
-                        className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-1 rounded transition-colors"
+                        className="text-xs bg-paper/20 hover:bg-paper/30 text-inherit px-2 py-1 rounded transition-colors"
                       >
                         Save
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl px-4 py-2.5 bg-accent text-white relative">
-                    <div className={`content-typography chat-typography !text-white [&_*]:!text-white whitespace-pre-wrap ${msg.content === '' ? 'animate-pulse' : ''} ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-32 overflow-hidden' : ''}`}>
+                  <div
+                    className="rounded-2xl px-4 py-2.5 relative"
+                    style={{ background: 'var(--ink)', color: 'var(--paper)' }}
+                  >
+                    <div
+                      className={`content-typography chat-typography whitespace-pre-wrap ${msg.content === '' ? 'animate-pulse' : ''} ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-32 overflow-hidden' : ''}`}
+                      style={{ color: 'var(--paper)' }}
+                    >
                       {msg.content || '▊'}
                     </div>
 
                     {msg.content.length > COLLAPSE_THRESHOLD && (
                       <button
                         onClick={() => toggleExpand(msg.id)}
-                        className="flex items-center gap-1 text-xs text-white/70 hover:text-white transition-colors mt-1"
+                        className="flex items-center gap-1 text-xs opacity-70 hover:opacity-100 transition-opacity mt-1"
                       >
                         {expandedMessages.has(msg.id) ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show more</>}
                       </button>

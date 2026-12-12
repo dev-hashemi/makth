@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { Collaboration } from '@tiptap/extension-collaboration';
@@ -8,7 +7,7 @@ import Link from '@tiptap/extension-link';
 
 import { sanitizeTag, parseHashTags, replaceHashtagInTiptapAst } from '@utils/tagUtils';
 import { JournalEntry, FontStyle, ContentFontSize, JOURNAL_TITLE_MAX_LENGTH } from '@/types';
-import { getFontClass, getFontSizeClass } from '@utils/fonts';
+import { WaitMark } from '@components/common';
 import { detectRTL } from '@utils/textDirection';
 import { ConfirmModal } from './ConfirmModal';
 import { EditorBubbleMenu } from './EditorBubbleMenu';
@@ -38,8 +37,8 @@ interface JournalPageProps {
 
 export const JournalPage: React.FC<JournalPageProps> = ({
   entry,
-  font,
-  fontSize,
+  font: _font,
+  fontSize: _fontSize,
   isNew = false,
   allAppTags = [],
   tagColorMap = {},
@@ -432,7 +431,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   if (!isLoaded) {
     return (
       <div className="w-full max-w-2xl mx-auto flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-muted/50" />
+        <WaitMark size={24} label="Loading..." />
       </div>
     );
   }
@@ -468,8 +467,8 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           onPaste={handleTitlePaste}
           onBlur={() => save()}
           placeholder="Title..."
-          className={`w-full text-3xl md:text-4xl ${getFontClass(font)} font-bold text-body bg-transparent border-none focus:outline-none p-0 mb-4 break-words`}
-          style={{ direction: detectRTL(title) ? 'rtl' : 'ltr' }}
+          className="w-full text-3xl md:text-4xl font-bold text-body bg-transparent border-none focus:outline-none p-0 mb-4 break-words"
+          style={{ direction: detectRTL(title) ? 'rtl' : 'ltr', fontFamily: 'var(--font-write)' }}
           autoFocus={isNew}
         />
 
@@ -489,7 +488,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           onAddTagDirect={addTagDirect}
         />
 
-        <div className={`relative flex-1 flex flex-col w-full ${getFontClass(font)} ${getFontSizeClass(fontSize)}`}>
+        <div
+          className="relative flex-1 flex flex-col w-full"
+          style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)' }}
+        >
           <EditorBubbleMenu editor={editor} />
           <EditorContent editor={editor} className="w-full flex-1 min-h-[12rem] text-left" />
 

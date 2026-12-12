@@ -1,3 +1,5 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -16,11 +18,9 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   opacity: 0.8;
 }
 
-/* Suppress browser default blue focus outlines on custom-styled form elements */
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: none !important;
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 select option {
@@ -37,7 +37,7 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
-  font-family: var(--ui-font, 'Inter', system-ui, -apple-system, sans-serif);
+  font-family: var(--ui-font, var(--font-ui));
   font-size: 14px;
   line-height: 1.5;
   font-synthesis: none;
@@ -112,12 +112,13 @@ body {
    ============================================================ */
 @layer components {
   .btn-primary {
-    background: var(--accent-primary);
-    color: #ffffff;
-    border-radius: 8px;
-    transition: background 0.15s ease;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-control);
+    transition: opacity 0.15s ease;
   }
-  .btn-primary:hover { background: var(--accent-primary-hover); }
+  .btn-primary:hover { opacity: 0.9; }
 
   .btn-ghost {
     background: transparent;
@@ -148,14 +149,13 @@ body {
   .input-field {
     background: transparent;
     color: var(--text-primary);
-    border: 1px solid var(--border-default);
-    border-radius: 8px;
-    outline: none;
-    transition: all 0.15s ease;
+    border: 1px solid var(--control);
+    border-radius: var(--radius-control);
+    transition: border-color 0.15s ease;
   }
-  .input-field:focus {
-    border-color: var(--accent-primary);
-    box-shadow: 0 0 0 2px var(--accent-focus);
+  .input-field:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .card {
@@ -512,6 +512,54 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
 .dark .ProseMirror code,
 [data-mode="dark"] .ProseMirror code {
   background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================
+   makth v2 motion & waiting marks
+   ============================================================ */
+@keyframes makth-wait-1 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+
+@keyframes makth-wait-2 {
+  0%, 100% { transform: translateY(8px); }
+  50% { transform: translateY(0); }
+}
+
+@keyframes makth-drop {
+  from { transform: translateY(-8px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes makth-fadein {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.makth-wait-b2 {
+  transform: translateY(8px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .makth-wait-b1 {
+    animation: makth-wait-1 var(--dur-wait, 1600ms) ease-in-out infinite;
+  }
+  .makth-wait-b2 {
+    animation: makth-wait-2 var(--dur-wait, 1600ms) ease-in-out infinite;
+  }
+  .makth-mark-drop {
+    animation: makth-drop var(--dur-pause, 1100ms) var(--ease-out, cubic-bezier(.3,.7,.2,1)) 1.2s both;
+  }
+  .makth-write-b2 {
+    transition: transform 500ms var(--ease-out, cubic-bezier(.3,.7,.2,1));
+  }
+  .makth-write-btn:hover .makth-write-b2 {
+    transform: translateY(8px);
+  }
+  .makth-fade-in {
+    animation: makth-fadein var(--dur-fade, 400ms) ease-out both;
+  }
 }
 
 

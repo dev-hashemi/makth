@@ -62,7 +62,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                             </h2>
                             <button
                                 onClick={onNewChat}
-                                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-accent text-white hover:bg-accent/90 transition-colors"
+                                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg btn-primary transition-colors"
                             >
                                 <Plus className="w-3.5 h-3.5" />
                                 New

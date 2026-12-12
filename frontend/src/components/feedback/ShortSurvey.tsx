@@ -59,7 +59,7 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
           </p>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-accent text-white font-medium text-sm hover:bg-accent-hover transition-all"
+            className="px-4 py-1.5 rounded-lg btn-primary font-medium text-sm transition-all"
           >
             Got it
           </button>
@@ -166,7 +166,7 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="flex-1 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-all disabled:opacity-50"
+            className="flex-1 py-2 rounded-lg btn-primary text-sm font-medium transition-all disabled:opacity-50"
           >
             {submitting ? 'Sending...' : 'Send'}
           </button>

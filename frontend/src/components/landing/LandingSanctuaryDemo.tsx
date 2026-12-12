@@ -21,7 +21,7 @@ export const LandingSanctuaryDemo: React.FC = () => {
             Inside the Bounded Ritual
           </h2>
           <p className="text-lg landing-body leading-relaxed">
-            Explore how Inner Pages transforms scattered journaling into a living map of your inner life.
+            Explore how makth transforms scattered journaling into a living map of your inner life.
           </p>
         </div>
 
@@ -96,7 +96,7 @@ export const LandingSanctuaryDemo: React.FC = () => {
                 </p>
               </div>
               <p className="text-xs landing-muted">
-                Unlike AI assistants that validate endless overthinking, Inner Pages detects cognitive loops and gently guides you back to presence and agency.
+                Unlike AI assistants that validate endless overthinking, makth detects cognitive loops and gently guides you back to presence and agency.
               </p>
             </div>
           )}

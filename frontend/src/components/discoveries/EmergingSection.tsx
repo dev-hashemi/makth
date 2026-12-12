@@ -88,7 +88,7 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
               <div className="pt-3 border-t border-default/40 mt-auto">
                 <button
                   onClick={() => onStartChat(pattern.description, pattern.excerpts)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium bg-accent-tint text-accent hover:bg-accent hover:text-white transition-all shadow-xs group"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium bg-accent-tint text-accent hover:bg-ink hover:text-paper transition-all shadow-xs group"
                 >
                   <MessageSquare className="w-4 h-4 transition-transform group-hover:scale-110" />
                   Explore in chat

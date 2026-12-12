@@ -16,7 +16,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onGetStarted, onExplor
         </div>
 
         <h1 className="text-5xl sm:text-6xl md:text-7xl font-serif landing-hero mb-8 leading-[1.1] tracking-tight">
-          Inner Pages
+          makth
         </h1>
 
         <p className="text-xl sm:text-2xl landing-body mb-10 max-w-3xl mx-auto leading-relaxed font-normal">

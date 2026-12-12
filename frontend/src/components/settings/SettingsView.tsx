@@ -132,7 +132,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   aria-checked={mode === m}
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-lg border transition-all text-sm ${
                     mode === m
-                      ? 'bg-accent text-white border-accent'
+                      ? 'btn-primary border-ink'
                       : 'bg-surface text-primary border-default hover:border-hover'
                   }`}
                 >

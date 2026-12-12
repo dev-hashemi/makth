@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '@/utils/api';
 import { DiscoveriesPayload, PatternExcerpt } from '@/types/discoveries';
+import { WaitMark } from '@components/common';
 import { JourneySection } from './JourneySection';
 import { EmergingSection } from './EmergingSection';
 import { MomentsSection } from './MomentsSection';
@@ -52,10 +53,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({ onStartChat })
     return (
       <div className="p-4 md:p-8">
         <div className="max-w-4xl mx-auto bg-elevated border border-subtle rounded-2xl shadow-card p-6 md:p-8 flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="w-10 h-10 mx-auto mb-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-            <p className="text-secondary text-sm font-mono">Reading your pages...</p>
-          </div>
+          <WaitMark size={24} label="Reading your pages..." />
         </div>
       </div>
     );

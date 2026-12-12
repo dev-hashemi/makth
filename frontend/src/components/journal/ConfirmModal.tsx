@@ -67,7 +67,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   const confirmClass = variant === 'danger'
     ? 'bg-red-500 hover:bg-red-600 text-white'
-    : 'bg-accent hover:bg-accent/90 text-white';
+    : 'btn-primary';
 
   return (
     <div

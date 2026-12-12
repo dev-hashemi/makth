@@ -75,7 +75,7 @@ export const LlmTab: React.FC = () => {
           
           <button
             onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-all"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg btn-primary text-sm font-medium transition-all"
           >
             <Plus className="w-4 h-4" />
             Add Provider
@@ -172,7 +172,7 @@ export const LlmTab: React.FC = () => {
             </button>
             <button
               onClick={handleAddProvider}
-              className="px-4 py-2 rounded-lg bg-accent text-white hover:bg-accent-hover text-sm font-medium"
+              className="px-4 py-2 rounded-lg btn-primary text-sm font-medium"
             >
               Add Deployment
             </button>
@@ -187,7 +187,7 @@ export const LlmTab: React.FC = () => {
             <p className="text-secondary text-lg">No LLM providers configured yet.</p>
             <button
               onClick={() => setShowAddForm(true)}
-              className="mt-4 px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-accent-hover"
+              className="mt-4 px-4 py-2 btn-primary rounded-lg text-sm font-medium"
             >
               Add Your First Provider
             </button>

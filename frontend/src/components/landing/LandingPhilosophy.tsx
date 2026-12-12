@@ -26,7 +26,7 @@ export const LandingPhilosophy: React.FC = () => {
               Not a Productivity App
             </h3>
             <p className="landing-body leading-relaxed mb-6">
-              You don't need another place to manage tasks, track metrics, or optimize your output. Inner Pages is built specifically to be a sanctuary away from work, notifications, and performative demands.
+              You don't need another place to manage tasks, track metrics, or optimize your output. makth is built specifically to be a sanctuary away from work, notifications, and performative demands.
             </p>
             <ul className="space-y-3 text-sm landing-body">
               <li className="flex items-center gap-2.5">
@@ -52,7 +52,7 @@ export const LandingPhilosophy: React.FC = () => {
               Patterns Across Time
             </h3>
             <p className="landing-body leading-relaxed mb-6">
-              Months of journaling often sit unread because manual review takes hours. Inner Pages holds your entries together over time, highlighting recurring themes, emotional cycles, and blind spots.
+              Months of journaling often sit unread because manual review takes hours. makth holds your entries together over time, highlighting recurring themes, emotional cycles, and blind spots.
             </p>
             <ul className="space-y-3 text-sm landing-body">
               <li className="flex items-center gap-2.5">

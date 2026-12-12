@@ -72,7 +72,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                   "You have patterns you didn't fully choose — and you have the freedom to see them clearly."
                 </p>
                 <footer className="text-xs font-medium uppercase tracking-wider landing-muted pt-4 border-t border-subtle">
-                  — The Inner Pages Philosophy
+                  — The makth Philosophy
                 </footer>
               </blockquote>
             </div>
@@ -90,7 +90,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               Designed for Intentional Reflectors
             </h2>
             <p className="text-lg landing-body max-w-2xl mx-auto">
-              Inner Pages is tailored for people who value self-understanding over volume or noise.
+              makth is tailored for people who value self-understanding over volume or noise.
             </p>
           </div>
 

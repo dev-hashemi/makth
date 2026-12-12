@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MessageSquare, Send, Square, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { MessageSquare, Send, Square, AlertCircle, ChevronDown } from 'lucide-react';
+import { WaitMark } from '@components/common';
 import { useChatStream } from '@hooks/useChatStream';
 import { useChatScroll } from '@hooks/useChatScroll';
 import { ChatHistorySidebar } from './ChatHistorySidebar';
@@ -245,8 +246,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <div className="rounded-2xl bg-elevated border border-default">
               {isLoadingHistory ? (
                 <div className="min-h-[calc(100dvh-6rem)] flex flex-col items-center justify-center p-8 text-center">
-                  <Loader2 className="w-8 h-8 animate-spin text-accent mb-4" />
-                  <p className="text-sm text-muted">Loading chat history...</p>
+                  <WaitMark size={24} label="Loading chat history..." />
                 </div>
               ) : (
                 <>
@@ -264,8 +264,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                   {messages.length === 0 ? (
                     <div className="min-h-[calc(100dvh-6rem)] flex flex-col items-center justify-center p-8 text-center">
-                      <div className="w-16 h-16 rounded-2xl bg-accent flex items-center justify-center mb-4 shadow-lg">
-                        <MessageSquare className="w-8 h-8 text-white" />
+                      <div className="w-16 h-16 rounded-2xl bg-ink text-paper flex items-center justify-center mb-4 shadow-lg">
+                        <MessageSquare className="w-8 h-8" />
                       </div>
                       <h2 className="text-lg font-semibold text-body mb-2">Ask me anything</h2>
                       <p className="text-sm text-muted max-w-sm">
@@ -314,7 +314,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <div className="flex justify-center -translate-y-1">
                 <button
                   onClick={scrollToBottom}
-                  className="w-9 h-9 rounded-full bg-accent text-white shadow-lg hover:scale-110 transition-all flex items-center justify-center"
+                  className="w-9 h-9 rounded-full btn-primary shadow-lg hover:scale-110 transition-all flex items-center justify-center"
                   title="Scroll to bottom"
                 >
                   <ChevronDown className="w-5 h-5" />
@@ -356,7 +356,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   disabled={!input.trim() || connectionState !== 'connected'}
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all shrink-0 ${
                     input.trim() && connectionState === 'connected'
-                      ? 'bg-accent text-white shadow-md hover:shadow-lg hover:scale-105'
+                      ? 'btn-primary shadow-md hover:shadow-lg hover:scale-105'
                       : 'bg-surface-hover text-muted'
                   } disabled:cursor-not-allowed`}
                 >

@@ -65,7 +65,7 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
           </p>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-lg bg-accent text-white font-medium text-sm hover:bg-accent-hover transition-all"
+            className="px-5 py-2 rounded-lg btn-primary font-medium text-sm transition-all"
           >
             Back to app
           </button>
@@ -124,7 +124,7 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
             <button
               onClick={() => setStep(s => s + 1)}
               disabled={!canAdvance()}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-all disabled:opacity-50"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-lg btn-primary font-medium transition-all disabled:opacity-50"
             >
               Next
               <ArrowRight className="w-4 h-4" />
@@ -133,7 +133,7 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-all disabled:opacity-50"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-lg btn-primary font-medium transition-all disabled:opacity-50"
             >
               {submitting ? 'Submitting...' : 'Submit'}
               <Send className="w-4 h-4" />

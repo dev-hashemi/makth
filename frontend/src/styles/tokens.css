@@ -1,0 +1,48 @@
+/* makth tokens. Single source of truth for colour, type and shape. */
+:root {
+  --paper: #F5F0E6;
+  --panel: #EDE6D8;
+  --ink: #1E1A16;
+  --muted: #5E554A;
+  --accent: #A9651F;       /* mark, caret, focus, large non-text accents */
+  --accent-text: #8A5118;  /* links, echo dates */
+  --line: rgba(30, 26, 22, 0.12);
+  --control: #857A6B;
+  --danger: #9B2C1F;
+  --success: #3F6335;
+  --scrim: rgba(30, 26, 22, 0.40);
+
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+  --font-write: 'Instrument Sans', system-ui, sans-serif; /* to try a serif, change only this line */
+  --font-brand: 'Quicksand', var(--font-ui);
+
+  --radius-control: 8px;
+  --radius-menu: 12px;
+  --radius-sheet: 20px;
+}
+:root[data-mode='dark'] {
+  --paper: #1E1A16;
+  --panel: #29241E;
+  --ink: #EFE8DA;
+  --muted: #B5AB9C;
+  --accent: #E0A25A;
+  --accent-text: #E0A25A;
+  --line: rgba(239, 232, 218, 0.12);
+  --control: #857A6B;
+  --danger: #E8907F;
+  --success: #9DBF8F;
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/* ---- wordmark ---- */
+:root { --wordmark-gap: 0; } /* extra space before "th". .16em = spaced (the pause); 0 = tight. See design.md section 3. */
+
+/* ---- motion (v2) ---- */
+:root {
+  --ease-out: cubic-bezier(.3,.7,.2,1);
+  --dur-fade: 400ms;      /* one plain fade when a screen arrives */
+  --dur-chrome: 350ms;    /* quiet-writing chrome fading in and out */
+  --dur-hover: 200ms;
+  --dur-pause: 1100ms;    /* the second bar dropping, once */
+  --dur-wait: 1600ms;     /* one cycle of the two-bar waiting mark */
+}

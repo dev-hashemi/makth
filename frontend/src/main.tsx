@@ -2,6 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
+import '@fontsource/instrument-sans/600.css';
+import '@fontsource/quicksand/700.css';
 import App from './App';
 import { AuthProvider } from './contexts/AuthContext';
 import './index.css';
@@ -57,7 +61,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <p className="text-secondary mb-4">Our team has been notified. Please try refreshing the page.</p>
                 <button
                   onClick={() => window.location.reload()}
-                  className="px-4 py-2 bg-accent text-white rounded-lg hover:opacity-90 transition-opacity"
+                  className="px-4 py-2 btn-primary font-medium"
                 >
                   Refresh page
                 </button>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { CheckCircle, XCircle, Mail, Loader } from 'lucide-react';
+import { CheckCircle, XCircle, Mail } from 'lucide-react';
+import { WaitMark } from '@components/common';
 export interface EmailVerificationPageProps {
   verificationToken?: string;
   onVerifyEmail: (token: string) => Promise<void>;
@@ -69,8 +70,8 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
       case 'verifying':
         return (
           <>
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-accent-tint flex items-center justify-center">
-              <Loader className="w-10 h-10 text-accent-tint-text animate-spin" />
+            <div className="mx-auto mb-4 flex items-center justify-center">
+              <WaitMark size={24} />
             </div>
 
             <h2 className="text-2xl font-serif font-bold text-accent mb-3">
@@ -230,7 +231,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         {/* Logo/Title */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-serif font-bold text-accent mb-2">
-            Inner Pages
+            makth
           </h1>
           <p className="text-sm text-secondary">
             Email verification

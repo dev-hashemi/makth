@@ -144,7 +144,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         {/* Logo/Title */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-serif font-bold text-accent mb-2">
-            Inner Pages
+            makth
           </h1>
           <p className="text-sm text-secondary">
             Begin your journaling journey
