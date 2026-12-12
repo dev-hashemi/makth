@@ -7,6 +7,7 @@ interface ChatHistorySidebarProps {
     isOpen: boolean;
     chats: ChatSummary[];
     activeChatId: string | null;
+    error?: string | null;
     onClose: () => void;
     onSelectChat: (chatId: string) => void;
     onDeleteChat: (chatId: string) => void;
@@ -17,6 +18,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
     isOpen,
     chats,
     activeChatId,
+    error,
     onClose,
     onSelectChat,
     onDeleteChat,
@@ -35,7 +37,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
         <>
             {isOpen && (
                 <div
-                    className="fixed inset-0 bg-scrim z-40 lg:hidden"
+                    className="fixed inset-0 bg-scrim z-40 min-[900px]:hidden"
                     onClick={onClose}
                 />
             )}
@@ -48,25 +50,36 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                     transition-transform duration-300
                     ${isOpen ? 'translate-x-0' : 'translate-x-full'}
 
-                    lg:static lg:translate-x-0 lg:z-auto
-                    lg:self-start lg:sticky lg:top-0 lg:h-[100dvh]
-                    lg:transition-all lg:duration-300 lg:overflow-hidden
-                    ${isOpen ? 'lg:w-80 lg:border-l' : 'lg:w-0 lg:border-l-0'}
+                    min-[900px]:static min-[900px]:translate-x-0 min-[900px]:z-auto
+                    min-[900px]:h-full
+                    min-[900px]:transition-[width] min-[900px]:duration-200 min-[900px]:overflow-hidden
+                    ${isOpen ? 'min-[900px]:w-80 min-[900px]:border-s' : 'min-[900px]:w-0 min-[900px]:border-s-0'}
                 `}
             >
                 <div className="w-80 h-full flex flex-col bg-panel">
                     <div className="px-4 pt-4 pb-3 border-b border-line space-y-2.5">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-[18px] font-semibold text-ink">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-[18px] font-semibold text-ink m-0">
                                 Chat History
                             </h2>
-                            <button
-                                onClick={onNewChat}
-                                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-control btn-primary transition-colors"
-                            >
-                                <Plus className="w-3.5 h-3.5" />
-                                New
-                            </button>
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={onNewChat}
+                                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-control btn-primary transition-colors cursor-pointer"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    New
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    aria-label="Close chat history"
+                                    className="w-9 h-9 inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink hover:bg-paper transition-colors min-[900px]:hidden cursor-pointer"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
                         <div className="relative">
                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-ink" />
@@ -91,6 +104,11 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                     </div>
 
                     <div className="flex-1 overflow-y-auto py-2 scrollbar-theme">
+                        {error && (
+                            <p role="alert" className="px-4 py-2 text-xs text-danger m-0">
+                                {error}
+                            </p>
+                        )}
                         {filteredChats.length === 0 ? (
                             <p className="text-sm text-center py-8 text-muted-ink">
                                 {searchQuery ? 'No matching chats' : 'No chats yet'}

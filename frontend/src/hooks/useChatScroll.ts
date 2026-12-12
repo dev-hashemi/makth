@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChatMessage } from '@/types/chat';
 
-export function useChatScroll(messages: ChatMessage[]) {
+export function useChatScroll(
+  messages: ChatMessage[],
+  scrollContainerRef?: React.RefObject<HTMLElement | null>,
+) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const initialRender = useRef(true);
@@ -19,17 +22,20 @@ export function useChatScroll(messages: ChatMessage[]) {
   }, [messages]);
 
   useEffect(() => {
+    const container = scrollContainerRef?.current;
+    const target: HTMLElement | Window = container ?? window;
+
     const onScroll = () => {
-      const scrollHeight = document.documentElement.scrollHeight;
-      const scrollTop = window.scrollY;
-      const clientHeight = window.innerHeight;
-      const isAtBottom = scrollHeight - scrollTop - clientHeight < 80;
+      const isAtBottom = container
+        ? container.scrollHeight - container.scrollTop - container.clientHeight < 80
+        : document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 80;
       userScrolledUp.current = !isAtBottom;
       setShowScrollButton(!isAtBottom && messages.length > 0);
     };
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [messages.length]);
+
+    target.addEventListener('scroll', onScroll, { passive: true });
+    return () => target.removeEventListener('scroll', onScroll);
+  }, [messages.length, scrollContainerRef]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

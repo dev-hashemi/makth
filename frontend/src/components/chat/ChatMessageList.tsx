@@ -48,14 +48,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   regenerate,
 }) => {
   return (
-    <div className="py-6 space-y-6 pb-32 min-h-[calc(100dvh-10rem)]">
-      {isContextLoaded && messages.length > 1 && (
-        <div className="flex justify-start">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border border-line text-muted-ink">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-            Journals loaded
-          </span>
-        </div>
+    <div className="py-5 space-y-5">
+      {isContextLoaded && messages.length > 0 && (
+        <p className="text-[12px] text-muted-ink m-0">
+          Journals loaded
+        </p>
       )}
       {messages.map((msg, idx) => {
         const isLastUserMsg = idx === lastUserIdx;
@@ -85,7 +82,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           setEditContent('');
                         }
                       }}
-                      className="w-full resize-none bg-transparent outline-none text-ink placeholder:text-muted-ink scrollbar-theme"
+                      className="w-full resize-none bg-transparent outline-none text-[15px] text-ink placeholder:text-muted-ink scrollbar-theme"
                       autoFocus
                     />
                     <div className="flex gap-2 justify-end mt-2">
@@ -112,38 +109,40 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 ) : (
                   <div className="w-full">
                     <div
-                      className={`content-typography chat-typography whitespace-pre-wrap text-ink leading-[1.6] ${msg.content === '' ? 'animate-pulse' : ''} ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-32 overflow-hidden' : ''}`}
+                      className={`chat-typography whitespace-pre-wrap text-ink ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-36 overflow-hidden' : ''}`}
                       style={{ unicodeBidi: 'plaintext' }}
                     >
-                      {msg.content || '▊'}
+                      {msg.content}
                     </div>
 
                     {msg.content.length > COLLAPSE_THRESHOLD && (
                       <button
                         type="button"
                         onClick={() => toggleExpand(msg.id)}
-                        className="flex items-center gap-1 text-xs text-muted-ink hover:text-ink transition-colors mt-1"
+                        className="flex items-center gap-1 text-xs text-muted-ink hover:text-ink transition-colors mt-1.5 bg-transparent border-0 p-0 cursor-pointer"
                       >
                         {expandedMessages.has(msg.id) ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show more</>}
                       </button>
                     )}
                   </div>
                 )}
-                <div className="flex items-center gap-0.5">
-                  {editingId !== msg.id && (
-                    <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
-                  )}
-                  {features.chatEditRegenerate && isLastUserMsg && !editingId && !isStreaming && (
-                    <button
-                      type="button"
-                      onClick={() => { setEditingId(msg.id); setEditContent(msg.content); }}
-                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
-                      title="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                {msg.content && (
+                  <div className="flex items-center gap-0.5">
+                    {editingId !== msg.id && (
+                      <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
+                    )}
+                    {features.chatEditRegenerate && isLastUserMsg && !editingId && !isStreaming && (
+                      <button
+                        type="button"
+                        onClick={() => { setEditingId(msg.id); setEditContent(msg.content); }}
+                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
+                        title="Edit"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-start gap-1 w-full ps-[40px]">
@@ -152,23 +151,23 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     <MarkdownRenderer content={msg.content} isDark={isDark} />
                   ) : isStreaming ? (
                     <WaitMark size={20} label="Thinking" />
-                  ) : (
-                    <WaitMark size={20} label="Thinking" />
-                  )}
+                  ) : null}
                 </div>
-                <div className="flex items-center gap-0.5">
-                  <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
-                  {features.chatEditRegenerate && isLastAssistant && !isStreaming && (
-                    <button
-                      type="button"
-                      onClick={regenerate}
-                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
-                      title="Regenerate"
-                    >
-                      <RotateCw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                {msg.content && (
+                  <div className="flex items-center gap-0.5">
+                    <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
+                    {features.chatEditRegenerate && isLastAssistant && !isStreaming && (
+                      <button
+                        type="button"
+                        onClick={regenerate}
+                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
+                        title="Regenerate"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

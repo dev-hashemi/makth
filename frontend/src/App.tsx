@@ -279,7 +279,11 @@ const AppInner: React.FC = () => {
         onWrite={handleShellWrite}
         onToggleTheme={handleToggleTheme}
       >
-        <main className="flex-1 min-h-0 flex flex-col overflow-y-auto scrollbar-theme">
+        <main
+          className={`flex-1 min-h-0 flex flex-col scrollbar-theme ${
+            activeView === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'
+          }`}
+        >
           {activeView !== 'chat' && (
             <div key={screenKey} className="flex-1 min-h-0 flex flex-col makth-fade-in">
               {activeView === 'journal' && loading && entries.length === 0 && !searchQuery && selectedTags.length === 0 ? (
@@ -379,7 +383,13 @@ const AppInner: React.FC = () => {
             </div>
           )}
 
-          <div className={activeView === 'chat' ? 'flex-1 min-h-0 flex flex-col makth-fade-in' : 'hidden'}>
+          <div
+            className={
+              activeView === 'chat'
+                ? 'h-full flex-1 min-h-0 flex flex-col makth-fade-in'
+                : 'hidden'
+            }
+          >
             <ChatView
               isDark={isDark}
               initialMessage={chatInitialMessage}

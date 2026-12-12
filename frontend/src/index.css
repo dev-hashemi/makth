@@ -180,8 +180,11 @@ body {
   color: var(--text-primary);
 }
 
-/* Chat has a slightly wider measure */
+/* Chat prose uses the UI font at 15px, never overridden by .content-typography */
 .chat-typography {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
   max-width: var(--chat-measure, 70ch);
 }
 
