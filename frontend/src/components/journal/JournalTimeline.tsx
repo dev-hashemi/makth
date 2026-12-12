@@ -6,6 +6,7 @@ import { Mark, WaitMark } from '@components/common';
 import { getUnsyncedEntriesSnapshot, subscribeUnsyncedChanges } from '@utils/offlineStorage';
 import { formatTagStyle } from '@utils/tagUtils';
 import { detectRTL, detectLineDirection } from '@utils/textDirection';
+import { getEntryDateParts } from './dateUtils';
 
 type SortOption = 'date-desc' | 'date-asc';
 type TagMode = 'or' | 'and';
@@ -70,31 +71,6 @@ function renderContentPreview(text: string, query: string): React.ReactNode {
       {line ? highlightText(line, query) : '\u00A0'}
     </span>
   ));
-}
-
-function getEntryDateParts(entry: JournalEntry, currentYear: number): {
-  monthKey: string;
-  monthLabel: string;
-  dayLabel: string;
-} {
-  const raw = entry.created_at || entry.date;
-  const parsed = raw ? new Date(raw) : null;
-  if (!parsed || Number.isNaN(parsed.getTime())) {
-    return {
-      monthKey: 'undated',
-      monthLabel: '',
-      dayLabel: entry.date || '',
-    };
-  }
-  const monthName = parsed.toLocaleString('en-US', { month: 'long' });
-  const year = parsed.getFullYear();
-  const weekday = parsed.toLocaleString('en-US', { weekday: 'long' });
-  const day = parsed.getDate();
-  return {
-    monthKey: `${monthName}-${year}`,
-    monthLabel: year === currentYear ? monthName : `${monthName} ${year}`,
-    dayLabel: `${weekday} ${day}`,
-  };
 }
 
 export const JournalTimeline: React.FC<JournalTimelineProps> = ({
@@ -357,7 +333,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                       </span>
                     )}
                     <span className="text-[13px] leading-[1.4] font-medium text-muted-ink whitespace-nowrap opacity-55 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-55">
-                      {dayLabel}
+                      {highlightText(dayLabel, searchQuery)}
                     </span>
                   </span>
                 </span>

@@ -166,4 +166,69 @@ describe('Quiet Writing & Navigation Save Flush', () => {
       expect(screen.getByPlaceholderText('Title...')).toHaveValue('Saved Via Rail');
     });
   });
+
+  it('matches loaded entries by month, year, weekday, and draft date fallback when searching', async () => {
+    const loadedEntries: JournalEntry[] = [
+      {
+        id: 'e-march',
+        title: 'Spring Walk',
+        content: 'Clear sky today.',
+        tags: [],
+        date: 'March 13, 2025, 10:00 AM',
+        created_at: '2025-03-13T10:00:00Z', // Thursday
+      },
+      {
+        id: 'draft-local-1',
+        title: 'Offline Thought',
+        content: 'Written offline.',
+        tags: [],
+        date: 'July 4, 2024, 9:00 AM', // Thursday
+      },
+    ];
+
+    const SearchHarness: React.FC = () => {
+      const [query, setQuery] = useState('');
+      // Simulate backend returning [] for date queries while cachedEntries keeps loaded entries
+      const serverEntries = query ? [] : loadedEntries;
+      return (
+        <JournalView
+          entries={serverEntries}
+          cachedEntries={loadedEntries}
+          font="sans"
+          fontSize="medium"
+          isLoadingMore={false}
+          hasMore={false}
+          onLoadMore={vi.fn()}
+          onUpdateEntry={vi.fn()}
+          onDeleteEntry={vi.fn()}
+          onSaveNewEntry={vi.fn().mockResolvedValue('new-id')}
+          onStartChat={vi.fn()}
+          selectedEntryId={null}
+          onSelectEntry={vi.fn()}
+          searchQuery={query}
+          onSearchChange={setQuery}
+        />
+      );
+    };
+
+    render(<SearchHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    const searchInput = screen.getByLabelText('Search your journal');
+
+    fireEvent.change(searchInput, { target: { value: 'march' } });
+    expect(screen.getByText('Spring Walk')).toBeInTheDocument();
+    expect(screen.queryByText('Offline Thought')).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: '2025' } });
+    expect(screen.getByText('Spring Walk')).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'thursday' } });
+    expect(screen.getByText('Spring Walk')).toBeInTheDocument();
+    expect(screen.getByText('Offline Thought')).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'july' } });
+    expect(screen.queryByText('Spring Walk')).not.toBeInTheDocument();
+    expect(screen.getByText('Offline Thought')).toBeInTheDocument();
+  });
 });

@@ -137,6 +137,27 @@ const AppInner: React.FC = () => {
     search: debouncedSearchQuery,
     sortBy,
   });
+  const [unfilteredEntries, setUnfilteredEntries] = useState<JournalEntry[]>([]);
+
+  useEffect(() => {
+    if (!debouncedSearchQuery.trim() && selectedTags.length === 0 && !loading) {
+      setUnfilteredEntries(prev => {
+        if (
+          prev.length === entries.length &&
+          prev.every((p, i) =>
+            p.id === entries[i].id &&
+            p.title === entries[i].title &&
+            p.content === entries[i].content &&
+            p.updated_at === entries[i].updated_at &&
+            p.created_at === entries[i].created_at
+          )
+        ) {
+          return prev;
+        }
+        return entries;
+      });
+    }
+  }, [entries, debouncedSearchQuery, selectedTags.length, loading]);
 
   useBackgroundSync({
     isAuthenticated,
@@ -183,6 +204,7 @@ const AppInner: React.FC = () => {
   const handleDeleteEntry = async (id: number | string) => {
     try {
       await deleteEntry(id);
+      setUnfilteredEntries(prev => prev.filter(e => e.id !== id));
     } catch (error) {
       console.error('Failed to delete entry:', error);
       setDeleteError('Failed to delete journal entry. Please try again.');
@@ -254,6 +276,7 @@ const AppInner: React.FC = () => {
               ) : activeView === 'journal' ? (
                 <JournalView
                   entries={entries}
+                  cachedEntries={unfilteredEntries}
                   font={fontStyle}
                   fontSize={fontSize}
                   isLoadingMore={isLoadingMore}

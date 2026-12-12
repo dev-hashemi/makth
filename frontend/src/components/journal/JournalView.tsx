@@ -4,6 +4,7 @@ import { features } from '@/config/features';
 import { JournalTimeline } from './JournalTimeline';
 import { JournalPage } from './JournalPage';
 import { TagManager } from './TagManager';
+import { getEntryDateParts } from './dateUtils';
 import {
   deleteJournalIndexedDb,
   getJournalDbName,
@@ -17,6 +18,7 @@ type SortOption = 'date-desc' | 'date-asc';
 
 interface JournalViewProps {
   entries: JournalEntry[];
+  cachedEntries?: JournalEntry[];
   font: FontStyle;
   fontSize: ContentFontSize;
   isLoadingMore: boolean;
@@ -84,6 +86,7 @@ function isEntrySynced(local: JournalEntry, backend: JournalEntry): boolean {
 
 export const JournalView: React.FC<JournalViewProps> = ({
   entries,
+  cachedEntries,
   font,
   fontSize,
   isLoadingMore,
@@ -226,6 +229,16 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   const filteredEntries = useMemo(() => {
     const allEntriesMap = new Map<string | number, JournalEntry>();
+    const currentYear = new Date().getFullYear();
+    const trimmedSearch = searchQuery.trim().toLowerCase();
+
+    // Preserve loaded unfiltered entries while searching so backend ?q= results
+    // don't drop loaded entries matching by month, year, or weekday.
+    if (trimmedSearch && cachedEntries) {
+      cachedEntries.forEach(entry => {
+        allEntriesMap.set(entry.id, entry);
+      });
+    }
 
     entries.forEach(entry => {
       allEntriesMap.set(entry.id, entry);
@@ -236,11 +249,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
     });
 
     const allEntries = Array.from(allEntriesMap.values());
-    const lowerSearchQuery = searchQuery.toLowerCase();
     const filtered = allEntries.filter(entry => {
-      const matchesSearch = searchQuery === '' ||
-        entry.title.toLowerCase().includes(lowerSearchQuery) ||
-        entry.content.toLowerCase().includes(lowerSearchQuery);
+      const dateText = trimmedSearch
+        ? getEntryDateParts(entry, currentYear).searchableText
+        : '';
+      const matchesSearch = trimmedSearch === '' ||
+        entry.title.toLowerCase().includes(trimmedSearch) ||
+        entry.content.toLowerCase().includes(trimmedSearch) ||
+        dateText.includes(trimmedSearch);
       const matchesTags = selectedTags.length === 0 ||
         (tagMode === 'and'
           ? selectedTags.every(tag => entry.tags?.some(t => t.toLowerCase() === tag.toLowerCase()))
@@ -249,25 +265,29 @@ export const JournalView: React.FC<JournalViewProps> = ({
     });
 
     filtered.sort((a, b) => {
+      const aTs = getEntryDateParts(a, currentYear).timestamp;
+      const bTs = getEntryDateParts(b, currentYear).timestamp;
       switch (sortBy) {
         case 'date-desc':
-          return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+          return bTs - aTs;
         case 'date-asc':
-          return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+          return aTs - bTs;
         default:
           return 0;
       }
     });
 
     return filtered;
-  }, [entries, unsyncedMap, searchQuery, selectedTags, tagMode, sortBy]);
+  }, [entries, cachedEntries, unsyncedMap, searchQuery, selectedTags, tagMode, sortBy]);
 
   const currentEntry = useMemo(() => {
     if (selectedEntryId === null) return null;
     const fromLocal = unsyncedMap[selectedEntryId];
     if (fromLocal) return fromLocal;
-    return entries.find(e => e.id === selectedEntryId) || null;
-  }, [entries, unsyncedMap, selectedEntryId]);
+    return entries.find(e => e.id === selectedEntryId)
+      || cachedEntries?.find(e => e.id === selectedEntryId)
+      || null;
+  }, [entries, cachedEntries, unsyncedMap, selectedEntryId]);
 
   const handleSelectEntry = useCallback((id: number | string) => {
     navigatedAwayRef.current = false;
