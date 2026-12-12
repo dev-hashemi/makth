@@ -1,10 +1,10 @@
 import { test, expect, Page } from '@playwright/test';
-import { dismissAlphaModal } from './fixtures';
+import { dismissAlphaModal, JOURNAL_HEADING } from './fixtures';
 
 async function navigateToChat(page: Page) {
-  await page.locator('header button').first().click();
-  await page.getByRole('button', { name: 'Chat' }).click();
-  await expect(page.getByRole('heading', { name: /Chat/i, level: 1 })).toBeVisible();
+  await page.goto('/?view=chat');
+  await dismissAlphaModal(page);
+  await expect(page.getByRole('heading', { name: /Chat/i, level: 1 })).toBeVisible({ timeout: 10000 });
   await expect(page.getByPlaceholder('Type a message...')).toBeVisible({ timeout: 10000 });
 }
 
@@ -29,7 +29,7 @@ test.describe('Chat core flows', () => {
     ]);
     await page.goto('/');
     await dismissAlphaModal(page);
-    await expect(page.getByRole('heading', { name: /Your Journal/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
   });
 
   test('navigates to chat view', async ({ page }) => {

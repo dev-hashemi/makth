@@ -53,6 +53,26 @@ export async function loginAsUser(page: Page, user: TestUser): Promise<void> {
   await dismissAlphaModal(page);
 }
 
+export const JOURNAL_HEADING = 'Journal';
+
+export async function goToSettings(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings', exact: true }).click();
+}
+
+export async function createJournalEntry(page: Page, title: string, content: string): Promise<void> {
+  const titleInput = page.locator('input[placeholder="Title..."]');
+  if (!(await titleInput.isVisible({ timeout: 1000 }).catch(() => false))) {
+    await page.getByRole('button', { name: 'Write', exact: true }).click();
+  }
+  await expect(titleInput).toBeVisible({ timeout: 5000 });
+
+  await page.fill('input[placeholder="Title..."]', title);
+  await page.locator('.ProseMirror').fill(content);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Back to journal' }).click();
+  await expect(page.locator('h2').filter({ hasText: title }).first()).toBeVisible({ timeout: 5000 });
+}
+
 export async function dismissAlphaModal(page: Page): Promise<void> {
   try {
     const gotItBtn = page.getByRole('button', { name: 'Got it' });

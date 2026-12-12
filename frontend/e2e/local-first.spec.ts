@@ -1,18 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
-import { dismissAlphaModal } from './fixtures';
-
-async function createEntry(page: Page, title: string, content: string) {
-  const titleInput = page.locator('input[placeholder="Title..."]');
-  if (!(await titleInput.isVisible({ timeout: 1000 }).catch(() => false))) {
-    await page.getByRole('button', { name: /New entry/i }).click();
-  }
-  await expect(titleInput).toBeVisible({ timeout: 5000 });
-
-  await page.fill('input[placeholder="Title..."]', title);
-  await page.locator('.ProseMirror').fill(content);
-  await page.getByLabel('Back to journal').click();
-  await expect(page.locator('h2').filter({ hasText: title }).first()).toBeVisible({ timeout: 5000 });
-}
+import { test, expect } from '@playwright/test';
+import { dismissAlphaModal, createJournalEntry, goToSettings, JOURNAL_HEADING } from './fixtures';
 
 test.describe('Local-first editor regressions', () => {
   test.beforeEach(async ({ page, request }) => {
@@ -32,15 +19,15 @@ test.describe('Local-first editor regressions', () => {
     ]);
     await page.goto('/');
     await dismissAlphaModal(page);
-    await expect(page.getByRole('heading', { name: /Your Journal/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
   });
 
   test('does not create duplicate entries from rapid save', async ({ page }) => {
     // Regression: the old autosave architecture could create duplicate
     // journal entries (one without title, one with) due to race conditions
     // between debounced saves. The local-first architecture must prevent this.
-    await createEntry(page, 'First Entry Regr', 'Content of the first entry.');
-    await createEntry(page, 'Second Entry Regr', 'Content of the second entry.');
+    await createJournalEntry(page, 'First Entry Regr', 'Content of the first entry.');
+    await createJournalEntry(page, 'Second Entry Regr', 'Content of the second entry.');
 
     const firstEntry = page.locator('h2').filter({ hasText: 'First Entry Regr' }).first();
     const secondEntry = page.locator('h2').filter({ hasText: 'Second Entry Regr' }).first();
@@ -107,7 +94,7 @@ test.describe('Local-first editor regressions', () => {
     const title = 'Pagehide Persistence Entry';
     const modifiedContent = 'This edit is saved before the page is hidden.';
 
-    await createEntry(page, title, 'Original content.');
+    await createJournalEntry(page, title, 'Original content.');
     await page.locator('h2').filter({ hasText: title }).first().click();
     await page.waitForTimeout(300);
     await page.locator('.ProseMirror').fill(modifiedContent);
@@ -128,7 +115,7 @@ test.describe('Local-first editor regressions', () => {
     // content locally, and the editor should restore it from IndexedDB
     // on remount — not from the stale backend response.
     const title = 'IDB Persist Content';
-    await createEntry(page, title, 'Original content for IDB test.');
+    await createJournalEntry(page, title, 'Original content for IDB test.');
 
     // Re-open the entry and modify content without saving to backend
     await page.locator('h2').filter({ hasText: title }).first().click();
@@ -144,12 +131,12 @@ test.describe('Local-first editor regressions', () => {
 
     // Navigate away (full page unload — React tree destroyed, Y.Doc destroyed)
     await page.goto('/?view=settings');
-    await expect(page.getByRole('heading', { name: /Settings/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: /Settings|Appearance/i }).first()).toBeVisible({ timeout: 10000 });
 
     // Navigate back (full page load — new React tree, new Y.Doc)
     await page.goto('/');
     await dismissAlphaModal(page);
-    await expect(page.getByRole('heading', { name: /Your Journal/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
 
     // Open the entry again (card shows modified title from local-first state)
     await page.locator('h2').filter({ hasText: modifiedTitle }).first().click();
@@ -167,7 +154,7 @@ test.describe('Local-first editor regressions', () => {
     // Regression: title changes are stored in Y.Text and must survive
     // full page navigation independently of backend state.
     const title = 'IDB Persist Title';
-    await createEntry(page, title, 'Testing title persistence.');
+    await createJournalEntry(page, title, 'Testing title persistence.');
 
     // Re-open and change the title
     await page.locator('h2').filter({ hasText: title }).first().click();
@@ -179,10 +166,10 @@ test.describe('Local-first editor regressions', () => {
 
     // Navigate away and back
     await page.goto('/?view=settings');
-    await expect(page.getByRole('heading', { name: /Settings/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: /Settings|Appearance/i }).first()).toBeVisible({ timeout: 10000 });
     await page.goto('/');
     await dismissAlphaModal(page);
-    await expect(page.getByRole('heading', { name: /Your Journal/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
 
     // Open the entry
     await page.locator('h2').filter({ hasText: newTitle }).first().click();
@@ -209,8 +196,7 @@ test.describe('Local-first editor regressions', () => {
     });
 
     // Log out User A via Settings
-    await page.locator('header button').first().click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await goToSettings(page);
     await page.getByText('Logout').first().click();
     await page.getByRole('dialog', { name: 'Logout' }).getByRole('button', { name: 'Logout', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'makth', level: 1, exact: true })).toBeVisible({ timeout: 10000 });
@@ -231,7 +217,7 @@ test.describe('Local-first editor regressions', () => {
     ]);
     await page.goto('/');
     await dismissAlphaModal(page);
-    await expect(page.getByRole('heading', { name: /Your Journal/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
 
     await expect(page.locator('h2').filter({ hasText: 'User A Private Draft' })).toHaveCount(0);
   });

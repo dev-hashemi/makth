@@ -234,8 +234,8 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
    ============================================================ */
 .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: var(--text-tertiary);
-  opacity: 0.4;
+  color: var(--muted);
+  opacity: 0.55;
   pointer-events: none;
   height: 0;
   position: absolute;
@@ -421,7 +421,8 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
   outline: none;
   width: 100%;
   min-height: 12rem;
-  text-align: left;
+  text-align: start;
+  caret-color: var(--accent);
 }
 
 .ProseMirror p {
@@ -479,12 +480,12 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
 }
 
 .ProseMirror blockquote {
-  border-left: 3px solid var(--accent-primary, #6b7280);
-  padding-left: 1rem;
-  font-style: italic;
+  border-inline-start: none;
+  padding-inline-start: 20px;
+  font-style: normal;
+  color: var(--muted);
   margin-top: 0.75rem;
   margin-bottom: 0.75rem;
-  opacity: 0.9;
 }
 
 .ProseMirror ul {
@@ -560,6 +561,33 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
   .makth-fade-in {
     animation: makth-fadein var(--dur-fade, 400ms) ease-out both;
   }
+}
+
+.makth-chrome {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--dur-chrome, 350ms) ease, visibility 0s;
+}
+
+.is-writing .makth-chrome {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-chrome, 350ms) ease, visibility 0s linear var(--dur-chrome, 350ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .makth-chrome,
+  .is-writing .makth-chrome {
+    transition: none;
+  }
+}
+
+mark {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
 }
 
 

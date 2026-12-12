@@ -86,7 +86,8 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
   return (
     <div
       ref={menuRef}
-      className="absolute top-0 left-0 flex items-center gap-0.5 rounded-xl border border-border/50 bg-surface/95 dark:bg-zinc-800/95 p-1 shadow-lg backdrop-blur-md transition-all z-50 pointer-events-auto"
+      data-quiet-safe="true"
+      className="absolute top-0 left-0 flex items-center gap-0.5 rounded-menu border border-line bg-panel p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition-opacity z-50 pointer-events-auto"
       style={{ visibility: 'hidden' }}
     >
       {isEditingLink ? (
@@ -109,11 +110,11 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
               }
             }}
             placeholder="Paste URL (e.g. https://...)"
-            className="w-48 px-2 py-1 text-xs rounded-lg bg-base border border-border/60 text-body focus:outline-none focus:ring-1 focus:ring-accent"
+            className="w-48 px-2 py-1 text-xs rounded-control bg-paper border border-control text-ink"
           />
           <button
             type="submit"
-            className="p-1 rounded-md text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-400/20"
+            className="p-1 rounded-control text-success hover:bg-paper/60"
             title="Apply Link"
           >
             <Check className="h-3.5 w-3.5" />
@@ -121,7 +122,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
           <button
             type="button"
             onClick={handleCancelLink}
-            className="p-1 rounded-md text-secondary hover:bg-muted/50"
+            className="p-1 rounded-control text-muted-ink hover:bg-paper/60"
             title="Cancel"
           >
             <X className="h-3.5 w-3.5" />

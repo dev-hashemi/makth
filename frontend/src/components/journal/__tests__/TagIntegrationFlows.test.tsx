@@ -6,6 +6,19 @@ import { JournalEntry } from '@/types';
 import { useAllTags, useRenameTag, useDeleteTag, useUpdateTagColor } from '@hooks/useTags';
 import * as Y from 'yjs';
 
+vi.mock('@/config/features', () => ({
+  features: {
+    tagUI: true,
+    moments: false,
+    echo: false,
+    noteImport: false,
+    dataExport: false,
+    accountDeletion: false,
+    chatEditRegenerate: false,
+    standaloneChatNav: false,
+  },
+}));
+
 vi.mock('@hooks/useTags', () => ({
   useAllTags: vi.fn(),
   useRenameTag: vi.fn(),

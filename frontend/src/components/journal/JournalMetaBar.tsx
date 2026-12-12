@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { Calendar, AlertCircle, CloudOff, RefreshCw } from 'lucide-react';
 import { SaveStatus } from '@hooks/useJournalAutosave';
 
 interface JournalMetaBarProps {
@@ -8,22 +7,31 @@ interface JournalMetaBarProps {
   saveStatus: SaveStatus;
   onEntryDateChange: (val: string) => void;
   onRetrySave: () => void;
+  mode?: 'date' | 'status' | 'both';
 }
 
 const SaveIndicator: React.FC<{ status: SaveStatus; onRetry?: () => void }> = ({ status, onRetry }) => {
-  if (!status) return null;
-  const styles: Record<string, { icon: React.ReactNode; text: string; cls: string }> = {
-    error: { icon: <AlertCircle className="w-3 h-3" />, text: 'Couldn\'t save', cls: 'text-red-500' },
-    unsynced: { icon: <CloudOff className="w-3 h-3" />, text: 'Unsynced (Saved locally)', cls: 'text-amber-500' },
-  };
-  const s = styles[status];
+  if (!status) {
+    return <span className="text-[13px] leading-[1.4] text-muted-ink" role="status" />;
+  }
+
+  const label = status === 'error' ? "Couldn't save" : 'Saved on this device';
+  const colorClass = status === 'error' ? 'text-danger' : 'text-muted-ink';
+
   return (
-    <span className={`inline-flex items-center gap-1 text-xs ${s.cls}`}>
-      {s.icon}{s.text}
+    <span className={`inline-flex items-center gap-1.5 text-[13px] leading-[1.4] ${colorClass}`} role="status">
+      <span>{label}</span>
       {onRetry && (
-        <button onClick={onRetry} className="ml-1 p-0.5 rounded hover:bg-accent-tint transition-colors" aria-label="Retry save">
-          <RefreshCw className="w-3 h-3" />
-        </button>
+        <>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="text-brand-text underline bg-transparent border-0 p-0 cursor-pointer text-[13px]"
+          >
+            Retry
+          </button>
+        </>
       )}
     </span>
   );
@@ -35,20 +43,22 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
   saveStatus,
   onEntryDateChange,
   onRetrySave,
+  mode = 'both',
 }) => {
   const dateInputRef = useRef<HTMLInputElement>(null);
 
+  if (mode === 'status') {
+    return <SaveIndicator status={saveStatus} onRetry={saveStatus ? onRetrySave : undefined} />;
+  }
+
   return (
-    <div
-      className="flex items-center gap-3 px-6 md:px-8"
-      style={{ background: 'var(--bg-elevated)' }}
-    >
+    <div className="makth-chrome flex items-center gap-3">
       <button
+        type="button"
         onClick={() => dateInputRef.current?.showPicker?.()}
-        className="inline-flex items-center gap-1.5 text-xs text-muted/50 hover:text-muted transition-colors text-left"
+        className="text-[13px] leading-[1.4] font-medium text-muted-ink hover:text-ink transition-colors text-start bg-transparent border-0 p-0 cursor-pointer min-h-[32px]"
         aria-label={`Edit date: ${formattedDate}`}
       >
-        <Calendar className="w-3 h-3" />
         {formattedDate}
       </button>
       <input
@@ -65,7 +75,9 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
         className="sr-only"
         tabIndex={0}
       />
-      <SaveIndicator status={saveStatus} onRetry={saveStatus ? onRetrySave : undefined} />
+      {mode === 'both' && (
+        <SaveIndicator status={saveStatus} onRetry={saveStatus ? onRetrySave : undefined} />
+      )}
     </div>
   );
 };

@@ -46,7 +46,8 @@ export const JournalAutoTagDropdown: React.FC<JournalAutoTagDropdownProps> = ({
   return (
     <div
       ref={autoRef}
-      className="fixed z-50 card py-1 shadow-elevated min-w-[10rem] max-h-48 overflow-y-auto"
+      data-quiet-safe="true"
+      className="fixed z-50 rounded-menu bg-panel border border-line py-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] min-w-[10rem] max-h-48 overflow-y-auto"
       style={{
         top: Math.min(autoPos.top, window.innerHeight - 250) + 'px',
         left: Math.min(autoPos.left, window.innerWidth - 200) + 'px',

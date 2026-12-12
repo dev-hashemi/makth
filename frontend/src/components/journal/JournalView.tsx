@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
-import { Edit2 } from 'lucide-react';
 import { JournalEntry, FontStyle, ContentFontSize } from '@/types';
+import { features } from '@/config/features';
 import { JournalTimeline } from './JournalTimeline';
 import { JournalPage } from './JournalPage';
 import { TagManager } from './TagManager';
@@ -324,7 +324,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   if (displayEntry) {
     return (
-      <div className="flex flex-col min-h-[calc(100vh-5rem)]">
+      <div className="flex flex-col flex-1 min-h-0">
           <JournalPage
             key={editorSessionKey}
             entry={displayEntry}
@@ -347,7 +347,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center px-4 pt-2 pb-20 relative min-h-[calc(100vh-5rem)]">
+    <div className="flex flex-col flex-1 min-h-0">
       <JournalTimeline
         entries={filteredEntries}
         allTags={allTags}
@@ -378,18 +378,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
         hasMore={hasMore}
         onLoadMore={onLoadMore}
       />
-      <button
-        onClick={handleNewEntry}
-        className="fixed bottom-6 right-6 btn-primary w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:scale-105 transition-all z-30"
-        aria-label="New entry"
-      >
-        <Edit2 className="w-6 h-6" />
-      </button>
-      <TagManager
-        isOpen={showTagManager}
-        onClose={() => setShowTagManager(false)}
-        onSelectTagFilter={(tag) => setSelectedTags([tag])}
-      />
+      {features.tagUI && (
+        <TagManager
+          isOpen={showTagManager}
+          onClose={() => setShowTagManager(false)}
+          onSelectTagFilter={(tag) => setSelectedTags([tag])}
+        />
+      )}
     </div>
   );
 };

@@ -1,22 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, MoreVertical, Copy, Share2, MessageCircle, Trash2 } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 
 interface JournalHeaderProps {
   isNew: boolean;
   onBack: () => void;
   onCopy: () => void;
-  onShare: () => void;
   onChat: () => void;
   onDeleteClick: () => void;
+  statusSlot?: React.ReactNode;
 }
 
 export const JournalHeader: React.FC<JournalHeaderProps> = ({
   isNew,
   onBack,
   onCopy,
-  onShare,
   onChat,
   onDeleteClick,
+  statusSlot,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -32,61 +32,64 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
   }, [showMenu]);
 
   return (
-    <div
-      className="sticky top-0 z-20 pt-4 pb-2 px-6 md:px-8"
-      style={{ background: 'var(--bg-elevated)' }}
-    >
-      <div className="flex items-start justify-between h-8">
-        <button
-          onClick={onBack}
-          className="p-1 rounded-md text-muted/50 hover:text-muted transition-colors"
-          aria-label="Back to journal"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
+    <header className="makth-chrome flex items-center justify-between gap-2 pt-3 px-2 min-[900px]:px-6 min-h-[56px]">
+      <button
+        type="button"
+        onClick={onBack}
+        className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink bg-transparent border-0 cursor-pointer hover:bg-panel transition-colors shrink-0"
+        aria-label="Back to journal"
+      >
+        <ChevronLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+      </button>
 
-        {!isNew && (
-          <div className="relative" ref={menuRef}>
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="p-1 rounded-md text-muted/50 hover:text-muted transition-colors"
-              aria-label="Entry options"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
-
-            {showMenu && (
-              <div className="absolute right-0 mt-2 min-w-[12rem] rounded-lg shadow-card-lg z-20 card py-1">
-                <button
-                  onClick={() => { onCopy(); setShowMenu(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-body hover:bg-accent-tint transition-all"
-                >
-                  <Copy className="w-4 h-4" />Copy
-                </button>
-                <button
-                  onClick={() => { onShare(); setShowMenu(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-body hover:bg-accent-tint transition-all"
-                >
-                  <Share2 className="w-4 h-4" />Share
-                </button>
-                <button
-                  onClick={() => { onChat(); setShowMenu(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-body hover:bg-accent-tint transition-all"
-                >
-                  <MessageCircle className="w-4 h-4" />Chat
-                </button>
-                <div className="h-px bg-border-default my-2" />
-                <button
-                  onClick={() => { onDeleteClick(); setShowMenu(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all"
-                >
-                  <Trash2 className="w-4 h-4" />Delete
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+      <div className="flex-1 flex items-center justify-center min-w-0">
+        {statusSlot}
       </div>
-    </div>
+
+      {!isNew ? (
+        <div className="relative shrink-0" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setShowMenu((prev) => !prev)}
+            className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink bg-transparent border-0 cursor-pointer hover:bg-panel transition-colors"
+            aria-label="Entry options"
+            aria-expanded={showMenu}
+          >
+            <MoreHorizontal className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
+          {showMenu && (
+            <div
+              data-quiet-safe="true"
+              className="absolute end-0 top-[44px] min-w-[190px] rounded-menu bg-panel shadow-[0_8px_24px_rgba(0,0,0,0.18)] p-1.5 z-30 flex flex-col"
+            >
+              <button
+                type="button"
+                onClick={() => { onCopy(); setShowMenu(false); }}
+                className="w-full min-h-[44px] px-3 text-start text-[15px] text-ink rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                onClick={() => { onChat(); setShowMenu(false); }}
+                className="w-full min-h-[44px] px-3 text-start text-[15px] text-ink rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
+              >
+                Explore in chat
+              </button>
+              <button
+                type="button"
+                onClick={() => { onDeleteClick(); setShowMenu(false); }}
+                className="w-full min-h-[44px] px-3 text-start text-[15px] text-danger rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="w-[44px] h-[44px] shrink-0" aria-hidden="true" />
+      )}
+    </header>
   );
 };

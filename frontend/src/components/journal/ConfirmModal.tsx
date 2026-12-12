@@ -66,32 +66,34 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   if (!isOpen) return null;
 
   const confirmClass = variant === 'danger'
-    ? 'bg-red-500 hover:bg-red-600 text-white'
-    : 'btn-primary';
+    ? 'min-h-[44px] px-5 rounded-control bg-danger text-paper font-medium hover:opacity-90 transition-opacity'
+    : 'btn-primary min-h-[44px] px-5 font-medium';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => onCancel?.()} />
-      <div ref={dialogRef} className="relative z-10 card p-6 rounded-xl max-w-sm w-full mx-4 shadow-card-lg">
-        <h3 id="confirm-modal-title" className="text-lg font-semibold text-body mb-2">{title}</h3>
-        <p className="text-secondary text-sm mb-6">{message}</p>
-        <div className="flex justify-end gap-3">
+      <div className="fixed inset-0 bg-scrim" onClick={() => onCancel?.()} />
+      <div ref={dialogRef} className="relative z-10 bg-panel rounded-menu p-6 max-w-[360px] w-full flex flex-col gap-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+        <h3 id="confirm-modal-title" className="text-[20px] font-medium text-ink m-0">{title}</h3>
+        <p className="text-ink text-[15px] leading-[1.5] m-0">{message}</p>
+        <div className="flex justify-end gap-5 pt-2">
           {onCancel && (
             <button
+              type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-lg text-sm text-body hover:bg-surface-hover transition-colors"
+              className="min-h-[44px] px-2 text-[15px] text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer transition-colors"
             >
               {cancelLabel}
             </button>
           )}
           <button
+            type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 rounded-lg text-sm transition-colors ${confirmClass}`}
+            className={`text-[15px] cursor-pointer ${confirmClass}`}
           >
             {confirmLabel}
           </button>

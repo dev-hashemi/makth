@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MessageSquare, Send, Square, AlertCircle, ChevronDown } from 'lucide-react';
+import { MessageSquare, Send, Square, AlertCircle, ChevronDown, ChevronLeft, List, Plus } from 'lucide-react';
 import { WaitMark } from '@components/common';
 import { useChatStream } from '@hooks/useChatStream';
 import { useChatScroll } from '@hooks/useChatScroll';
@@ -24,6 +24,7 @@ interface ChatViewProps {
   selectedChatId: string | null;
   onSelectChat: (id: string | null, action?: 'push' | 'replace') => void;
   chatContext?: ChatContext | null;
+  onBack?: () => void;
 }
 
 
@@ -36,6 +37,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   selectedChatId,
   onSelectChat,
   chatContext,
+  onBack,
 }) => {
   const {
     chatId,
@@ -239,8 +241,43 @@ export const ChatView: React.FC<ChatViewProps> = ({
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)]">
-      <div className="flex-1 min-w-0">
+    <div className="flex flex-1 min-h-0">
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="flex items-center justify-between gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-4xl mx-auto w-full shrink-0">
+          <div className="flex items-center gap-1">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
+                aria-label="Back to journal"
+              >
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            )}
+            <h1 className="text-[20px] font-medium text-ink">Chat</h1>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-control text-[15px] text-muted-ink hover:text-ink transition-colors"
+              aria-label="New chat"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>New chat</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleChatHistory}
+              className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
+              title="Chat History"
+              aria-label="Chat History"
+            >
+              <List className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+          </div>
+        </header>
         <div className="px-4 pt-2 pb-0">
           <div className="w-full max-w-4xl mx-auto">
             <div className="rounded-2xl bg-elevated border border-default">

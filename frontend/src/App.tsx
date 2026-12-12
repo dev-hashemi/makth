@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { ViewType, JournalEntry, isValidView } from '@/types';
 import { useAuth } from './contexts/AuthContext';
 import { useJournalEntries } from '@hooks/useJournalEntries';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { ShellProvider, useShell } from './contexts/ShellContext';
 import { LandingPage } from '@components/landing';
 import { AuthContainer } from '@components/auth';
-import { Header, Sidebar, AlphaWarningModal } from '@components/layout';
+import { AlphaWarningModal, AppShell } from '@components/layout';
 import { JournalView, ConfirmModal } from '@components/journal';
 import { DiscoveriesView } from '@components/discoveries';
 import { PatternExcerpt } from '@/types/discoveries';
@@ -26,6 +28,7 @@ const AppInner: React.FC = () => {
   useBackendHealth();
   const { mode, accent, fontStyle, fontSize, resolvedMode,
     setMode, setAccent, setFontStyle, setFontSize, syncFromRemote } = useTheme();
+  const { runBeforeLeave } = useShell();
   
   const router = useRouter();
   const { showAuth, activeView, selectedEntryId, selectedChatId, navigate: updateNavigationState } = router;
@@ -50,7 +53,6 @@ const AppInner: React.FC = () => {
     }
   }, [pendingVerification]);
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
   const [chatInitialMessage, setChatInitialMessage] = useState<string | null>(null);
   const [chatContext, setChatContext] = useState<ChatContext | null>(null);
@@ -192,6 +194,20 @@ const AppInner: React.FC = () => {
     updateNavigationState({ selectedChatId: id }, action);
   }, [updateNavigationState]);
 
+  const handleShellNavigate = useCallback(async (view: ViewType) => {
+    await runBeforeLeave();
+    updateNavigationState({ activeView: view, selectedEntryId: null });
+  }, [runBeforeLeave, updateNavigationState]);
+
+  const handleShellWrite = useCallback(async () => {
+    await runBeforeLeave();
+    updateNavigationState({ activeView: 'journal', selectedEntryId: 'new' });
+  }, [runBeforeLeave, updateNavigationState]);
+
+  const handleToggleTheme = useCallback(() => {
+    setMode(isDark ? 'light' : 'dark');
+  }, [isDark, setMode]);
+
   if (authLoading) {
     return (
       <div
@@ -216,102 +232,130 @@ const AppInner: React.FC = () => {
     );
   }
 
+  const screenKey = `${activeView}:${activeView === 'journal' && selectedEntryId !== null ? 'entry' : 'list'}`;
+
   return (
-    <div className="min-h-screen bg-base transition-colors duration-200">
-      <Header
+    <>
+      <AppShell
         activeView={activeView}
-        onMenuClick={() => setSidebarOpen(!sidebarOpen)}
-        onNavigationClick={activeView === 'chat' ? () => setChatHistoryOpen(!chatHistoryOpen) : undefined}
-      />
+        isEntryOpen={activeView === 'journal' && selectedEntryId !== null}
+        isDark={isDark}
+        onNavigate={handleShellNavigate}
+        onWrite={handleShellWrite}
+        onToggleTheme={handleToggleTheme}
+      >
+        <main className="flex-1 min-h-0 flex flex-col overflow-y-auto scrollbar-theme">
+          {activeView !== 'chat' && (
+            <div key={screenKey} className="flex-1 min-h-0 flex flex-col makth-fade-in">
+              {activeView === 'journal' && loading && entries.length === 0 && !searchQuery && selectedTags.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center min-h-[400px]">
+                  <WaitMark size={24} label="Loading journals..." />
+                </div>
+              ) : activeView === 'journal' ? (
+                <JournalView
+                  entries={entries}
+                  font={fontStyle}
+                  fontSize={fontSize}
+                  isLoadingMore={isLoadingMore}
+                  hasMore={hasMore}
+                  onLoadMore={loadMore}
+                  onUpdateEntry={(...args) => { hasEditedEntry.current = true; sessionEntryCount.current += 1; return updateEntry(...args); }}
+                  onDeleteEntry={handleDeleteEntry}
+                  onSaveNewEntry={handleSaveNewEntry}
+                  onStartChat={handleStartChat}
+                  selectedEntryId={selectedEntryId}
+                  onSelectEntry={(id, action) => updateNavigationState({ selectedEntryId: id }, action)}
+                  searchQuery={searchQuery}
+                  selectedTags={selectedTags}
+                  tagMode={tagMode}
+                  sortBy={sortBy}
+                  onSearchChange={setSearchQuery}
+                  onSelectedTagsChange={setSelectedTags}
+                  onTagModeChange={setTagMode}
+                  onSortByChange={setSortBy}
+                />
+              ) : null}
 
-      <Sidebar
-        isOpen={sidebarOpen}
-        activeView={activeView}
-        onClose={() => setSidebarOpen(false)}
-        onViewChange={(view) => updateNavigationState({ activeView: view, selectedEntryId: null })}
-      />
+              {activeView === 'discoveries' && (
+                <DiscoveriesView onStartChat={handleStartChatFromDiscoveries} />
+              )}
 
-      <main className="pt-16 scrollbar-theme">
-        {activeView === 'journal' && loading && entries.length === 0 && !searchQuery && selectedTags.length === 0 ? (
-          <div className="flex items-center justify-center min-h-[600px]">
-            <p className="text-secondary text-lg">Loading journals...</p>
-          </div>
-        ) : activeView === 'journal' ? (
-          <JournalView
-            entries={entries}
-            font={fontStyle}
-            fontSize={fontSize}
-            isLoadingMore={isLoadingMore}
-            hasMore={hasMore}
-            onLoadMore={loadMore}
-            onUpdateEntry={(...args) => { hasEditedEntry.current = true; sessionEntryCount.current += 1; return updateEntry(...args); }}
-            onDeleteEntry={handleDeleteEntry}
-            onSaveNewEntry={handleSaveNewEntry}
-            onStartChat={handleStartChat}
-            selectedEntryId={selectedEntryId}
-            onSelectEntry={(id, action) => updateNavigationState({ selectedEntryId: id }, action)}
-            searchQuery={searchQuery}
-            selectedTags={selectedTags}
-            tagMode={tagMode}
-            sortBy={sortBy}
-            onSearchChange={setSearchQuery}
-            onSelectedTagsChange={setSelectedTags}
-            onTagModeChange={setTagMode}
-            onSortByChange={setSortBy}
-          />
-        ) : null}
+              {activeView === 'settings' && (
+                <SettingsView
+                  mode={mode}
+                  accent={accent}
+                  fontStyle={fontStyle}
+                  fontSize={fontSize}
+                  onModeChange={setMode}
+                  onAccentChange={setAccent}
+                  onFontStyleChange={setFontStyle}
+                  onFontSizeChange={setFontSize}
+                />
+              )}
 
-        {activeView === 'discoveries' && (
-          <DiscoveriesView onStartChat={handleStartChatFromDiscoveries} />
-        )}
+              {activeView === 'admin' && (
+                <div className="flex-1 flex flex-col">
+                  <header className="flex items-center gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-4xl mx-auto w-full">
+                    <button
+                      type="button"
+                      onClick={() => updateNavigationState({ activeView: 'settings' })}
+                      className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
+                      aria-label="Back to settings"
+                    >
+                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                    </button>
+                    <h1 className="text-[20px] font-medium text-ink">Admin</h1>
+                  </header>
+                  {user?.role === 'admin' ? (
+                    <Suspense fallback={
+                      <div className="flex items-center justify-center min-h-[400px]">
+                        <WaitMark size={24} label="Loading admin panel..." />
+                      </div>
+                    }>
+                      <AdminView />
+                    </Suspense>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+                      <p className="text-danger font-bold text-xl">Access Denied</p>
+                      <p className="text-muted-ink">Administrator privileges required to view this page.</p>
+                    </div>
+                  )}
+                </div>
+              )}
 
-        <div className={activeView === 'chat' ? '' : 'hidden'}>
-          <ChatView
-            isDark={isDark}
-            initialMessage={chatInitialMessage}
-            onInitialMessageSent={() => setChatInitialMessage(null)}
-            chatHistoryOpen={chatHistoryOpen}
-            onToggleChatHistory={() => setChatHistoryOpen(!chatHistoryOpen)}
-            selectedChatId={selectedChatId}
-            onSelectChat={handleSelectChat}
-            chatContext={chatContext}
-          />
-        </div>
-
-        {activeView === 'settings' && (
-          <SettingsView
-            mode={mode}
-            accent={accent}
-            fontStyle={fontStyle}
-            fontSize={fontSize}
-            onModeChange={setMode}
-            onAccentChange={setAccent}
-            onFontStyleChange={setFontStyle}
-            onFontSizeChange={setFontSize}
-          />
-        )}
-
-        {activeView === 'admin' && (
-          user?.role === 'admin' ? (
-            <Suspense fallback={
-              <div className="flex items-center justify-center min-h-[600px]">
-                <WaitMark size={24} label="Loading admin panel..." />
-              </div>
-            }>
-              <AdminView />
-            </Suspense>
-          ) : (
-            <div className="flex flex-col items-center justify-center min-h-[600px] gap-4">
-              <p className="text-red-500 font-bold text-xl">Access Denied</p>
-              <p className="text-secondary">Administrator privileges required to view this page.</p>
+              {activeView === 'feedback' && (
+                <div className="flex-1 flex flex-col">
+                  <header className="flex items-center gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-lg mx-auto w-full">
+                    <button
+                      type="button"
+                      onClick={() => updateNavigationState({ activeView: 'settings' })}
+                      className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
+                      aria-label="Back to settings"
+                    >
+                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                    </button>
+                  </header>
+                  <FullSurvey onClose={() => updateNavigationState({ activeView: 'journal' })} sessionEntryCount={sessionEntryCount.current} />
+                </div>
+              )}
             </div>
-          )
-        )}
+          )}
 
-        {activeView === 'feedback' && (
-          <FullSurvey onClose={() => updateNavigationState({ activeView: 'journal' })} sessionEntryCount={sessionEntryCount.current} />
-        )}
-      </main>
+          <div className={activeView === 'chat' ? 'flex-1 min-h-0 flex flex-col makth-fade-in' : 'hidden'}>
+            <ChatView
+              isDark={isDark}
+              initialMessage={chatInitialMessage}
+              onInitialMessageSent={() => setChatInitialMessage(null)}
+              chatHistoryOpen={chatHistoryOpen}
+              onToggleChatHistory={() => setChatHistoryOpen(!chatHistoryOpen)}
+              selectedChatId={selectedChatId}
+              onSelectChat={handleSelectChat}
+              chatContext={chatContext}
+              onBack={() => updateNavigationState({ activeView: 'journal', selectedEntryId: null })}
+            />
+          </div>
+        </main>
+      </AppShell>
 
       {shortSurveyTrigger && activeView !== 'feedback' && (
         <ShortSurvey
@@ -333,20 +377,22 @@ const AppInner: React.FC = () => {
         confirmLabel="OK"
         onConfirm={() => setDeleteError(null)}
       />
-    </div>
+    </>
   );
 };
 
 const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <AppInner />
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          style: { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)' },
-        }}
-      />
+      <ShellProvider>
+        <AppInner />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)' },
+          }}
+        />
+      </ShellProvider>
     </ThemeProvider>
   );
 };

@@ -7,6 +7,8 @@ import Link from '@tiptap/extension-link';
 
 import { sanitizeTag, parseHashTags, replaceHashtagInTiptapAst } from '@utils/tagUtils';
 import { JournalEntry, FontStyle, ContentFontSize, JOURNAL_TITLE_MAX_LENGTH } from '@/types';
+import { features } from '@/config/features';
+import { useShell } from '@/contexts/ShellContext';
 import { WaitMark } from '@components/common';
 import { detectRTL } from '@utils/textDirection';
 import { ConfirmModal } from './ConfirmModal';
@@ -80,8 +82,19 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
   const formattedDate = useMemo(() => {
     const d = new Date(entryDate);
-    return d.toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    if (Number.isNaN(d.getTime())) return entryDate;
+    const currentYear = new Date().getFullYear();
+    return d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(d.getFullYear() !== currentYear ? { year: 'numeric' } : {}),
+    });
   }, [entryDate]);
+
+  const { setIsWriting, registerBeforeLeave } = useShell();
+  const [writingActive, setWritingActive] = useState(isNew);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const [showAuto, setShowAuto] = useState(false);
   const [autoQuery, setAutoQuery] = useState('');
@@ -94,6 +107,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   const { ydoc, isLoaded } = useJournalDoc(docEntryId, entry.title);
 
   const checkAutocomplete = useCallback((ed: any) => {
+    if (!features.tagUI) {
+      setShowAuto(false);
+      return;
+    }
     const { from } = ed.state.selection;
     const $from = ed.state.selection.$from;
     const textBefore = $from.parent.textBetween(0, $from.parentOffset);
@@ -135,9 +152,9 @@ export const JournalPage: React.FC<JournalPageProps> = ({
       field: 'content',
     }),
     Placeholder.configure({
-      placeholder: isNew ? 'Begin writing your story...' : 'Begin writing...',
+      placeholder: "Write what's on your mind.",
     }),
-  ], [ydoc, isNew]);
+  ], [ydoc]);
 
   const checkAutocompleteRef = useRef(checkAutocomplete);
   useEffect(() => {
@@ -153,9 +170,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
   const editor = useEditor({
     extensions,
+    autofocus: isNew ? 'end' : false,
     editorProps: {
       attributes: {
-        class: 'focus:outline-none min-h-[8rem] leading-relaxed text-body placeholder:text-muted/40 prose dark:prose-invert max-w-none',
+        class: 'focus:outline-none min-h-[12rem] leading-[1.7] text-ink max-w-none',
         style: 'unicode-bidi: plaintext;',
       },
     },
@@ -294,10 +312,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     }
   };
 
-  const handleBack = useCallback(async () => {
-    if (isNavigatingBackRef.current) return;
-    isNavigatingBackRef.current = true;
-    
+  const flushAndSave = useCallback(async () => {
     let finalTags = allTags;
     if (showTagInput && tagInputValue.trim()) {
       const t = sanitizeTag(tagInputValue);
@@ -313,11 +328,91 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     try {
       await save(finalTags);
     } catch (err) {
-      console.error("Save on back navigation failed:", err);
+      console.error('Save on navigation failed:', err);
+    }
+  }, [showTagInput, tagInputValue, explicitTags, parsedTags, allTags, save]);
+
+  useEffect(() => {
+    registerBeforeLeave(flushAndSave);
+    return () => registerBeforeLeave(null);
+  }, [registerBeforeLeave, flushAndSave]);
+
+  const handleBack = useCallback(async () => {
+    if (isNavigatingBackRef.current) return;
+    isNavigatingBackRef.current = true;
+
+    try {
+      await flushAndSave();
     } finally {
       onBack();
     }
-  }, [showTagInput, tagInputValue, explicitTags, parsedTags, allTags, save, onBack]);
+  }, [flushAndSave, onBack]);
+
+  useEffect(() => {
+    setIsWriting(writingActive);
+  }, [writingActive, setIsWriting]);
+
+  useEffect(() => {
+    return () => setIsWriting(false);
+  }, [setIsWriting]);
+
+  useEffect(() => {
+    const isInWritingField = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Node)) return false;
+      if (titleInputRef.current && titleInputRef.current.contains(target)) return true;
+      const pm = editor && !editor.isDestroyed ? editor.view?.dom : null;
+      return Boolean(pm && pm.contains(target));
+    };
+
+    const isInSafeOverlay = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest('[data-quiet-safe="true"], [role="dialog"]'));
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isInWritingField(e.target)) {
+        setWritingActive(true);
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (showDeleteConfirm) return;
+      if (isInWritingField(e.target) || isInSafeOverlay(e.target)) return;
+      setWritingActive(false);
+    };
+
+    const handleFocusOut = (e: FocusEvent) => {
+      if (!isInWritingField(e.target)) return;
+      const next = e.relatedTarget;
+      if (next && !isInWritingField(next) && !isInSafeOverlay(next)) {
+        setWritingActive(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !writingActive || showAuto || showDeleteConfirm) return;
+      if (isInSafeOverlay(document.activeElement)) return;
+      setWritingActive(false);
+      titleInputRef.current?.blur();
+      if (editor && !editor.isDestroyed && editor.commands?.blur) {
+        editor.commands.blur();
+      }
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('focusout', handleFocusOut);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('focusout', handleFocusOut);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [editor, writingActive, showAuto, showDeleteConfirm]);
 
   const removeTag = (tag: string) => {
     setExplicitTags(prev => prev.filter(t => t !== tag));
@@ -412,17 +507,6 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     }
   };
 
-  const shareEntry = async () => {
-    const text = `${entry.title}\n\n${content}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: entry.title, text });
-      } else {
-        await copyToClipboard();
-      }
-    } catch {}
-  };
-
   const handleConfirmDelete = () => {
     onDelete();
     setShowDeleteConfirm(false);
@@ -430,36 +514,44 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
   if (!isLoaded) {
     return (
-      <div className="w-full max-w-2xl mx-auto flex items-center justify-center min-h-[50vh]">
+      <div className="w-full max-w-[640px] mx-auto flex items-center justify-center min-h-[50vh]">
         <WaitMark size={24} label="Loading..." />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto relative flex flex-col flex-1">
+    <div className={`w-full relative flex flex-col flex-1 min-h-0 ${writingActive ? 'is-writing' : ''}`}>
       <JournalHeader
         isNew={isNew}
         onBack={handleBack}
         onCopy={copyToClipboard}
-        onShare={shareEntry}
         onChat={onChat}
         onDeleteClick={() => setShowDeleteConfirm(true)}
+        statusSlot={
+          <JournalMetaBar
+            mode="status"
+            entryDate={entryDate}
+            formattedDate={formattedDate}
+            saveStatus={saveStatus}
+            onEntryDateChange={setEntryDate}
+            onRetrySave={handleRetry}
+          />
+        }
       />
 
-      <JournalMetaBar
-        entryDate={entryDate}
-        formattedDate={formattedDate}
-        saveStatus={saveStatus}
-        onEntryDateChange={setEntryDate}
-        onRetrySave={handleRetry}
-      />
+      <div className="w-full max-w-[640px] mx-auto px-5 min-[900px]:px-0 pt-5 pb-14 flex flex-col flex-1">
+        <JournalMetaBar
+          mode="date"
+          entryDate={entryDate}
+          formattedDate={formattedDate}
+          saveStatus={saveStatus}
+          onEntryDateChange={setEntryDate}
+          onRetrySave={handleRetry}
+        />
 
-      <div
-        className="flex flex-col flex-1 px-6 md:px-8 pt-4 pb-12"
-        style={{ background: 'var(--bg-elevated)' }}
-      >
         <input
+          ref={titleInputRef}
           type="text"
           value={title}
           maxLength={JOURNAL_TITLE_MAX_LENGTH}
@@ -467,52 +559,56 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           onPaste={handleTitlePaste}
           onBlur={() => save()}
           placeholder="Title..."
-          className="w-full text-3xl md:text-4xl font-bold text-body bg-transparent border-none focus:outline-none p-0 mb-4 break-words"
+          aria-label="Title"
+          className="w-full text-[24px] leading-[1.3] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words placeholder:text-muted-ink placeholder:opacity-55"
           style={{ direction: detectRTL(title) ? 'rtl' : 'ltr', fontFamily: 'var(--font-write)' }}
-          autoFocus={isNew}
         />
 
-        <JournalTagBar
-          allTags={allTags}
-          tagColorMap={tagColorMap}
-          showTagInput={showTagInput}
-          tagInputValue={tagInputValue}
-          filteredTagInputSuggestions={filteredTagInputSuggestions}
-          tagAutoActiveIndex={tagAutoActiveIndex}
-          onSelectTagFilter={onSelectTagFilter}
-          onRemoveTag={removeTag}
-          onShowTagInput={() => setShowTagInput(true)}
-          onHideTagInput={() => { setShowTagInput(false); setTagInputValue(''); }}
-          onTagInputValueChange={setTagInputValue}
-          onTagAutoActiveIndexChange={setTagAutoActiveIndex}
-          onAddTagDirect={addTagDirect}
-        />
+        {features.tagUI && (
+          <JournalTagBar
+            allTags={allTags}
+            tagColorMap={tagColorMap}
+            showTagInput={showTagInput}
+            tagInputValue={tagInputValue}
+            filteredTagInputSuggestions={filteredTagInputSuggestions}
+            tagAutoActiveIndex={tagAutoActiveIndex}
+            onSelectTagFilter={onSelectTagFilter}
+            onRemoveTag={removeTag}
+            onShowTagInput={() => setShowTagInput(true)}
+            onHideTagInput={() => { setShowTagInput(false); setTagInputValue(''); }}
+            onTagInputValueChange={setTagInputValue}
+            onTagAutoActiveIndexChange={setTagAutoActiveIndex}
+            onAddTagDirect={addTagDirect}
+          />
+        )}
 
         <div
           className="relative flex-1 flex flex-col w-full"
-          style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)' }}
+          style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)', lineHeight: 'var(--content-leading, 1.7)' }}
         >
           <EditorBubbleMenu editor={editor} />
-          <EditorContent editor={editor} className="w-full flex-1 min-h-[12rem] text-left" />
+          <EditorContent editor={editor} className="w-full flex-1 min-h-[12rem] text-start" />
 
-          <JournalAutoTagDropdown
-            showAuto={showAuto}
-            autoPos={autoPos}
-            filteredAutoTags={filteredAutoTags}
-            autoActiveIndex={autoActiveIndex}
-            autoQuery={autoQuery}
-            editor={editor}
-            onSelectAutoTag={selectAutoTag}
-            onAutoActiveIndexChange={setAutoActiveIndex}
-            onCloseAuto={() => setShowAuto(false)}
-          />
+          {features.tagUI && (
+            <JournalAutoTagDropdown
+              showAuto={showAuto}
+              autoPos={autoPos}
+              filteredAutoTags={filteredAutoTags}
+              autoActiveIndex={autoActiveIndex}
+              autoQuery={autoQuery}
+              editor={editor}
+              onSelectAutoTag={selectAutoTag}
+              onAutoActiveIndexChange={setAutoActiveIndex}
+              onCloseAuto={() => setShowAuto(false)}
+            />
+          )}
         </div>
       </div>
 
       <ConfirmModal
         isOpen={showDeleteConfirm}
-        title="Delete Entry"
-        message="Are you sure you want to delete this entry? This action cannot be undone."
+        title="Delete this entry?"
+        message="This can't be undone."
         confirmLabel="Delete"
         variant="danger"
         onConfirm={handleConfirmDelete}

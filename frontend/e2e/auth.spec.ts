@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createUser, loginAsUser } from './fixtures';
+import { createUser, loginAsUser, goToSettings, JOURNAL_HEADING } from './fixtures';
 
 test.describe('Auth flow', () => {
   test('registers a new user and shows success screen', async ({ page }) => {
@@ -32,13 +32,10 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
-    await page.locator('header button').first().click();
-    await page
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await goToSettings(page);
     await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   });
 
@@ -63,13 +60,13 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
     await page.reload();
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
   });
 
@@ -78,13 +75,10 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
-    await page.locator('header button').first().click();
-    await page
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await goToSettings(page);
     await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
 
     await page.getByText('Logout').first().click();
@@ -136,7 +130,7 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
     // Simulate access token expiration by clearing only the access_token cookie
@@ -153,10 +147,7 @@ test.describe('Auth flow', () => {
     }
 
     // Trigger an authenticated API request by navigating to Settings
-    await page.locator('header button').first().click();
-    await page
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await goToSettings(page);
 
     // Silent refresh should have fetched a new access token seamlessly
     await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 10000 });
@@ -167,7 +158,7 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
     // Clear all cookies (both access_token and refresh_token)
@@ -187,13 +178,10 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
-    await page.locator('header button').first().click();
-    await page
-      .getByRole('button', { name: 'Settings', exact: true })
-      .click();
+    await goToSettings(page);
 
     await expect(page.getByText('Active Devices & Sessions')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('This Device')).toBeVisible({ timeout: 10000 });
@@ -204,7 +192,7 @@ test.describe('Auth flow', () => {
     await loginAsUser(page, user);
 
     await expect(
-      page.getByRole('heading', { name: /Your Journal/i })
+      page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
     const cookies = await page.context().cookies();
@@ -226,8 +214,7 @@ test.describe('Auth flow', () => {
 
     // Trigger focus (calls authService.checkStatus) simultaneously with a Settings navigation/API call
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await page.locator('header button').first().click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await goToSettings(page);
 
     await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Active Devices & Sessions')).toBeVisible({ timeout: 10000 });

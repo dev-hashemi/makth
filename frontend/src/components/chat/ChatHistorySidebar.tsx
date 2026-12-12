@@ -49,7 +49,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                     ${isOpen ? 'translate-x-0' : 'translate-x-full'}
 
                     lg:static lg:translate-x-0 lg:z-auto
-                    lg:self-start lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)]
+                    lg:self-start lg:sticky lg:top-0 lg:h-[100dvh]
                     lg:transition-all lg:duration-300 lg:overflow-hidden
                     ${isOpen ? 'lg:w-80 lg:border-l' : 'lg:w-0 lg:border-l-0'}
                 `}
