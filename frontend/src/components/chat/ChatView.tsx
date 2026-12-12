@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Send, Square, AlertCircle, ChevronDown, ChevronLeft, List, Plus } from 'lucide-react';
+import { ArrowUp, Square, AlertCircle, ChevronDown, ChevronLeft, List, Plus } from 'lucide-react';
 import { Mark, WaitMark } from '@components/common';
 import { useChatStream } from '@hooks/useChatStream';
 import { useChatScroll } from '@hooks/useChatScroll';
@@ -11,7 +11,7 @@ import type { ChatSummary } from '@/types/chat';
 
 const MAX_TEXTAREA_ROWS = 8;
 const LINE_HEIGHT = 22;
-const INPUT_VERTICAL_PADDING = 8;
+const INPUT_VERTICAL_PADDING = 22;
 
 import { ChatContext } from '@/types/chat';
 
@@ -347,7 +347,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
         </div>
 
-        <div className="shrink-0 bg-paper px-6 min-[900px]:px-10 pt-2 pb-5">
+        <div className="shrink-0 bg-paper px-6 min-[900px]:px-10 pt-3 pb-5 border-t border-line">
           <div className="max-w-[640px] mx-auto w-full relative">
             {showScrollButton && (
               <div className="flex justify-center pb-2">
@@ -369,7 +369,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </div>
             )}
 
-            <div className="flex gap-2 items-end bg-paper rounded-control border border-line px-2.5 py-1.5 focus-within:border-ink transition-colors">
+            <div className="flex gap-2 items-end">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -382,16 +382,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   : 'Disconnected'
                 }
                 disabled={connectionState !== 'connected'}
-                className="flex-1 resize-none bg-transparent px-1.5 py-1 text-[15px] leading-[22px] outline-none disabled:opacity-50 scrollbar-theme text-ink placeholder:text-muted-ink"
+                className="input-field flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme"
               />
               {isStreaming ? (
                 <button
                   type="button"
                   onClick={stopStreaming}
                   aria-label="Stop"
-                  className="w-9 h-9 rounded-control flex items-center justify-center shrink-0 border border-line text-danger hover:bg-panel transition-colors cursor-pointer"
+                  className="w-[44px] h-[44px] rounded-control flex items-center justify-center shrink-0 text-danger hover:bg-panel bg-transparent border-0 transition-colors cursor-pointer"
                 >
-                  <Square className="w-4 h-4" />
+                  <Square className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               ) : (
                 <button
@@ -399,13 +399,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   onClick={handleSend}
                   disabled={!input.trim() || connectionState !== 'connected'}
                   aria-label="Send"
-                  className={`w-9 h-9 rounded-control flex items-center justify-center transition-colors shrink-0 ${
-                    input.trim() && connectionState === 'connected'
-                      ? 'btn-primary cursor-pointer'
-                      : 'bg-panel text-muted-ink'
-                  } disabled:cursor-not-allowed`}
+                  className="w-[44px] h-[44px] rounded-control flex items-center justify-center shrink-0 text-ink hover:bg-panel bg-transparent border-0 transition-colors cursor-pointer disabled:text-muted-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4" />
+                  <ArrowUp className="w-5 h-5" strokeWidth={1.75} />
                 </button>
               )}
             </div>

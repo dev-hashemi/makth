@@ -40,7 +40,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Hello from Playwright test!');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
 
     await expect(page.getByText('Hello from Playwright test!')).toBeVisible({ timeout: 5000 });
     await expect(page.getByPlaceholder('Type a message...')).toHaveValue('');
@@ -60,7 +60,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'This chat will be reset');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('This chat will be reset').first()).toBeVisible({ timeout: 5000 });
 
     await page.locator('button[title="Chat History"]').click();
@@ -74,14 +74,14 @@ test.describe('Chat core flows', () => {
   test('send button is disabled when input is empty', async ({ page }) => {
     await navigateToChat(page);
 
-    await expect(page.locator('button:has(svg.lucide-send)')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
   });
 
   test('send button stays disabled with whitespace-only input', async ({ page }) => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', '   ');
-    await expect(page.locator('button:has(svg.lucide-send)')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
   });
 
   test('sends a very long message', async ({ page }) => {
@@ -89,7 +89,7 @@ test.describe('Chat core flows', () => {
 
     const longMessage = 'A'.repeat(500);
     await page.fill('textarea[placeholder="Type a message..."]', longMessage);
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
 
     await expect(page.getByText(longMessage).first()).toBeVisible({ timeout: 5000 });
   });
@@ -98,7 +98,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Delete me');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('Delete me').first()).toBeVisible({ timeout: 10000 });
 
     await page.locator('button[title="Chat History"]').click();
@@ -115,7 +115,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'First chat message');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('First chat message').first()).toBeVisible({ timeout: 5000 });
 
     await page.locator('button[title="Chat History"]').click();
@@ -126,7 +126,7 @@ test.describe('Chat core flows', () => {
     await expect(page.getByPlaceholder('Type a message...')).toBeVisible({ timeout: 5000 });
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Second chat message');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('Second chat message').first()).toBeVisible({ timeout: 5000 });
 
     await page.locator('button[title="Chat History"]').click();
@@ -137,7 +137,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Persist this message');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('Persist this message').first()).toBeVisible({ timeout: 5000 });
 
     // Toggle sidebar open
@@ -157,7 +157,7 @@ test.describe('Chat core flows', () => {
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Original question');
-    await page.click('button:has(svg.lucide-send)');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('Original question').first()).toBeVisible({ timeout: 5000 });
 
     // Wait for streaming to finish so Edit button becomes available
