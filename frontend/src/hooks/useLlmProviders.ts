@@ -18,8 +18,8 @@ export const PRESETS = [
     apiKey: '${OPENROUTER_API_KEY}',
   },
   {
-    name: 'Groq GPT OSS 120',
-    model: 'groq/openai/gpt-oss-120',
+    name: 'Groq GPT OSS 120B',
+    model: 'groq/openai/gpt-oss-120b',
     apiBase: 'https://api.groq.com/openai/v1',
     apiKey: '${GROQ_API_KEY}',
   }
