@@ -6,7 +6,7 @@ import { useJournalEntries } from '@hooks/useJournalEntries';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { ShellProvider, useShell } from './contexts/ShellContext';
 import { LandingPage } from '@components/landing';
-import { AuthContainer } from '@components/auth';
+import { AuthContainer, AuthView } from '@components/auth';
 import { AlphaWarningModal, AppShell } from '@components/layout';
 import { JournalView, ConfirmModal } from '@components/journal';
 import { DiscoveriesView } from '@components/discoveries';
@@ -37,6 +37,7 @@ const AppInner: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     return params.get('verify');
   });
+  const [authInitialView, setAuthInitialView] = useState<AuthView>('login');
 
   // Clean verify param from URL on mount so refresh doesn't re-trigger verification
   useEffect(() => {
@@ -243,12 +244,24 @@ const AppInner: React.FC = () => {
 
   if (!isAuthenticated) {
     if (!showAuth && !pendingVerification) {
-      return <LandingPage onGetStarted={() => updateNavigationState({ showAuth: true })} />;
+      return (
+        <LandingPage
+          onStartWriting={() => {
+            setAuthInitialView('register');
+            updateNavigationState({ showAuth: true });
+          }}
+          onSignIn={() => {
+            setAuthInitialView('login');
+            updateNavigationState({ showAuth: true });
+          }}
+        />
+      );
     }
     return (
       <AuthContainer
         onAuthSuccess={() => {}}
         onBack={() => updateNavigationState({ showAuth: false })}
+        initialView={authInitialView}
         verificationToken={pendingVerification || undefined}
       />
     );

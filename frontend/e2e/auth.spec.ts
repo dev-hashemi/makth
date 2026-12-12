@@ -7,10 +7,7 @@ test.describe('Auth flow', () => {
 
     await expect(page.getByRole('heading', { name: 'makth', level: 1, exact: true })).toBeVisible({ timeout: 10000 });
 
-    await page.getByText('Start Writing').first().click();
-    await expect(page.getByText('Welcome Back')).toBeVisible();
-
-    await page.getByText('Create one').click();
+    await page.getByRole('button', { name: 'Start writing' }).click();
     await expect(
       page.getByRole('heading', { name: 'Create Account' })
     ).toBeVisible();
@@ -43,7 +40,7 @@ test.describe('Auth flow', () => {
     const user = await createUser(page);
 
     await page.goto('/');
-    await page.getByText('Start Writing').first().click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await expect(page.getByText('Welcome Back')).toBeVisible();
 
     await page.fill('#email', user.email);
@@ -98,7 +95,7 @@ test.describe('Auth flow', () => {
 
   test('shows Google Sign-In button', async ({ page }) => {
     await page.goto('/');
-    await page.getByText('Start Writing').first().click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
     const googleButton = page.getByRole('button', { name: /continue with google/i });
     await expect(googleButton).toBeVisible();
@@ -106,7 +103,7 @@ test.describe('Auth flow', () => {
 
   test('shows Forgot Password link', async ({ page }) => {
     await page.goto('/');
-    await page.getByText('Start Writing').first().click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
     await expect(
       page.getByText('Forgot password?')
@@ -115,7 +112,7 @@ test.describe('Auth flow', () => {
 
   test('shows empty field validation error on login', async ({ page }) => {
     await page.goto('/');
-    await page.getByText('Start Writing').first().click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await expect(page.getByText('Welcome Back')).toBeVisible();
 
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
