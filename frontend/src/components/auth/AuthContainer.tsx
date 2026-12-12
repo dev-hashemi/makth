@@ -73,6 +73,7 @@ export const AuthContainer: React.FC<AuthContainerProps> = ({
           <ForgotPasswordPage
             onResetPassword={handleResetPassword}
             onNavigateToLogin={() => setCurrentView('login')}
+            onBack={onBack}
           />
         );
 
@@ -83,6 +84,7 @@ export const AuthContainer: React.FC<AuthContainerProps> = ({
             onVerifyEmail={handleVerifyEmail}
             onResendVerification={handleResendVerification}
             onNavigateToLogin={() => setCurrentView('login')}
+            onBack={onBack}
           />
         );
 

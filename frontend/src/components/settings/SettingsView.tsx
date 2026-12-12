@@ -1,64 +1,37 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sun, Moon, Monitor, LogOut, Check, Mail, Palette, BookOpen, User } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Mode, Accent, FontStyle, ContentFontSize } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { PrivacyModal } from '@components/common';
 import { ConfirmModal } from '@components/journal';
-
 import { ActiveSessionsCard } from './ActiveSessionsCard';
-
-const FONT_FAMILIES: Record<FontStyle, string> = {
-  serif: "'Lora', Georgia, serif",
-  sans: "'Inter', system-ui, -apple-system, sans-serif",
-  mono: "'JetBrains Mono', 'Fira Code', monospace",
-};
 
 interface SettingsViewProps {
   mode: Mode;
-  accent: Accent;
-  fontStyle: FontStyle;
+  accent?: Accent;
+  fontStyle?: FontStyle;
   fontSize: ContentFontSize;
   onModeChange: (m: Mode) => void;
-  onAccentChange: (a: Accent) => void;
-  onFontStyleChange: (f: FontStyle) => void;
+  onAccentChange?: (a: Accent) => void;
+  onFontStyleChange?: (f: FontStyle) => void;
   onFontSizeChange: (s: ContentFontSize) => void;
+  onOpenPastConversations?: () => void;
+  onOpenFeedback?: () => void;
+  onOpenAdmin?: () => void;
 }
 
-const ACCENTS: { value: Accent; label: string; light: string; dark: string }[] = [
-  { value: 'sage', label: 'Sage', light: '#5a8a6a', dark: '#7ab890' },
-  { value: 'dusk', label: 'Dusk', light: '#7a6caa', dark: '#a898d0' },
-  { value: 'amber', label: 'Amber', light: '#92400e', dark: '#d48a50' },
-  { value: 'slate', label: 'Slate', light: '#607080', dark: '#8aaabb' },
-  { value: 'blush', label: 'Blush', light: '#c0607a', dark: '#d888a0' },
-  { value: 'ink', label: 'Ink', light: '#3a5896', dark: '#6888c4' },
-  { value: 'sand', label: 'Sand', light: '#c4a664', dark: '#d4b880' },
-  { value: 'moss', label: 'Moss', light: '#4d7a6a', dark: '#70a090' },
-];
-
-const FONT_STYLES: { value: FontStyle; label: string; preview: string }[] = [
-  { value: 'serif', label: 'Serif', preview: 'Lora' },
-  { value: 'sans', label: 'Sans', preview: 'Inter' },
-  { value: 'mono', label: 'Mono', preview: 'JetBrains Mono' },
+const MODE_LABELS: { value: Mode; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
 ];
 
 const FONT_SIZES: { value: ContentFontSize; label: string }[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-  { value: 'x-large', label: 'X-Large' },
+  { value: 'small', label: 'S' },
+  { value: 'medium', label: 'M' },
+  { value: 'large', label: 'L' },
+  { value: 'x-large', label: 'XL' },
 ];
-
-const MODE_ICONS: Record<string, React.ReactNode> = {
-  light: <Sun className="w-5 h-5" />,
-  dark: <Moon className="w-5 h-5" />,
-  system: <Monitor className="w-5 h-5" />,
-};
-
-const PREVIEW_TEXT = {
-  title: 'A Quiet Morning',
-  date: 'May 30, 2026',
-  tags: ['reflection', 'morning'],
-  body: 'The light filters through the window in that particular way it only does in spring. I find myself thinking about how small moments carry the most weight — the sound of coffee brewing, a page turning, the distant hum of the city waking up.',
-};
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   mode,
@@ -66,12 +39,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   fontStyle,
   fontSize,
   onModeChange,
-  onAccentChange,
-  onFontStyleChange,
   onFontSizeChange,
+  onOpenPastConversations,
+  onOpenFeedback,
+  onOpenAdmin,
 }) => {
   const { logout, user } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const prevSettings = useRef({ mode, accent, fontStyle, fontSize });
 
@@ -85,207 +60,185 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   }, [mode, accent, fontStyle, fontSize]);
 
-  const handleLogout = () => {
-    setShowLogoutModal(true);
-  };
-
   const confirmLogout = async () => {
     setShowLogoutModal(false);
     await logout();
   };
 
-  const handleReset = () => {
-    onModeChange('system');
-    onAccentChange('sage');
-    onFontStyleChange('sans');
-    onFontSizeChange('medium');
-  };
-
   return (
     <>
-      <div className="max-w-2xl mx-auto p-4 pt-6 space-y-5">
-        <div
-          className={`flex justify-center transition-all duration-300 ${
-            showSaved ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
-          }`}
-        >
-          <span className="inline-flex items-center gap-1.5 text-xs text-accent bg-accent-tint px-3 py-1 rounded-full">
-            <Check className="w-3 h-3" />
+      <div className="max-w-[640px] w-full mx-auto px-6 md:px-10 py-10 md:py-12">
+        <header className="flex items-baseline justify-between gap-4 mb-9">
+          <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
+            Settings
+          </h1>
+          <span
+            role="status"
+            aria-live="polite"
+            className={`text-[13px] text-brand-text transition-opacity duration-200 ${
+              showSaved ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
             All changes saved
           </span>
-        </div>
+        </header>
 
-        <section className="bg-[var(--bg-elevated)] border border-subtle rounded-xl p-5 space-y-5">
-          <div className="flex items-center gap-2">
-            <Palette className="w-4 h-4 text-secondary" />
-            <h2 className="text-base font-semibold text-primary">Appearance</h2>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-primary mb-2 block">Mode</label>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Appearance mode">
-              {(['light', 'dark', 'system'] as Mode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => onModeChange(m)}
-                  role="radio"
-                  aria-checked={mode === m}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg border transition-all text-sm ${
-                    mode === m
-                      ? 'btn-primary border-ink'
-                      : 'bg-surface text-primary border-default hover:border-hover'
-                  }`}
-                >
-                  {MODE_ICONS[m]}
-                  <span className="capitalize">{m}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-primary mb-2 block">Accent Color</label>
-            <div className="grid grid-cols-4 gap-3" role="radiogroup" aria-label="Accent color">
-              {ACCENTS.map(({ value, label, light }) => (
-                <button
-                  key={value}
-                  onClick={() => onAccentChange(value)}
-                  role="radio"
-                  aria-checked={accent === value}
-                  className={`flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all ${
-                    accent === value
-                      ? 'border-accent bg-accent-tint'
-                      : 'border-default hover:border-hover'
-                  }`}
-                >
-                  <span
-                    className="w-8 h-8 rounded-full border border-white/20 shadow-sm"
-                    style={{ background: light }}
-                  />
-                  <span className="text-xs text-secondary">{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+        <section className="border-t border-line py-7">
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">Account</h2>
+          {user?.email && (
+            <p className="text-[15px] text-ink mb-2 mt-0 truncate">{user.email}</p>
+          )}
+          <a
+            href="mailto:support@innerpages.ir"
+            className="w-full flex items-center justify-between min-h-[44px] py-2 text-[15px] text-ink hover:text-brand-text transition-colors"
+          >
+            <span>Contact support</span>
+            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+          </a>
         </section>
 
-        <section className="bg-[var(--bg-elevated)] border border-subtle rounded-xl p-5 space-y-5">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-secondary" />
-            <h2 className="text-base font-semibold text-primary">Reading</h2>
-          </div>
+        <section className="border-t border-line py-7">
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">Appearance</h2>
 
-          <div>
-            <label id="font-style-label" className="text-sm font-medium text-primary mb-2 block">Font Style</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-labelledby="font-style-label">
-              {FONT_STYLES.map(({ value, label, preview }) => (
-                <button
-                  key={value}
-                  onClick={() => onFontStyleChange(value)}
-                  role="radio"
-                  aria-checked={fontStyle === value}
-                  className={`p-4 rounded-lg border-2 transition-all text-center ${
-                    fontStyle === value
-                      ? 'border-accent bg-accent-tint'
-                      : 'border-default hover:border-hover'
-                  }`}
-                >
-                  <p className="text-lg font-semibold text-primary" style={{ fontFamily: FONT_FAMILIES[value] }}>
-                    {preview}
-                  </p>
-                  <p className="text-xs text-secondary mt-1">{label}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label id="font-size-label" className="text-sm font-medium text-primary mb-2 block">Font Size</label>
-            <div className="flex gap-2" role="radiogroup" aria-labelledby="font-size-label">
-              {FONT_SIZES.map(({ value, label }) => (
-                <button
-                  key={value}
-                  onClick={() => onFontSizeChange(value)}
-                  role="radio"
-                  aria-checked={fontSize === value}
-                  className={`flex-1 py-2.5 rounded-lg border-2 transition-all text-sm ${
-                    fontSize === value
-                      ? 'border-accent bg-accent-tint text-accent'
-                      : 'border-default text-primary hover:border-hover'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-primary mb-2 block">Preview</label>
-            <div className="content-typography border border-subtle rounded-xl p-5">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <span className="text-xs font-medium text-accent">{PREVIEW_TEXT.date}</span>
-                  <h3 className="text-xl font-bold text-primary mt-0.5">{PREVIEW_TEXT.title}</h3>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {PREVIEW_TEXT.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2.5 py-0.5 rounded-full text-xs bg-accent-tint text-accent-tint"
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <span id="appearance-mode-label" className="text-[15px] text-ink">
+              Theme
+            </span>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="radiogroup"
+              aria-labelledby="appearance-mode-label"
+            >
+              {MODE_LABELS.map(({ value, label }) => {
+                const checked = mode === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => onModeChange(value)}
+                    className={`min-h-[36px] px-3.5 rounded-full text-[13px] border transition-colors cursor-pointer ${
+                      checked
+                        ? 'bg-ink text-paper border-ink font-medium'
+                        : 'bg-transparent text-muted-ink border-line hover:text-ink'
+                    }`}
                   >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <p className="text-primary leading-relaxed">{PREVIEW_TEXT.body}</p>
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <span id="font-size-label" className="text-[15px] text-ink">
+              Writing size
+            </span>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="radiogroup"
+              aria-labelledby="font-size-label"
+            >
+              {FONT_SIZES.map(({ value, label }) => {
+                const checked = fontSize === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => onFontSizeChange(value)}
+                    className={`min-h-[36px] min-w-[40px] px-3 rounded-full text-[13px] border transition-colors cursor-pointer ${
+                      checked
+                        ? 'bg-ink text-paper border-ink font-medium'
+                        : 'bg-transparent text-muted-ink border-line hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="content-typography mt-3 mb-0 text-ink">
+            I keep putting off the call.
+          </p>
         </section>
+
+        {onOpenPastConversations && (
+          <section className="border-t border-line py-7">
+            <h2 className="text-[16px] font-medium text-ink mb-3 mt-0">Your writing</h2>
+            <button
+              type="button"
+              onClick={onOpenPastConversations}
+              className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
+            >
+              <span>Past conversations</span>
+              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+            </button>
+          </section>
+        )}
 
         <ActiveSessionsCard />
 
-        <section className="bg-[var(--bg-elevated)] border border-subtle rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-secondary" />
-            <h2 className="text-base font-semibold text-primary">Account</h2>
+        <section className="border-t border-line py-7">
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">About</h2>
+          <div className="text-[13px] text-muted-ink mb-1.5">
+            <strong className="font-semibold text-ink">makth</strong> (<span lang="fa">مکث</span>): Persian for <em>pause</em>.
           </div>
+          <p className="text-[13px] text-muted-ink mt-0 mb-4">
+            The two bars are a pause: the second one arrives a beat later.
+          </p>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-surface border border-default">
-            <div className="w-9 h-9 rounded-full bg-accent-tint flex items-center justify-center">
-              <User className="w-4 h-4 text-accent" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-primary truncate">{user?.email}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <a
-              href="mailto:support@innerpages.ir"
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-default bg-surface text-primary hover:bg-surface-hover transition-all text-sm"
-            >
-              <Mail className="w-4 h-4" />
-              Contact support
-            </a>
+          {onOpenFeedback && (
             <button
-              onClick={handleReset}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-default bg-surface text-primary hover:bg-surface-hover transition-all text-sm"
+              type="button"
+              onClick={onOpenFeedback}
+              className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
             >
-              Reset defaults
+              <span>Send feedback</span>
+              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
             </button>
-          </div>
+          )}
 
           <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-red-500/30 text-red-600 hover:bg-red-500/5 transition-all text-sm"
+            type="button"
+            onClick={() => setShowPrivacyModal(true)}
+            className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
           >
-            <LogOut className="w-4 h-4" />
-            Logout
+            <span>Privacy</span>
+            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+          </button>
+
+          {user?.role === 'admin' && onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
+            >
+              <span>Admin</span>
+              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+            </button>
+          )}
+        </section>
+
+        <section className="border-t border-line py-7">
+          <button
+            type="button"
+            onClick={() => setShowLogoutModal(true)}
+            className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-danger hover:underline transition-colors cursor-pointer text-start"
+          >
+            <span>Logout</span>
           </button>
         </section>
       </div>
+
+      <PrivacyModal
+        isOpen={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
 
       <ConfirmModal
         isOpen={showLogoutModal}

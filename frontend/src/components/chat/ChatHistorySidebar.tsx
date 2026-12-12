@@ -35,14 +35,14 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
         <>
             {isOpen && (
                 <div
-                    className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm lg:hidden"
+                    className="fixed inset-0 bg-scrim z-40 lg:hidden"
                     onClick={onClose}
                 />
             )}
 
             <aside
                 className={`
-                    w-80 bg-surface border-default flex-shrink-0
+                    w-80 bg-panel border-line flex-shrink-0
 
                     fixed right-0 top-0 h-full z-50
                     transition-transform duration-300
@@ -54,34 +54,35 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                     ${isOpen ? 'lg:w-80 lg:border-l' : 'lg:w-0 lg:border-l-0'}
                 `}
             >
-                <div className="w-80 h-full flex flex-col bg-surface">
-                    <div className="px-4 pt-4 pb-2 border-b border-default space-y-2">
+                <div className="w-80 h-full flex flex-col bg-panel">
+                    <div className="px-4 pt-4 pb-3 border-b border-line space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xl font-serif font-bold text-body">
+                            <h2 className="text-[18px] font-semibold text-ink">
                                 Chat History
                             </h2>
                             <button
                                 onClick={onNewChat}
-                                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg btn-primary transition-colors"
+                                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-control btn-primary transition-colors"
                             >
                                 <Plus className="w-3.5 h-3.5" />
                                 New
                             </button>
                         </div>
                         <div className="relative">
-                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-ink" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search chats..."
                                 aria-label="Search chats"
-                                className="w-full pl-8 pr-8 py-1.5 text-sm rounded-lg bg-surface-hover border border-default outline-none focus:border-accent transition-colors text-body placeholder:text-muted"
+                                className="w-full pl-8 pr-8 py-1.5 text-sm rounded-control bg-paper border border-line outline-none focus:border-ink transition-colors text-ink placeholder:text-muted-ink"
                             />
                             {searchQuery && (
                                 <button
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-body transition-colors"
+                                    aria-label="Clear chat search"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-ink hover:text-ink transition-colors"
                                 >
                                     <X className="w-3.5 h-3.5" />
                                 </button>
@@ -91,7 +92,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
 
                     <div className="flex-1 overflow-y-auto py-2 scrollbar-theme">
                         {filteredChats.length === 0 ? (
-                            <p className="text-sm text-center py-8 text-muted">
+                            <p className="text-sm text-center py-8 text-muted-ink">
                                 {searchQuery ? 'No matching chats' : 'No chats yet'}
                             </p>
                         ) : (
@@ -109,20 +110,20 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                                     tabIndex={0}
                                     className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors group cursor-pointer ${
                                         chat.id === activeChatId
-                                            ? 'bg-accent/10'
-                                            : 'hover:bg-surface-hover'
+                                            ? 'bg-paper'
+                                            : 'hover:bg-paper/60'
                                     }`}
                                 >
                                     <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${
-                                        chat.id === activeChatId ? 'text-accent' : 'text-muted'
+                                        chat.id === activeChatId ? 'text-brand-text' : 'text-muted-ink'
                                     }`} />
                                     <div className="flex-1 min-w-0">
                                         <p className={`text-sm truncate ${
-                                            chat.id === activeChatId ? 'text-accent font-medium' : 'text-body'
+                                            chat.id === activeChatId ? 'text-brand-text font-medium' : 'text-ink'
                                         }`}>
                                             {chat.title || 'New chat'}
                                         </p>
-                                        <p className="text-xs text-muted mt-0.5">
+                                        <p className="text-xs text-muted-ink mt-0.5">
                                             {chat.message_count} message{chat.message_count !== 1 ? 's' : ''}
                                             {' · '}
                                             {new Date(chat.updated_at).toLocaleDateString()}
@@ -131,7 +132,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                                     <button
                                         onClick={(e) => { e.stopPropagation(); setChatToDelete(chat.id); }}
                                         aria-label={`Delete chat ${chat.title || 'New chat'}`}
-                                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 rounded hover:bg-red-500/10 text-muted hover:text-red-500 transition-all shrink-0 mt-0.5"
+                                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 rounded-control hover:bg-panel text-muted-ink hover:text-danger transition-all shrink-0 mt-0.5"
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -140,7 +141,7 @@ export const ChatHistorySidebar: React.FC<ChatHistorySidebarProps> = ({
                         )}
                     </div>
 
-                    <div className="p-4 border-t border-default text-xs text-muted">
+                    <div className="p-4 border-t border-line text-xs text-muted-ink">
                         {filteredChats.length} of {chats.length} chat{chats.length !== 1 ? 's' : ''}
                     </div>
                 </div>

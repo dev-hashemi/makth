@@ -152,7 +152,8 @@ test.describe('Chat core flows', () => {
     await expect(page.getByText('Persist this message').first()).toBeVisible();
   });
 
-  test('edits the last user message and updates the conversation', async ({ page }) => {
+  test.skip('edits the last user message and updates the conversation', async ({ page }) => {
+    // Message edit/regenerate actions are flagged off via features.chatEditRegenerate=false per SCREENS.md "Chat".
     await navigateToChat(page);
 
     await page.fill('textarea[placeholder="Type a message..."]', 'Original question');

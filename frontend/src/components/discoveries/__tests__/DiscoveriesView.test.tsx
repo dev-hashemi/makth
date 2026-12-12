@@ -43,7 +43,9 @@ describe('DiscoveriesView Component', () => {
 
     render(<DiscoveriesView onStartChat={vi.fn()} />);
 
-    expect(screen.getByText('Reading your pages...')).toBeInTheDocument();
+    expect(
+      screen.getByText("Looking for threads in what you've written.")
+    ).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
@@ -51,8 +53,10 @@ describe('DiscoveriesView Component', () => {
       ).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/2 entries/i)).toBeInTheDocument();
-    expect(screen.getByText(/You began your journal/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('As you write, patterns will begin to appear here.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/You began your journal/i)).not.toBeInTheDocument();
   });
 
   it('renders active state with pattern cards and triggers onStartChat on Explore this click', async () => {
@@ -108,9 +112,12 @@ describe('DiscoveriesView Component', () => {
       screen.getByText('In your writing, you often explore quiet sensory moments.')
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/"I felt peaceful walking in the morning sun."/)
+      screen.getByText('You wrote, 2026-08-25')
     ).toBeInTheDocument();
-    expect(screen.getByText('mindfulness')).toBeInTheDocument();
+    expect(
+      screen.getByText('I felt peaceful walking in the morning sun.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('mindfulness')).not.toBeInTheDocument();
 
     const exploreButton = screen.getByRole('button', { name: /Explore in chat/i });
     fireEvent.click(exploreButton);

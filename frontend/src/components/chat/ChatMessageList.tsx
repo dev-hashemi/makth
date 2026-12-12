@@ -1,5 +1,7 @@
 import React from 'react';
 import { Pencil, ChevronDown, ChevronUp, RotateCw } from 'lucide-react';
+import { features } from '@/config/features';
+import { WaitMark } from '@components/common';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { CopyButton } from './CopyButton';
 import type { ChatMessage } from '@/types/chat';
@@ -46,11 +48,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   regenerate,
 }) => {
   return (
-    <div className="p-4 space-y-6 pb-28 min-h-[calc(100dvh-6rem)]">
+    <div className="py-6 space-y-6 pb-32 min-h-[calc(100dvh-10rem)]">
       {isContextLoaded && messages.length > 1 && (
-        <div className="flex justify-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-accent-tint text-accent-tint">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+        <div className="flex justify-start">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border border-line text-muted-ink">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand" />
             Journals loaded
           </span>
         </div>
@@ -61,15 +63,12 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
         return (
           <div
             key={msg.id}
-            className={`group flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            className="group flex justify-start"
           >
             {msg.role === 'user' ? (
-              <div className={`flex flex-col items-end gap-1 ${editingId === msg.id ? 'max-w-full w-full' : 'max-w-[90%] sm:max-w-[85%]'}`}>
-                {editingId === msg.id ? (
-                  <div
-                    className="rounded-2xl p-2 w-full"
-                    style={{ background: 'var(--ink)', color: 'var(--paper)' }}
-                  >
+              <div className="flex flex-col items-start gap-1 w-full">
+                {features.chatEditRegenerate && editingId === msg.id ? (
+                  <div className="rounded-control border border-line bg-panel p-3 w-full">
                     <textarea
                       ref={editInputRef}
                       value={editContent}
@@ -86,44 +85,44 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           setEditContent('');
                         }
                       }}
-                      className="w-full resize-none bg-transparent outline-none text-inherit placeholder:opacity-50 scrollbar-theme"
+                      className="w-full resize-none bg-transparent outline-none text-ink placeholder:text-muted-ink scrollbar-theme"
                       autoFocus
                     />
                     <div className="flex gap-2 justify-end mt-2">
                       <button
+                        type="button"
                         onClick={() => { setEditingId(null); setEditContent(''); }}
-                        className="text-xs opacity-70 hover:opacity-100 transition-opacity px-2 py-1"
+                        className="text-xs text-muted-ink hover:text-ink transition-colors px-2 py-1"
                       >
                         Cancel
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           sendEdit(editContent, lastUserIdx);
                           setEditingId(null);
                           setEditContent('');
                         }}
-                        className="text-xs bg-paper/20 hover:bg-paper/30 text-inherit px-2 py-1 rounded transition-colors"
+                        className="btn-primary text-xs px-3 py-1 rounded-control"
                       >
                         Save
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div
-                    className="rounded-2xl px-4 py-2.5 relative"
-                    style={{ background: 'var(--ink)', color: 'var(--paper)' }}
-                  >
+                  <div className="w-full">
                     <div
-                      className={`content-typography chat-typography whitespace-pre-wrap ${msg.content === '' ? 'animate-pulse' : ''} ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-32 overflow-hidden' : ''}`}
-                      style={{ color: 'var(--paper)' }}
+                      className={`content-typography chat-typography whitespace-pre-wrap text-ink leading-[1.6] ${msg.content === '' ? 'animate-pulse' : ''} ${!expandedMessages.has(msg.id) && msg.content.length > COLLAPSE_THRESHOLD ? 'max-h-32 overflow-hidden' : ''}`}
+                      style={{ unicodeBidi: 'plaintext' }}
                     >
                       {msg.content || '▊'}
                     </div>
 
                     {msg.content.length > COLLAPSE_THRESHOLD && (
                       <button
+                        type="button"
                         onClick={() => toggleExpand(msg.id)}
-                        className="flex items-center gap-1 text-xs opacity-70 hover:opacity-100 transition-opacity mt-1"
+                        className="flex items-center gap-1 text-xs text-muted-ink hover:text-ink transition-colors mt-1"
                       >
                         {expandedMessages.has(msg.id) ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show more</>}
                       </button>
@@ -134,10 +133,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   {editingId !== msg.id && (
                     <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
                   )}
-                  {isLastUserMsg && !editingId && !isStreaming && (
+                  {features.chatEditRegenerate && isLastUserMsg && !editingId && !isStreaming && (
                     <button
+                      type="button"
                       onClick={() => { setEditingId(msg.id); setEditContent(msg.content); }}
-                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1 rounded hover:bg-accent-tint text-muted"
+                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
                       title="Edit"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -146,24 +146,23 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-start gap-1 max-w-[90%] sm:max-w-[85%]">
-                <div className="min-w-0">
+              <div className="flex flex-col items-start gap-1 w-full ps-[40px]">
+                <div className="min-w-0 w-full">
                   {msg.content ? (
                     <MarkdownRenderer content={msg.content} isDark={isDark} />
-                  ) : msg.id === 'streaming' && isStreaming ? (
-                    <p className="text-sm leading-relaxed text-muted animate-pulse">
-                      Generating<span className="dots-animation" />
-                    </p>
+                  ) : isStreaming ? (
+                    <WaitMark size={20} label="Thinking" />
                   ) : (
-                    <p className="text-sm leading-relaxed animate-pulse">▊</p>
+                    <WaitMark size={20} label="Thinking" />
                   )}
                 </div>
                 <div className="flex items-center gap-0.5">
                   <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
-                  {isLastAssistant && !isStreaming && (
+                  {features.chatEditRegenerate && isLastAssistant && !isStreaming && (
                     <button
+                      type="button"
                       onClick={regenerate}
-                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1 rounded hover:bg-accent-tint text-muted"
+                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
                       title="Regenerate"
                     >
                       <RotateCw className="w-3.5 h-3.5" />

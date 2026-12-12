@@ -50,15 +50,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <Sentry.ErrorBoundary
           fallback={() => (
-            <div className="min-h-screen bg-base flex items-center justify-center p-8">
+            <div className="min-h-screen bg-paper flex items-center justify-center p-8">
               <div className="text-center max-w-md">
-                <div className="w-16 h-16 mx-auto mb-4 text-red-500">
+                <div className="w-16 h-16 mx-auto mb-4 text-danger">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                   </svg>
                 </div>
-                <h1 className="text-xl font-bold text-primary mb-2">Something went wrong</h1>
-                <p className="text-secondary mb-4">Our team has been notified. Please try refreshing the page.</p>
+                <h1 className="text-xl font-semibold text-ink mb-2">Something went wrong</h1>
+                <p className="text-muted-ink mb-4">Our team has been notified. Please try refreshing the page.</p>
                 <button
                   onClick={() => window.location.reload()}
                   className="px-4 py-2 btn-primary font-medium"

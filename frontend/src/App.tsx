@@ -26,8 +26,8 @@ import { useBackgroundSync } from '@hooks/useBackgroundSync';
 const AppInner: React.FC = () => {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   useBackendHealth();
-  const { mode, accent, fontStyle, fontSize, resolvedMode,
-    setMode, setAccent, setFontStyle, setFontSize, syncFromRemote } = useTheme();
+  const { mode, fontStyle, fontSize, resolvedMode,
+    setMode, setFontSize, syncFromRemote } = useTheme();
   const { runBeforeLeave } = useShell();
   
   const router = useRouter();
@@ -306,13 +306,15 @@ const AppInner: React.FC = () => {
               {activeView === 'settings' && (
                 <SettingsView
                   mode={mode}
-                  accent={accent}
-                  fontStyle={fontStyle}
                   fontSize={fontSize}
                   onModeChange={setMode}
-                  onAccentChange={setAccent}
-                  onFontStyleChange={setFontStyle}
                   onFontSizeChange={setFontSize}
+                  onOpenPastConversations={() => {
+                    setChatHistoryOpen(true);
+                    updateNavigationState({ activeView: 'chat', selectedEntryId: null });
+                  }}
+                  onOpenFeedback={() => updateNavigationState({ activeView: 'feedback', selectedEntryId: null })}
+                  onOpenAdmin={() => updateNavigationState({ activeView: 'admin', selectedEntryId: null })}
                 />
               )}
 
@@ -412,7 +414,7 @@ const App: React.FC = () => {
         <Toaster
           position="top-center"
           toastOptions={{
-            style: { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)' },
+            style: { background: 'var(--panel)', color: 'var(--ink)', border: '1px solid var(--line)' },
           }}
         />
       </ShellProvider>

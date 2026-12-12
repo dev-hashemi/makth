@@ -100,7 +100,7 @@ test.describe('Auth flow', () => {
     await page.goto('/');
     await page.getByText('Start Writing').first().click();
 
-    const googleButton = page.getByRole('button', { name: /sign in with google/i });
+    const googleButton = page.getByRole('button', { name: /continue with google/i });
     await expect(googleButton).toBeVisible();
   });
 

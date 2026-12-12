@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { CheckCircle, XCircle, Mail } from 'lucide-react';
 import { WaitMark } from '@components/common';
+import { AuthShell } from './AuthShell';
+
 export interface EmailVerificationPageProps {
   verificationToken?: string;
   onVerifyEmail: (token: string) => Promise<void>;
   onResendVerification: (email: string) => Promise<void>;
   onNavigateToLogin: () => void;
+  onBack?: () => void;
 }
 
 type VerificationStatus = 'verifying' | 'success' | 'error' | 'expired';
@@ -15,6 +17,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
   onVerifyEmail,
   onResendVerification,
   onNavigateToLogin,
+  onBack,
 }) => {
   const [status, setStatus] = useState<VerificationStatus>('verifying');
   const [email, setEmail] = useState('');
@@ -70,40 +73,28 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
       case 'verifying':
         return (
           <>
-            <div className="mx-auto mb-4 flex items-center justify-center">
-              <WaitMark size={24} />
-            </div>
-
-            <h2 className="text-2xl font-serif font-bold text-accent mb-3">
+            <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
               Verifying Your Email
-            </h2>
-
-            <p className="text-sm text-secondary">
-              Please wait while we verify your email address...
-            </p>
+            </h1>
+            <WaitMark size={24} label="Please wait while we verify your email address..." />
           </>
         );
 
       case 'success':
         return (
           <>
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center">
-              <CheckCircle className="w-10 h-10 text-green-500" />
-            </div>
-
-            <h2 className="text-2xl font-serif font-bold text-accent mb-3">
-              Email Verified!
-            </h2>
-
-            <p className="text-sm text-secondary mb-6">
-              Your email has been successfully verified. You can now log in to your account.
+            <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
+              Email Verified
+            </h1>
+            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
+              Your email has been verified. You can now sign in to your account.
             </p>
-
             <button
+              type="button"
               onClick={onNavigateToLogin}
-              className="btn-primary w-full py-3 px-4 rounded-lg font-medium transition-all"
+              className="btn-primary w-full min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
             >
-              Go to Login
+              Sign In
             </button>
           </>
         );
@@ -111,80 +102,63 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
       case 'expired':
         return (
           <>
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-orange-500/10 flex items-center justify-center">
-              <XCircle className="w-10 h-10 text-orange-500" />
-            </div>
-
-            <h2 className="text-2xl font-serif font-bold text-accent mb-3">
+            <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
               Link Expired
-            </h2>
-
-            <p className="text-sm text-secondary mb-6">
-              This verification link has expired. Please request a new verification email.
+            </h1>
+            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
+              This verification link has expired. Enter your email to request a new one.
             </p>
 
             {resendSuccess ? (
-              <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/30 mb-4">
-                <p className="text-sm text-green-500">
-                  Verification email sent! Check your inbox.
-                </p>
-              </div>
+              <p className="text-[14px] text-success m-0">
+                Verification email sent. Check your inbox.
+              </p>
             ) : (
-              <form onSubmit={handleResendVerification} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-medium text-secondary mb-2"
-                  >
-                    Email Address
+              <form onSubmit={handleResendVerification} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="email" className="text-[13px] font-medium text-ink">
+                    Email address
                   </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-tertiary" />
-                    <input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="input-field w-full pl-10 pr-4 py-3"
-                      disabled={isResending}
-                    />
-                  </div>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="input-field w-full min-h-[44px]"
+                    disabled={isResending}
+                  />
                 </div>
 
                 {error && (
-                  <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
-                    <p className="text-sm text-red-500">
-                      {error}
-                    </p>
-                  </div>
+                  <p role="alert" className="text-[13px] text-danger m-0">
+                    {error}
+                  </p>
                 )}
 
                 <button
                   type="submit"
                   disabled={isResending}
-                  className="btn-primary w-full py-3 px-4 rounded-lg font-medium flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-primary w-full min-h-[44px] px-5 text-[15px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isResending ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      <span className="w-4 h-4 border-2 border-paper border-t-transparent rounded-full animate-spin" />
                       <span>Sending...</span>
                     </>
                   ) : (
-                    <>
-                      <Mail className="w-5 h-5" />
-                      <span>Resend Verification</span>
-                    </>
+                    <span>Resend verification</span>
                   )}
                 </button>
               </form>
             )}
 
             <button
+              type="button"
               onClick={onNavigateToLogin}
-              className="w-full mt-4 py-2 text-sm text-secondary hover:text-primary transition-colors"
+              className="self-start bg-transparent border-0 p-0 text-[14px] text-brand-text hover:underline cursor-pointer"
             >
-              Back to Login
+              Back to Sign In
             </button>
           </>
         );
@@ -193,56 +167,29 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
       default:
         return (
           <>
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
-              <XCircle className="w-10 h-10 text-red-500" />
-            </div>
-
-            <h2 className="text-2xl font-serif font-bold text-accent mb-3">
+            <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
               Verification Failed
-            </h2>
-
-            <p className="text-sm text-secondary mb-6">
-              We couldn't verify your email address. The link may be invalid or has already been used.
+            </h1>
+            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
+              We couldn&apos;t verify your email address. The link may be invalid or has already been used.
             </p>
-
-            <div className="space-y-3">
-              <button
-                onClick={onNavigateToLogin}
-                className="btn-primary w-full py-3 px-4 rounded-lg font-medium transition-all"
-              >
-                Go to Login
-              </button>
-
-              <p className="text-xs text-center text-tertiary">
-                Need help?{' '}
-                <a href="mailto:support@innerpages.ir" className="text-accent hover:underline">
-                  Contact support
-                </a>
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onNavigateToLogin}
+              className="btn-primary w-full min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
+            >
+              Back to Sign In
+            </button>
+            <p className="text-[13px] text-muted-ink m-0">
+              Need help?{' '}
+              <a href="mailto:support@innerpages.ir" className="text-brand-text hover:underline">
+                Contact support
+              </a>
+            </p>
           </>
         );
     }
   };
 
-  return (
-    <div className="min-h-screen bg-base flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo/Title */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-serif font-bold text-accent mb-2">
-            makth
-          </h1>
-          <p className="text-sm text-secondary">
-            Email verification
-          </p>
-        </div>
-
-        {/* Verification Card */}
-        <div className="bg-surface rounded-xl shadow-2xl border border-default p-8 text-center">
-          {renderContent()}
-        </div>
-      </div>
-    </div>
-  );
+  return <AuthShell onBack={onBack}>{renderContent()}</AuthShell>;
 };

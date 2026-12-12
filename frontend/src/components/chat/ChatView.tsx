@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MessageSquare, Send, Square, AlertCircle, ChevronDown, ChevronLeft, List, Plus } from 'lucide-react';
-import { WaitMark } from '@components/common';
+import { Send, Square, AlertCircle, ChevronDown, ChevronLeft, List, Plus } from 'lucide-react';
+import { Mark, WaitMark } from '@components/common';
 import { useChatStream } from '@hooks/useChatStream';
 import { useChatScroll } from '@hooks/useChatScroll';
 import { ChatHistorySidebar } from './ChatHistorySidebar';
@@ -243,7 +243,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   return (
     <div className="flex flex-1 min-h-0">
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="flex items-center justify-between gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-4xl mx-auto w-full shrink-0">
+        <header className="flex items-center justify-between gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-[640px] mx-auto w-full shrink-0">
           <div className="flex items-center gap-1">
             {onBack && (
               <button
@@ -278,18 +278,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </button>
           </div>
         </header>
-        <div className="px-4 pt-2 pb-0">
-          <div className="w-full max-w-4xl mx-auto">
-            <div className="rounded-2xl bg-elevated border border-default">
+        <div className="px-6 md:px-10 pt-2 pb-0 flex-1">
+          <div className="w-full max-w-[640px] mx-auto">
+            <div>
               {isLoadingHistory ? (
-                <div className="min-h-[calc(100dvh-6rem)] flex flex-col items-center justify-center p-8 text-center">
+                <div className="min-h-[calc(100dvh-10rem)] flex flex-col items-center justify-center p-8 text-center">
                   <WaitMark size={24} label="Loading chat history..." />
                 </div>
               ) : (
                 <>
                   {chatContext && (
-                    <div className="flex justify-center pt-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-accent/10 text-accent border border-accent/20">
+                    <div className="flex justify-start pt-4">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-line text-muted-ink">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                         {chatContext.type === 'journal' ? (
                           <>Chatting about: {chatContext.title}</>
                         ) : (
@@ -300,16 +301,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   )}
 
                   {messages.length === 0 ? (
-                    <div className="min-h-[calc(100dvh-6rem)] flex flex-col items-center justify-center p-8 text-center">
-                      <div className="w-16 h-16 rounded-2xl bg-ink text-paper flex items-center justify-center mb-4 shadow-lg">
-                        <MessageSquare className="w-8 h-8" />
+                    <div className="min-h-[calc(100dvh-12rem)] flex flex-col items-center justify-center py-12 text-center">
+                      <div className="mb-4">
+                        <Mark size={28} />
                       </div>
-                      <h2 className="text-lg font-semibold text-body mb-2">Ask me anything</h2>
-                      <p className="text-sm text-muted max-w-sm">
+                      <h2 className="text-[18px] font-medium text-ink mb-2">Ask me anything</h2>
+                      <p className="text-[14px] text-muted-ink max-w-sm leading-[1.6]">
                         {"I've loaded your recent journal entries for context. Ask me about patterns, insights, or anything on your mind."}
                       </p>
                       {error && (
-                        <div className="mt-4 flex items-center gap-2 text-red-500 text-sm">
+                        <div className="mt-4 flex items-center gap-2 text-danger text-sm">
                           <AlertCircle className="w-4 h-4" />
                           {error}
                         </div>
@@ -343,15 +344,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </div>
 
         <div
-          className="fixed bottom-6 left-0 px-4 pb-4 pt-4 bg-gradient-to-t from-base via-base/95 via-60% to-transparent pointer-events-none"
+          className="fixed bottom-4 left-0 min-[900px]:left-[220px] px-4 pb-4 pt-4 bg-gradient-to-t from-paper via-paper/95 via-60% to-transparent pointer-events-none"
           style={{ right: chatHistoryOpen ? 320 : 0 }}
         >
-          <div className="max-w-4xl mx-auto px-3 pointer-events-auto">
+          <div className="max-w-[640px] mx-auto px-2 pointer-events-auto">
             {showScrollButton && (
-              <div className="flex justify-center -translate-y-1">
+              <div className="flex justify-center -translate-y-1 mb-2">
                 <button
+                  type="button"
                   onClick={scrollToBottom}
-                  className="w-9 h-9 rounded-full btn-primary shadow-lg hover:scale-110 transition-all flex items-center justify-center"
+                  className="w-9 h-9 rounded-full btn-primary transition-all flex items-center justify-center"
                   title="Scroll to bottom"
                 >
                   <ChevronDown className="w-5 h-5" />
@@ -360,12 +362,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
             )}
 
             {error && (
-              <div className="mb-2 flex items-center gap-2 text-red-500 text-xs">
+              <div className="mb-2 flex items-center gap-2 text-danger text-xs">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                 <span className="flex-1">{error}</span>
               </div>
             )}
-            <div className="flex gap-3 items-end bg-surface rounded-xl border border-default p-2 shadow-lg">
+            <div className="flex gap-2 items-end bg-paper rounded-control border border-line p-2 focus-within:border-ink transition-colors">
               <textarea
                 ref={inputRef}
                 value={input}
@@ -377,24 +379,28 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   : 'Disconnected'
                 }
                 disabled={connectionState !== 'connected'}
-                className="flex-1 resize-none bg-transparent px-2 py-3 text-sm outline-none disabled:opacity-50 scrollbar-theme text-body placeholder:text-muted"
+                className="flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] outline-none disabled:opacity-50 scrollbar-theme text-ink placeholder:text-muted-ink"
                 style={{ lineHeight: `${LINE_HEIGHT}px`, maxHeight: `${MAX_TEXTAREA_ROWS * LINE_HEIGHT}px`, height: `${LINE_HEIGHT + INPUT_VERTICAL_PADDING}px` }}
               />
               {isStreaming ? (
                 <button
+                  type="button"
                   onClick={stopStreaming}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-red-500 text-white hover:bg-red-600 transition-colors"
+                  aria-label="Stop"
+                  className="w-10 h-10 rounded-control flex items-center justify-center shrink-0 border border-line text-danger hover:bg-panel transition-colors"
                 >
                   <Square className="w-4 h-4" />
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleSend}
                   disabled={!input.trim() || connectionState !== 'connected'}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all shrink-0 ${
+                  aria-label="Send"
+                  className={`w-10 h-10 rounded-control flex items-center justify-center transition-all shrink-0 ${
                     input.trim() && connectionState === 'connected'
-                      ? 'btn-primary shadow-md hover:shadow-lg hover:scale-105'
-                      : 'bg-surface-hover text-muted'
+                      ? 'btn-primary'
+                      : 'bg-panel text-muted-ink'
                   } disabled:cursor-not-allowed`}
                 >
                   <Send className="w-4 h-4" />
@@ -406,7 +412,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </div>
 
       {chatHistoryOpen && chatListError && (
-        <div className="fixed right-0 top-16 z-50 w-80 p-3 text-xs text-red-500 bg-red-50 dark:bg-red-950/20 border-b border-red-200 dark:border-red-900/50">
+        <div className="fixed right-0 top-16 z-50 w-80 p-3 text-xs text-danger bg-panel border-b border-line">
           {chatListError}
         </div>
       )}

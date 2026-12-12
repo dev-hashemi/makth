@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Laptop, Smartphone, Globe, Shield, Trash2, RefreshCw } from 'lucide-react';
 import { authService, SessionResponse } from '@/services/authService';
 import { ConfirmModal } from '@components/journal';
 
@@ -55,44 +54,31 @@ export const ActiveSessionsCard: React.FC = () => {
     }
   };
 
-  const getDeviceIcon = (os: string) => {
-    const lower = os.toLowerCase();
-    if (lower.includes('ios') || lower.includes('android')) {
-      return <Smartphone className="w-5 h-5 text-accent" />;
-    }
-    if (lower.includes('mac') || lower.includes('windows') || lower.includes('linux')) {
-      return <Laptop className="w-5 h-5 text-accent" />;
-    }
-    return <Globe className="w-5 h-5 text-accent" />;
-  };
-
   const hasOtherSessions = sessions.some((s) => !s.is_current);
 
   return (
     <>
-      <section className="bg-[var(--bg-elevated)] border border-subtle rounded-xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-secondary" />
-            <h2 className="text-base font-semibold text-primary">Active Devices & Sessions</h2>
-          </div>
+      <section className="border-t border-line py-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="text-[16px] font-medium text-ink m-0">Active Devices &amp; Sessions</h2>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={fetchSessions}
               disabled={loading}
               title="Refresh session list"
-              className="p-1.5 rounded-lg border border-default bg-surface text-secondary hover:text-primary hover:bg-surface-hover transition-all text-xs flex items-center gap-1"
+              className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-muted-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              {loading ? 'Refreshing…' : 'Refresh'}
             </button>
 
             {hasOtherSessions && (
               <button
+                type="button"
                 onClick={() => setShowRevokeOthersModal(true)}
                 disabled={revokingOthers}
-                className="px-3 py-1.5 rounded-lg border border-red-500/30 text-red-600 hover:bg-red-500/5 transition-all text-xs font-medium"
+                className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-danger hover:underline transition-colors cursor-pointer disabled:opacity-50"
               >
                 Log out other devices
               </button>
@@ -101,66 +87,53 @@ export const ActiveSessionsCard: React.FC = () => {
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 text-xs">
+          <p role="alert" className="text-[13px] text-danger mb-3">
             {error}
-          </div>
+          </p>
         )}
 
         {loading && sessions.length === 0 ? (
-          <div className="py-6 text-center text-xs text-secondary animate-pulse">
+          <p className="text-[13px] text-muted-ink py-2 m-0">
             Loading active sessions...
-          </div>
+          </p>
         ) : (
           <div className="space-y-3">
             {sessions.map((session) => (
               <div
                 key={session.family_id}
-                className={`flex items-center justify-between p-3.5 rounded-lg border transition-all ${
-                  session.is_current
-                    ? 'bg-accent-tint/20 border-accent/40 shadow-xs'
-                    : 'bg-surface border-default'
-                }`}
+                className="flex items-center justify-between gap-4 py-1.5"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-accent-tint flex items-center justify-center shrink-0">
-                    {getDeviceIcon(session.os)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-primary truncate">
-                        {session.device_name}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[15px] text-ink truncate">
+                      {session.device_name}
+                    </span>
+                    {session.is_current && (
+                      <span className="text-[13px] text-brand-text font-medium">
+                        This Device
                       </span>
-                      {session.is_current && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow-xs">
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
-                          </span>
-                          This Device
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-secondary mt-0.5 truncate">
-                      {session.ip_address ? `IP: ${session.ip_address} • ` : ''}
-                      {session.is_current
-                        ? 'Active Now'
-                        : `Last active: ${new Date(session.last_used_at).toLocaleString(undefined, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })}`}
-                    </p>
+                    )}
                   </div>
+                  <p className="text-[12px] text-muted-ink mt-0.5 mb-0 truncate">
+                    {session.ip_address ? `IP: ${session.ip_address} • ` : ''}
+                    {session.is_current
+                      ? 'Active Now'
+                      : `Last active: ${new Date(session.last_used_at).toLocaleString(undefined, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}`}
+                  </p>
                 </div>
 
                 {!session.is_current && (
                   <button
+                    type="button"
                     onClick={() => handleRevokeSingle(session.family_id)}
                     disabled={revokingFamilyId === session.family_id}
                     title="Revoke remote session"
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-secondary hover:text-red-600 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all ml-2 shrink-0 text-xs font-medium"
+                    className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-muted-ink hover:text-danger transition-colors shrink-0 cursor-pointer disabled:opacity-50"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Revoke</span>
+                    Revoke
                   </button>
                 )}
               </div>
