@@ -9,10 +9,23 @@ export interface ChatMessage {
   status?: MessageStatus;
 }
 
+export interface ChatAnchor {
+  linked_entry_id?: string | null;
+  context_type?: 'journal' | 'discoveries' | 'standalone' | null;
+  source_title?: string | null;
+  source_quote?: string | null;
+  source_date?: string | null;
+}
+
 export interface ChatSummary {
   id: string;
   title: string;
   message_count: number;
+  linked_entry_id?: string | null;
+  context_type?: string | null;
+  source_title?: string | null;
+  source_quote?: string | null;
+  source_date?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -37,5 +50,15 @@ export interface ChatState {
 }
 
 export type ChatContext =
-  | { type: 'journal'; title: string }
-  | { type: 'discoveries'; insight: string };
+  | {
+      type: 'journal';
+      entryId?: string | number;
+      title: string;
+      quote?: string;
+      date?: string;
+    }
+  | {
+      type: 'discoveries';
+      insight: string;
+      excerpts?: { entryId: string; quote: string; entryDate?: string | null }[];
+    };

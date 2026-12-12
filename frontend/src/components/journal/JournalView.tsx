@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { JournalEntry, FontStyle, ContentFontSize } from '@/types';
 import { features } from '@/config/features';
 import { JournalTimeline } from './JournalTimeline';
@@ -21,6 +22,7 @@ interface JournalViewProps {
   cachedEntries?: JournalEntry[];
   font: FontStyle;
   fontSize: ContentFontSize;
+  isDark?: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
@@ -29,6 +31,7 @@ interface JournalViewProps {
   onSaveNewEntry: (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => Promise<number | string>;
   onStartChat: (entry: JournalEntry) => void;
   selectedEntryId: number | string | null;
+  selectedChatId?: string | null;
   onSelectEntry: (id: number | string | null, action?: 'push' | 'replace') => void;
   searchQuery?: string;
   selectedTags?: string[];
@@ -89,6 +92,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   cachedEntries,
   font,
   fontSize,
+  isDark,
   isLoadingMore,
   hasMore,
   onLoadMore,
@@ -97,6 +101,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onSaveNewEntry,
   onStartChat,
   selectedEntryId,
+  selectedChatId = null,
   onSelectEntry,
   searchQuery: controlledSearchQuery,
   selectedTags: controlledSelectedTags,
@@ -339,6 +344,16 @@ export const JournalView: React.FC<JournalViewProps> = ({
     setSelectedTags([]);
   }, [setSearchQuery, setSelectedTags]);
 
+  const handleSaveTakeawayEntry = useCallback(
+    async (text: string, sourceTitle: string) => {
+      const firstLine = text.split('\n')[0].trim().slice(0, 80);
+      const takeawayTitle = firstLine || `Follow-up: ${sourceTitle}`;
+      await onSaveNewEntry(takeawayTitle, text, []);
+      toast.success('Saved as a new entry');
+    },
+    [onSaveNewEntry],
+  );
+
   const draftEntry = useMemo(() => makeDraftEntry(), []);
   const displayEntry = isNewEntry ? draftEntry : currentEntry;
 
@@ -350,7 +365,9 @@ export const JournalView: React.FC<JournalViewProps> = ({
             entry={displayEntry}
             font={font}
             fontSize={fontSize}
+            isDark={isDark}
             isNew={isNewEntry}
+            initialChatId={selectedChatId}
             allAppTags={allTags}
             tagColorMap={tagColorMap}
             onUpdateById={handleUpdateEntry}
@@ -359,6 +376,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
             onDraftCreated={isNewEntry ? handleDraftCreated : undefined}
             onDelete={() => handleDeleteEntry(displayEntry.id)}
             onChat={() => onStartChat(displayEntry)}
+            onSaveTakeawayEntry={handleSaveTakeawayEntry}
             onBack={handleBackToTimeline}
             onSelectTagFilter={(tag) => { setSelectedTags([tag]); handleBackToTimeline(); }}
           />

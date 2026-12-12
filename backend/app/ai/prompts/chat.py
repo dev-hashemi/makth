@@ -38,13 +38,48 @@ GROUNDING_PROMPT = (
 )
 
 
-def build_system_prompt(context: str, is_ruminating: bool = False) -> str:
+ANCHORED_OPENING_USER_PROMPT = (
+    "The writer opened this conversation anchored to the passage above. "
+    "Offer one brief, careful observation or opening question grounded directly in their words, "
+    "without generic greetings."
+)
+
+
+def build_anchored_block(
+    source_title: str | None = None,
+    source_date: str | None = None,
+    source_quote: str | None = None,
+    entry_content: str | None = None,
+) -> str:
+    lines = ["Anchored focus for this conversation:"]
+    if source_title:
+        lines.append(f"Title: {source_title}")
+    if source_date:
+        lines.append(f"Date: {source_date}")
+    if source_quote:
+        lines.append(f"Highlighted passage:\n{source_quote}")
+    if entry_content and entry_content.strip() != (source_quote or "").strip():
+        lines.append(f"Full entry text:\n{entry_content[:4000]}")
+    lines.append(
+        "Keep every reply grounded in this anchored writing. Be brief, curious, and non-clinical."
+    )
+    return "\n\n".join(lines)
+
+
+def build_system_prompt(
+    context: str,
+    is_ruminating: bool = False,
+    anchor_block: str | None = None,
+) -> str:
     if is_ruminating:
         return GROUNDING_PROMPT
 
-    if not context or "no entries" in context.lower():
-        return SYSTEM_PROMPT_TEMPLATE
-    return f"{SYSTEM_PROMPT_TEMPLATE}\n\n{USER_PROMPT_WITH_CONTEXT.format(context=context)}"
+    sections = [SYSTEM_PROMPT_TEMPLATE]
+    if anchor_block:
+        sections.append(anchor_block)
+    if context and "no entries" not in context.lower():
+        sections.append(USER_PROMPT_WITH_CONTEXT.format(context=context))
+    return "\n\n".join(sections)
 
 
 def format_conversation_prompt(user_message: str, history: list[dict]) -> str:

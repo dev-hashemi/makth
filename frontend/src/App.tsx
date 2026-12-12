@@ -10,13 +10,11 @@ import { AuthContainer, AuthView } from '@components/auth';
 import { AlphaWarningModal, AppShell } from '@components/layout';
 import { JournalView, ConfirmModal } from '@components/journal';
 import { DiscoveriesView } from '@components/discoveries';
-import { PatternExcerpt } from '@/types/discoveries';
-import { ChatView } from '@components/chat';
-import { ChatContext } from '@/types/chat';
+import { PastConversationsView } from '@components/chat';
 import { SettingsView } from '@components/settings';
 const AdminView = lazy(() => import('@components/admin/AdminView').then(m => ({ default: m.AdminView })));
 import { FullSurvey, ShortSurvey } from '@components/feedback';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import { WaitMark } from '@components/common';
 import { useRouter } from '@hooks/useRouter';
 import { useBackendHealth } from '@hooks/useBackendHealth';
@@ -54,9 +52,6 @@ const AppInner: React.FC = () => {
     }
   }, [pendingVerification]);
 
-  const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
-  const [chatInitialMessage, setChatInitialMessage] = useState<string | null>(null);
-  const [chatContext, setChatContext] = useState<ChatContext | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { shortSurveyTrigger, setShortSurveyTrigger } = useFeedbackTriggers();
   const sessionEntryCount = useRef(0);
@@ -184,23 +179,28 @@ const AppInner: React.FC = () => {
     return created.id;
   };
 
-  const handleStartChat = (entry: JournalEntry) => {
-    setChatInitialMessage(
-      `I'd like to discuss my journal entry "${entry.title}". Here's what I wrote:\n\n${entry.content}`
-    );
-    setChatContext({ type: 'journal', title: entry.title });
-    updateNavigationState({ activeView: 'chat', selectedEntryId: null, selectedChatId: 'new' });
-  };
-
-  const handleStartChatFromDiscoveries = (insight: string, excerpts?: PatternExcerpt[]) => {
-    let message = `I'd like to explore this observation noticed in my journaling:\n\n"${insight}"`;
-    if (excerpts && excerpts.length > 0) {
-      message += `\n\nReferenced passages:\n` + excerpts.map(e => `> "${e.quote}"`).join('\n');
-    }
-    setChatInitialMessage(message);
-    setChatContext({ type: 'discoveries', insight });
-    updateNavigationState({ activeView: 'chat', selectedEntryId: null, selectedChatId: 'new' });
-  };
+  const handleSaveTakeawayEntry = useCallback(
+    async (text: string, sourceTitle: string) => {
+      const firstLine = text.split('\n')[0].trim().slice(0, 80);
+      const takeawayTitle = firstLine || `Follow-up: ${sourceTitle}`;
+      await addEntry({
+        date: new Date().toLocaleString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+        title: takeawayTitle,
+        tags: [],
+        content: text,
+      });
+      hasEditedEntry.current = true;
+      sessionEntryCount.current += 1;
+      toast.success('Saved as a new entry');
+    },
+    [addEntry],
+  );
 
   const handleDeleteEntry = async (id: number | string) => {
     try {
@@ -213,18 +213,17 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectChat = useCallback((id: string | null, action?: 'push' | 'replace') => {
-    if (action !== 'replace') setChatContext(null);
     updateNavigationState({ selectedChatId: id }, action);
   }, [updateNavigationState]);
 
   const handleShellNavigate = useCallback(async (view: ViewType) => {
     await runBeforeLeave();
-    updateNavigationState({ activeView: view, selectedEntryId: null });
+    updateNavigationState({ activeView: view, selectedEntryId: null, selectedChatId: null });
   }, [runBeforeLeave, updateNavigationState]);
 
   const handleShellWrite = useCallback(async () => {
     await runBeforeLeave();
-    updateNavigationState({ activeView: 'journal', selectedEntryId: 'new' });
+    updateNavigationState({ activeView: 'journal', selectedEntryId: 'new', selectedChatId: null });
   }, [runBeforeLeave, updateNavigationState]);
 
   const handleToggleTheme = useCallback(() => {
@@ -296,15 +295,17 @@ const AppInner: React.FC = () => {
                   cachedEntries={unfilteredEntries}
                   font={fontStyle}
                   fontSize={fontSize}
+                  isDark={isDark}
                   isLoadingMore={isLoadingMore}
                   hasMore={hasMore}
                   onLoadMore={loadMore}
                   onUpdateEntry={(...args) => { hasEditedEntry.current = true; sessionEntryCount.current += 1; return updateEntry(...args); }}
                   onDeleteEntry={handleDeleteEntry}
                   onSaveNewEntry={handleSaveNewEntry}
-                  onStartChat={handleStartChat}
+                  onStartChat={() => {}}
                   selectedEntryId={selectedEntryId}
-                  onSelectEntry={(id, action) => updateNavigationState({ selectedEntryId: id }, action)}
+                  selectedChatId={activeView === 'journal' ? selectedChatId : null}
+                  onSelectEntry={(id, action) => updateNavigationState({ selectedEntryId: id, selectedChatId: null }, action)}
                   searchQuery={searchQuery}
                   selectedTags={selectedTags}
                   tagMode={tagMode}
@@ -317,7 +318,13 @@ const AppInner: React.FC = () => {
               ) : null}
 
               {activeView === 'discoveries' && (
-                <DiscoveriesView onStartChat={handleStartChatFromDiscoveries} />
+                <DiscoveriesView
+                  isDark={isDark}
+                  onSaveTakeawayEntry={handleSaveTakeawayEntry}
+                  onOpenEntry={(entryId) =>
+                    updateNavigationState({ activeView: 'journal', selectedEntryId: entryId, selectedChatId: null })
+                  }
+                />
               )}
 
               {activeView === 'settings' && (
@@ -327,8 +334,7 @@ const AppInner: React.FC = () => {
                   onModeChange={setMode}
                   onFontSizeChange={setFontSize}
                   onOpenPastConversations={() => {
-                    setChatHistoryOpen(true);
-                    updateNavigationState({ activeView: 'chat', selectedEntryId: null });
+                    updateNavigationState({ activeView: 'chat', selectedEntryId: null, selectedChatId: null });
                   }}
                   onOpenFeedback={() => updateNavigationState({ activeView: 'feedback', selectedEntryId: null })}
                   onOpenAdmin={() => updateNavigationState({ activeView: 'admin', selectedEntryId: null })}
@@ -390,16 +396,21 @@ const AppInner: React.FC = () => {
                 : 'hidden'
             }
           >
-            <ChatView
+            <PastConversationsView
               isDark={isDark}
-              initialMessage={chatInitialMessage}
-              onInitialMessageSent={() => setChatInitialMessage(null)}
-              chatHistoryOpen={chatHistoryOpen}
-              onToggleChatHistory={() => setChatHistoryOpen(!chatHistoryOpen)}
-              selectedChatId={selectedChatId}
+              isActive={activeView === 'chat'}
+              selectedChatId={activeView === 'chat' ? selectedChatId : null}
               onSelectChat={handleSelectChat}
-              chatContext={chatContext}
-              onBack={() => updateNavigationState({ activeView: 'journal', selectedEntryId: null })}
+              onBack={() => updateNavigationState({ activeView: 'settings', selectedChatId: null })}
+              onGoToJournal={() => updateNavigationState({ activeView: 'journal', selectedEntryId: null, selectedChatId: null })}
+              onOpenEntry={(entryId, chatId) =>
+                updateNavigationState({
+                  activeView: 'journal',
+                  selectedEntryId: entryId,
+                  selectedChatId: chatId ?? null,
+                })
+              }
+              onSaveTakeawayEntry={handleSaveTakeawayEntry}
             />
           </div>
         </main>

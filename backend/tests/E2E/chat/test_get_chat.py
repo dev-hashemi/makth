@@ -167,3 +167,47 @@ async def test_invalid_chat_id_with_rate_limiting_disabled(
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Invalid chat_id: 'invalid' is not a valid ObjectId"}
+
+
+@pytest.mark.asyncio
+async def test_stream_open_anchored_chat_persists_anchor_without_fake_user_message(
+    authenticated_client: AsyncClient, test_user: dict
+):
+    """Opening an anchored chat streams an opening assistant reply and stores anchor metadata."""
+    response = await authenticated_client.post(
+        "/api/v0/chat/stream",
+        json={
+            "open_anchored": True,
+            "linked_entry_id": "507f1f77bcf86cd799439011",
+            "context_type": "journal",
+            "source_title": "Not asking",
+            "source_quote": "Waiting still feels like it could go either way.",
+            "source_date": "Wednesday, October 14",
+        },
+    )
+    assert response.status_code == 200
+    assert "event: context_loaded" in response.text
+    assert "event: done" in response.text
+
+    chats = await Chat.find({"user_id": test_user["user_id"]}).to_list()
+    assert len(chats) == 1
+    chat = chats[0]
+    assert chat.linked_entry_id == "507f1f77bcf86cd799439011"
+    assert chat.context_type == "journal"
+    assert chat.source_title == "Not asking"
+    assert chat.source_date == "Wednesday, October 14"
+    assert len(chat.messages) == 1
+    assert chat.messages[0].role == "assistant"
+
+
+@pytest.mark.asyncio
+async def test_stream_empty_content_without_open_anchored_fails_validation(
+    authenticated_client: AsyncClient,
+):
+    """Empty content without open_anchored is rejected cleanly."""
+    response = await authenticated_client.post(
+        "/api/v0/chat/stream",
+        json={"content": "   "},
+    )
+    assert response.status_code == 422
+

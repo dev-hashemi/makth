@@ -20,15 +20,28 @@ class ChatRepository:
         user_id: str,
         title: str = "",
         linked_entry_id: Optional[str] = None,
+        context_type: Optional[str] = None,
+        source_title: Optional[str] = None,
+        source_quote: Optional[str] = None,
+        source_date: Optional[str] = None,
     ) -> Chat:
         with repository_errors(logger, "chat_create_failed", "create chat", user_id=user_id):
             chat = Chat(
                 user_id=user_id,
                 title=title,
                 linked_entry_id=linked_entry_id,
+                context_type=context_type,
+                source_title=source_title,
+                source_quote=source_quote,
+                source_date=source_date,
             )
             await chat.insert()
-            logger.info("chat_created", chat_id=str(chat.id), user_id=user_id)
+            logger.info(
+                "chat_created",
+                chat_id=str(chat.id),
+                user_id=user_id,
+                linked_entry_id=linked_entry_id,
+            )
             return chat
 
     async def find_by_id(
@@ -46,10 +59,14 @@ class ChatRepository:
         user_id: str,
         skip: int = 0,
         limit: int = 50,
+        linked_entry_id: Optional[str] = None,
     ) -> list[Chat]:
         with repository_errors(logger, "chat_list_failed", "list chats", user_id=user_id):
+            query: dict[str, object] = {"user_id": user_id}
+            if linked_entry_id is not None:
+                query["linked_entry_id"] = linked_entry_id
             collection = self.model.get_motor_collection()
-            cursor = collection.find({"user_id": user_id}).sort(
+            cursor = collection.find(query).sort(
                 "updated_at", -1
             ).skip(skip).limit(limit)
             raw_docs = await cursor.to_list()
@@ -70,11 +87,13 @@ class ChatRepository:
     async def count_by_user(
         self,
         user_id: str,
+        linked_entry_id: Optional[str] = None,
     ) -> int:
         with repository_errors(logger, "chat_count_failed", "count chats", user_id=user_id):
-            return await self.model.find(
-                {"user_id": user_id}
-            ).count()
+            query: dict[str, object] = {"user_id": user_id}
+            if linked_entry_id is not None:
+                query["linked_entry_id"] = linked_entry_id
+            return await self.model.find(query).count()
 
     async def append_message(
         self,

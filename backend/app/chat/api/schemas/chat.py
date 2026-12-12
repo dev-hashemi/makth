@@ -39,6 +39,18 @@ class ChatResponse(BaseModel):
     linked_entry_id: Optional[str] = Field(
         default=None, description="Linked journal entry ID"
     )
+    context_type: Optional[str] = Field(
+        default=None, description="Anchor context type"
+    )
+    source_title: Optional[str] = Field(
+        default=None, description="Anchored source title"
+    )
+    source_quote: Optional[str] = Field(
+        default=None, description="Anchored source quote"
+    )
+    source_date: Optional[str] = Field(
+        default=None, description="Anchored source date"
+    )
     created_at: datetime = Field(..., description="Creation timestamp")
     updated_at: datetime = Field(..., description="Last update timestamp")
 
@@ -57,6 +69,10 @@ class ChatResponse(BaseModel):
             ],
             message_count=len(chat.messages),
             linked_entry_id=chat.linked_entry_id,
+            context_type=chat.context_type,
+            source_title=chat.source_title,
+            source_quote=chat.source_quote,
+            source_date=chat.source_date,
             created_at=chat.created_at,
             updated_at=chat.updated_at,
         )
@@ -68,6 +84,21 @@ class ChatSummaryResponse(BaseModel):
     id: str = Field(..., description="Chat ID")
     title: str = Field(..., description="Chat title")
     message_count: int = Field(..., description="Number of messages")
+    linked_entry_id: Optional[str] = Field(
+        default=None, description="Linked journal entry ID"
+    )
+    context_type: Optional[str] = Field(
+        default=None, description="Anchor context type"
+    )
+    source_title: Optional[str] = Field(
+        default=None, description="Anchored source title"
+    )
+    source_quote: Optional[str] = Field(
+        default=None, description="Anchored source quote"
+    )
+    source_date: Optional[str] = Field(
+        default=None, description="Anchored source date"
+    )
     created_at: datetime = Field(..., description="Creation timestamp")
     updated_at: datetime = Field(..., description="Last update timestamp")
 
@@ -77,6 +108,11 @@ class ChatSummaryResponse(BaseModel):
             id=str(chat.id),
             title=chat.title,
             message_count=len(chat.messages),
+            linked_entry_id=chat.linked_entry_id,
+            context_type=chat.context_type,
+            source_title=chat.source_title,
+            source_quote=chat.source_quote,
+            source_date=chat.source_date,
             created_at=chat.created_at,
             updated_at=chat.updated_at,
         )

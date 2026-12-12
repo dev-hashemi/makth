@@ -1,19 +1,21 @@
 import { test, expect, Page } from '@playwright/test';
-import { dismissAlphaModal, JOURNAL_HEADING } from './fixtures';
+import { createJournalEntry, dismissAlphaModal, goToSettings, JOURNAL_HEADING } from './fixtures';
 
-async function navigateToChat(page: Page) {
-  await page.goto('/?view=chat');
-  await dismissAlphaModal(page);
-  await expect(page.getByRole('heading', { name: /Chat/i, level: 1 })).toBeVisible({ timeout: 10000 });
-  await expect(page.getByPlaceholder('Type a message...')).toBeVisible({ timeout: 10000 });
+async function openEntryExploreInChat(page: Page, title: string, content: string) {
+  await createJournalEntry(page, title, content);
+  await page.locator('h2').filter({ hasText: title }).first().click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Entry options' }).click();
+  await page.getByRole('button', { name: 'Explore in chat', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Conversation about this passage' });
+  await expect(panel).toBeVisible({ timeout: 10000 });
+  return panel;
 }
 
-test.describe('Chat core flows', () => {
-  let accessToken: string;
-  let testUserEmail: string;
-
+test.describe('Anchored Chat & Past conversations flows', () => {
   test.beforeEach(async ({ page, request }) => {
-    testUserEmail = `e2e-chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.com`;
+    test.setTimeout(60000);
+    const testUserEmail = `e2e-chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.com`;
     await request.post('/api/v0/auth/register', {
       data: { email: testUserEmail, password: 'TestPassword123!', confirm_password: 'TestPassword123!' },
     });
@@ -21,10 +23,9 @@ test.describe('Chat core flows', () => {
       data: { email: testUserEmail, password: 'TestPassword123!' },
     });
     const data = await res.json();
-    accessToken = data.access_token;
 
     await page.context().addCookies([
-      { name: 'access_token', value: accessToken, path: '/', domain: 'localhost' },
+      { name: 'access_token', value: data.access_token, path: '/', domain: 'localhost' },
       { name: 'session_exists', value: 'true', path: '/', domain: 'localhost' },
     ]);
     await page.goto('/');
@@ -32,144 +33,117 @@ test.describe('Chat core flows', () => {
     await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
   });
 
-  test('navigates to chat view', async ({ page }) => {
-    await navigateToChat(page);
+  test('navigates to Past conversations from Settings and shows empty state', async ({ page }) => {
+    await goToSettings(page);
+    await page.getByRole('button', { name: 'Past conversations' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Past conversations', level: 1 })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('No conversations yet.')).toBeVisible();
   });
 
-  test('sends a message and shows it in the chat', async ({ page }) => {
-    await navigateToChat(page);
+  test('opens anchored conversation beside an entry, streams reply, and enforces Send disabled states', async ({ page }) => {
+    const panel = await openEntryExploreInChat(
+      page,
+      'Not asking',
+      'I held back the question through all of lunch.',
+    );
 
-    await page.fill('textarea[placeholder="Type a message..."]', 'Hello from Playwright test!');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByText('About this passage')).toBeVisible();
+    await expect(panel.getByText('I held back the question through all of lunch.')).toBeVisible();
 
-    await expect(page.getByText('Hello from Playwright test!')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByPlaceholder('Type a message...')).toHaveValue('');
+    const sendBtn = panel.getByRole('button', { name: 'Send', exact: true });
+    const textarea = panel.getByPlaceholder('Type a message...');
+    await expect(sendBtn).toBeDisabled({ timeout: 25000 });
+
+    await textarea.fill('   ');
+    await expect(sendBtn).toBeDisabled();
+
+    await textarea.fill('Why did I wait until after lunch?');
+    await sendBtn.click();
+
+    await expect(panel.getByText('Why did I wait until after lunch?')).toBeVisible({ timeout: 5000 });
+    await expect(textarea).toHaveValue('');
   });
 
-  test('opens and closes chat history sidebar', async ({ page }) => {
-    await navigateToChat(page);
+  test('closes anchored panel into keep-reflection flow and saves a follow-up journal entry', async ({ page }) => {
+    const panel = await openEntryExploreInChat(
+      page,
+      'Waiting at lunch',
+      'Waiting still feels like it could go either way.',
+    );
 
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('aside:has(h2)')).toContainText('Chat History');
+    const textarea = panel.getByPlaceholder('Type a message...');
+    const sendBtn = panel.getByRole('button', { name: 'Send', exact: true });
+    await expect(sendBtn).toBeAttached({ timeout: 25000 });
+    await textarea.fill('I was scared of hearing no.');
+    await sendBtn.click();
+    await expect(panel.getByText('I was scared of hearing no.')).toBeVisible({ timeout: 5000 });
 
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('div.fixed.inset-0[class*="bg-black"]')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Close conversation' }).click();
+    const keepField = panel.getByLabel('Anything you want to keep?');
+    await expect(keepField).toBeVisible();
+    await keepField.fill('Hearing no hurts less than hanging in limbo.');
+    await panel.getByRole('button', { name: 'Save as an entry' }).click();
+
+    await expect(panel).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Back to journal' }).click();
+    await expect(
+      page.locator('h2').filter({ hasText: 'Hearing no hurts less than hanging in limbo.' }).first(),
+    ).toBeVisible({ timeout: 10000 });
   });
 
-  test('starts a new chat with New button in sidebar', async ({ page }) => {
-    await navigateToChat(page);
+  test('lists linked conversations under the entry and supports reopening them', async ({ page }) => {
+    const panel = await openEntryExploreInChat(
+      page,
+      'Morning Walk',
+      'Walked by the bridge before work.',
+    );
 
-    await page.fill('textarea[placeholder="Type a message..."]', 'This chat will be reset');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('This chat will be reset').first()).toBeVisible({ timeout: 5000 });
+    const sendBtn = panel.getByRole('button', { name: 'Send', exact: true });
+    await expect(sendBtn).toBeAttached({ timeout: 25000 });
+    await panel.getByPlaceholder('Type a message...').fill('First thread on this entry');
+    await sendBtn.click();
+    await expect(panel.getByText('First thread on this entry')).toBeVisible({ timeout: 5000 });
 
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('aside:has(h2)')).toBeVisible();
-    await page.locator('aside:has(h2)').getByRole('button', { name: 'New' }).click();
+    // Wait briefly for stream completion so linked chats list refreshes
+    await expect(panel.getByRole('button', { name: 'Send', exact: true })).toBeAttached({ timeout: 25000 });
+    await panel.getByRole('button', { name: 'Close conversation' }).click();
+    await panel.getByRole('button', { name: 'Close without saving' }).click();
 
-    await expect(page.getByText('Ask me anything')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main div.chat-typography').getByText('This chat will be reset')).not.toBeVisible();
+    const linkedSection = page.getByRole('region', { name: 'Conversations about this entry' });
+    await expect(linkedSection).toBeVisible({ timeout: 10000 });
+    await expect(linkedSection.getByText('First thread on this entry')).toBeVisible();
+
+    await linkedSection.getByText('First thread on this entry').click();
+    const reopened = page.getByRole('complementary', { name: 'Conversation about this passage' });
+    await expect(reopened).toBeVisible({ timeout: 5000 });
+    await expect(reopened.getByText('First thread on this entry')).toBeVisible();
   });
 
-  test('send button is disabled when input is empty', async ({ page }) => {
-    await navigateToChat(page);
+  test('lists anchored conversations in Settings > Past conversations and deletes them', async ({ page }) => {
+    const panel = await openEntryExploreInChat(
+      page,
+      'The Call',
+      'I keep putting off the ten-minute call.',
+    );
 
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
-  });
+    const sendBtn = panel.getByRole('button', { name: 'Send', exact: true });
+    await expect(sendBtn).toBeAttached({ timeout: 25000 });
+    await panel.getByPlaceholder('Type a message...').fill('Call anxiety reflection');
+    await sendBtn.click();
+    await expect(panel.getByText('Call anxiety reflection')).toBeVisible({ timeout: 5000 });
+    await expect(panel.getByRole('button', { name: 'Send', exact: true })).toBeAttached({ timeout: 25000 });
 
-  test('send button stays disabled with whitespace-only input', async ({ page }) => {
-    await navigateToChat(page);
+    await goToSettings(page);
+    await page.getByRole('button', { name: 'Past conversations' }).click();
 
-    await page.fill('textarea[placeholder="Type a message..."]', '   ');
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
-  });
+    await expect(page.getByText('Call anxiety reflection')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/About "The Call"/i)).toBeVisible();
 
-  test('sends a very long message', async ({ page }) => {
-    await navigateToChat(page);
+    await page.getByRole('button', { name: /Delete conversation Call anxiety reflection/i }).click({ force: true });
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
 
-    const longMessage = 'A'.repeat(500);
-    await page.fill('textarea[placeholder="Type a message..."]', longMessage);
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-
-    await expect(page.getByText(longMessage).first()).toBeVisible({ timeout: 5000 });
-  });
-
-  test('deletes a chat from sidebar', async ({ page }) => {
-    await navigateToChat(page);
-
-    await page.fill('textarea[placeholder="Type a message..."]', 'Delete me');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('Delete me').first()).toBeVisible({ timeout: 10000 });
-
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('aside:has(h2)')).toContainText('Chat History');
-
-    await page.locator('button[aria-label*="Delete chat"]').first().click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
-
-    await expect(page.getByText('No chats yet')).toBeVisible({ timeout: 5000 });
-  });
-
-  test('multiple chats appear in sidebar', async ({ page }) => {
-    test.slow();
-    await navigateToChat(page);
-
-    await page.fill('textarea[placeholder="Type a message..."]', 'First chat message');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('First chat message').first()).toBeVisible({ timeout: 5000 });
-
-    await page.locator('button[title="Chat History"]').click();
-    await page.locator('aside:has(h2) button:has(svg.lucide-plus)').click();
-    await expect(page.getByText('Ask me anything')).toBeVisible({ timeout: 5000 });
-
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.getByPlaceholder('Type a message...')).toBeVisible({ timeout: 5000 });
-
-    await page.fill('textarea[placeholder="Type a message..."]', 'Second chat message');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('Second chat message').first()).toBeVisible({ timeout: 5000 });
-
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('aside:has(h2)')).toContainText('2 chats');
-  });
-
-  test('messages persist after closing and reopening sidebar', async ({ page }) => {
-    await navigateToChat(page);
-
-    await page.fill('textarea[placeholder="Type a message..."]', 'Persist this message');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('Persist this message').first()).toBeVisible({ timeout: 5000 });
-
-    // Toggle sidebar open
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('aside:has(h2)')).toContainText('Chat History');
-
-    // Close sidebar
-    await page.locator('button[title="Chat History"]').click();
-    await expect(page.locator('div.fixed.inset-0[class*="bg-black"]')).toHaveCount(0);
-
-    // Message still visible
-    await expect(page.getByText('Persist this message').first()).toBeVisible();
-  });
-
-  test.skip('edits the last user message and updates the conversation', async ({ page }) => {
-    // Message edit/regenerate actions are flagged off via features.chatEditRegenerate=false per SCREENS.md "Chat".
-    await navigateToChat(page);
-
-    await page.fill('textarea[placeholder="Type a message..."]', 'Original question');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText('Original question').first()).toBeVisible({ timeout: 5000 });
-
-    // Wait for streaming to finish so Edit button becomes available
-    const editBtn = page.locator('button[title="Edit"]').first();
-    await expect(editBtn).toBeAttached({ timeout: 15000 });
-    await editBtn.click({ force: true });
-
-    const editTextarea = page.locator('main textarea').first();
-    await editTextarea.fill('Edited question');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-
-    await expect(page.getByText('Edited question').first()).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText('Original question')).toHaveCount(0);
+    await expect(page.getByText('No conversations yet.')).toBeVisible({ timeout: 5000 });
   });
 });

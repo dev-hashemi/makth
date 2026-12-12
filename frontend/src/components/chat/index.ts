@@ -1,4 +1,3 @@
-export { ChatView } from './ChatView';
-export { ChatHistorySidebar } from './ChatHistorySidebar';
-export { MarkdownRenderer } from './MarkdownRenderer';
-export { CopyButton } from './CopyButton';
+export { PastConversationsView as ChatView, PastConversationsView } from './PastConversationsView';
+export { AnchoredChatPanel } from './AnchoredChatPanel';
+export { ConversationThread } from './ConversationThread';

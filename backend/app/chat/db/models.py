@@ -18,6 +18,23 @@ class Chat(Document):
         default=None,
         description="Journal entry ID if opened from [T-5]",
     )
+    context_type: Optional[str] = Field(
+        default=None,
+        description="Conversation anchor type: 'journal' | 'discoveries' | 'standalone'",
+    )
+    source_title: Optional[str] = Field(
+        default=None,
+        max_length=200,
+        description="Title or label of the anchored entry or pattern",
+    )
+    source_quote: Optional[str] = Field(
+        default=None,
+        description="Anchored passage or observation text",
+    )
+    source_date: Optional[str] = Field(
+        default=None,
+        description="Display date of the anchored entry or excerpt",
+    )
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -33,6 +50,7 @@ class Chat(Document):
         indexes = [
             "user_id",
             [("user_id", 1), ("created_at", -1)],
+            [("user_id", 1), ("linked_entry_id", 1), ("updated_at", -1)],
         ]
 
     model_config = ConfigDict(

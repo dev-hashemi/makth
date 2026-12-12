@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import Annotated
+from typing import Annotated, Optional
 
 from app.chat.api.schemas.chat import (
     ChatResponse,
@@ -24,6 +24,7 @@ router = APIRouter(prefix="/chats", tags=["chats"])
 async def list_chats(
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 50,
+    linked_entry_id: Annotated[Optional[str], Query(description="Filter by linked journal entry ID")] = None,
     current_user: User = Depends(get_current_user),
     chat_persistence: ChatPersistenceFacade = Depends(get_chat_facade),
 ) -> ChatListResponse:
@@ -31,6 +32,7 @@ async def list_chats(
         user_id=str(current_user.id),
         page=page,
         page_size=page_size,
+        linked_entry_id=linked_entry_id,
     )
     return ChatListResponse.create(
         chats=chats,

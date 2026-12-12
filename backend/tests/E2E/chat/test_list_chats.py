@@ -146,3 +146,39 @@ async def test_list_chats_with_overlong_title(authenticated_client: AsyncClient,
     assert len(response_data["items"][0]["title"]) <= 100
     assert response_data["items"][0]["title"].endswith("...")
 
+
+@pytest.mark.asyncio
+async def test_list_chats_filtered_by_linked_entry_id(
+    authenticated_client: AsyncClient, test_user: dict
+):
+    """Test filtering chats by linked_entry_id returns only conversations bound to that entry."""
+    user_id = test_user["user_id"]
+
+    await Chat(
+        user_id=user_id,
+        title="About entry A",
+        linked_entry_id="entry-a",
+        context_type="journal",
+        source_title="Not asking",
+        source_date="October 14",
+        messages=[ChatMessage(role="assistant", content="What were you hoping would happen?")],
+    ).insert()
+    await Chat(
+        user_id=user_id,
+        title="About entry B",
+        linked_entry_id="entry-b",
+        context_type="journal",
+        source_title="The call",
+        messages=[ChatMessage(role="user", content="I called today")],
+    ).insert()
+
+    response = await authenticated_client.get(f"{CHAT_PREFIX}?linked_entry_id=entry-a")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["linked_entry_id"] == "entry-a"
+    assert data["items"][0]["source_title"] == "Not asking"
+    assert data["items"][0]["source_date"] == "October 14"
+
+

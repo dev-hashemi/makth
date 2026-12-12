@@ -1,11 +1,18 @@
 from collections.abc import AsyncGenerator
 
+from typing import Optional
+
 from app.ai.config import AIModuleConfig
 from app.ai.integrations.base import LLMClient
-from app.ai.prompts.chat import build_system_prompt as format_system_prompt
-from app.ai.prompts.chat import format_conversation_prompt
+from app.ai.prompts.chat import (
+    build_anchored_block,
+    build_system_prompt as format_system_prompt,
+    format_conversation_prompt,
+)
 from app.ai.rumination import RUMINATION_THRESHOLD
+from app.core.exceptions import InvalidIdentifierException
 from app.core.logging import get_logger
+from app.core.validators import validate_object_id
 from app.journals.db.repository import JournalRepository
 from app.memory.facade import MemoryFacade
 
@@ -36,16 +43,54 @@ class ChatService:
             return False
         return latest.rumination_index >= RUMINATION_THRESHOLD
 
-    async def build_system_prompt(self, user_id: str, history: list[dict] | None = None) -> str:
+    async def build_system_prompt(
+        self,
+        user_id: str,
+        history: list[dict] | None = None,
+        anchor: Optional[dict[str, Optional[str]]] = None,
+    ) -> str:
         is_ruminating = await self._is_ruminating(user_id)
         if is_ruminating:
             logger.info("rumination_gate_active", user_id=user_id)
             return format_system_prompt("", is_ruminating=True)
 
-        context = await self.memory_service.build_injected_context(
-            user_id=user_id, chat_history=history
+        anchor_block: Optional[str] = None
+        has_anchor = bool(
+            anchor and (
+                anchor.get("linked_entry_id")
+                or anchor.get("source_quote")
+                or anchor.get("source_title")
+            )
         )
-        return format_system_prompt(context, is_ruminating=False)
+        if anchor and has_anchor:
+            entry_content: Optional[str] = None
+            source_title = anchor.get("source_title")
+            source_date = anchor.get("source_date")
+            entry_id = anchor.get("linked_entry_id")
+            if entry_id:
+                try:
+                    entry_obj_id = validate_object_id(entry_id, "linked_entry_id")
+                    entry = await self.journal_repository.find_by_id(entry_obj_id, user_id)
+                    if entry:
+                        entry_content = entry.content_text
+                        source_title = source_title or entry.title
+                        if not source_date and entry.created_at:
+                            source_date = entry.created_at.strftime("%B %d, %Y")
+                except InvalidIdentifierException:
+                    pass
+            anchor_block = build_anchored_block(
+                source_title=source_title,
+                source_date=source_date,
+                source_quote=anchor.get("source_quote"),
+                entry_content=entry_content,
+            )
+
+        context = await self.memory_service.build_injected_context(
+            user_id=user_id,
+            chat_history=history,
+            include_user_model=not has_anchor,
+        )
+        return format_system_prompt(context, is_ruminating=False, anchor_block=anchor_block)
 
     async def chat_stream(
         self,

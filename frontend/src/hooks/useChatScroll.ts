@@ -13,11 +13,11 @@ export function useChatScroll(
   useEffect(() => {
     if (initialRender.current) {
       initialRender.current = false;
-      messagesEndRef.current?.scrollIntoView({ behavior: 'instant' });
+      messagesEndRef.current?.scrollIntoView?.({ behavior: 'instant' });
       return;
     }
     if (!userScrolledUp.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
     }
   }, [messages]);
 
@@ -38,7 +38,7 @@ export function useChatScroll(
   }, [messages.length, scrollContainerRef]);
 
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
     userScrolledUp.current = false;
     setShowScrollButton(false);
   }, []);

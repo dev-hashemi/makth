@@ -50,7 +50,7 @@ export function useRouter() {
     const chatVal = nextState.selectedChatId !== undefined 
       ? nextState.selectedChatId 
       : currentParams.get('chat');
-    if (activeViewVal === 'chat' && chatVal !== null) {
+    if ((activeViewVal === 'chat' || (activeViewVal === 'journal' && entryVal !== null)) && chatVal !== null) {
       nextParams.set('chat', chatVal);
     }
 

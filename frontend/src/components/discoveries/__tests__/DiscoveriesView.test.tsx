@@ -4,11 +4,20 @@ import { DiscoveriesView } from '../DiscoveriesView';
 import { api } from '@/utils/api';
 import { DiscoveriesPayload } from '@/types/discoveries';
 
-vi.mock('@/utils/api', () => ({
-  api: {
-    get: vi.fn(),
-  },
-}));
+vi.mock('@/utils/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/api')>();
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      get: vi.fn(),
+      stream: vi.fn().mockResolvedValue({
+        ok: true,
+        body: null,
+      }),
+    },
+  };
+});
 
 describe('DiscoveriesView Component', () => {
   beforeEach(() => {

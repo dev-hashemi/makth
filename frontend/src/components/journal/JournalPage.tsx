@@ -6,25 +6,39 @@ import { Placeholder } from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 
 import { sanitizeTag, parseHashTags, replaceHashtagInTiptapAst } from '@utils/tagUtils';
-import { JournalEntry, FontStyle, ContentFontSize, JOURNAL_TITLE_MAX_LENGTH } from '@/types';
+import { api } from '@utils/api';
+import {
+  JournalEntry,
+  FontStyle,
+  ContentFontSize,
+  JOURNAL_TITLE_MAX_LENGTH,
+  ChatSummary,
+  ChatAnchor,
+  chatListResponseSchema,
+} from '@/types';
 import { features } from '@/config/features';
 import { useShell } from '@/contexts/ShellContext';
 import { WaitMark } from '@components/common';
+import { AnchoredChatPanel } from '@components/chat';
 import { detectRTL } from '@utils/textDirection';
 import { ConfirmModal } from './ConfirmModal';
 import { EditorBubbleMenu } from './EditorBubbleMenu';
 import { useJournalDoc } from '@hooks/useJournalDoc';
 import { useJournalAutosave } from '@hooks/useJournalAutosave';
+import { useChatStream } from '@hooks/useChatStream';
 import { JournalHeader } from './JournalHeader';
 import { JournalMetaBar } from './JournalMetaBar';
 import { JournalTagBar } from './JournalTagBar';
 import { JournalAutoTagDropdown } from './JournalAutoTagDropdown';
+import { Trash2 } from 'lucide-react';
 
 interface JournalPageProps {
   entry: JournalEntry;
   font: FontStyle;
   fontSize: ContentFontSize;
+  isDark?: boolean;
   isNew?: boolean;
+  initialChatId?: string | null;
   allAppTags?: string[];
   tagColorMap?: Record<string, string | null>;
   onUpdate?: (updates: Partial<JournalEntry>) => void;
@@ -32,7 +46,8 @@ interface JournalPageProps {
   onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => Promise<number | string>;
   onDraftCreated?: (draftId: string) => void;
   onDelete: () => void;
-  onChat: () => void;
+  onChat?: () => void;
+  onSaveTakeawayEntry?: (text: string, sourceTitle: string) => Promise<void>;
   onBack: () => void;
   onSelectTagFilter?: (tag: string) => void;
 }
@@ -41,7 +56,9 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   entry,
   font: _font,
   fontSize: _fontSize,
+  isDark: isDarkProp,
   isNew = false,
+  initialChatId = null,
   allAppTags = [],
   tagColorMap = {},
   onUpdate,
@@ -50,6 +67,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   onDraftCreated,
   onDelete,
   onChat,
+  onSaveTakeawayEntry,
   onBack,
   onSelectTagFilter,
 }) => {
@@ -95,6 +113,29 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   const { setIsWriting, registerBeforeLeave } = useShell();
   const [writingActive, setWritingActive] = useState(isNew);
   const titleInputRef = useRef<HTMLInputElement>(null);
+
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [linkedChats, setLinkedChats] = useState<ChatSummary[]>([]);
+  const [chatToDeleteId, setChatToDeleteId] = useState<string | null>(null);
+  const lastOpenedAnchorRef = useRef<ChatAnchor | null>(null);
+  const initialChatLoadedRef = useRef<string | null>(null);
+
+  const {
+    chatId: panelChatId,
+    anchor: panelAnchor,
+    messages: panelMessages,
+    connectionState: panelConnectionState,
+    isStreaming: panelIsStreaming,
+    error: panelError,
+    sendMessage: sendPanelMessage,
+    openAnchoredChat,
+    stopStreaming: stopPanelStreaming,
+    loadChat: loadPanelChat,
+    disconnect: resetPanelChat,
+  } = useChatStream();
+
+  const resolvedIsDark =
+    isDarkProp ?? (typeof document !== 'undefined' && document.documentElement.dataset.mode === 'dark');
 
   const [showAuto, setShowAuto] = useState(false);
   const [autoQuery, setAutoQuery] = useState('');
@@ -370,13 +411,14 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     };
 
     const handleFocusIn = (e: FocusEvent) => {
+      if (panelOpen) return;
       if (isInWritingField(e.target)) {
         setWritingActive(true);
       }
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (showDeleteConfirm) return;
+      if (showDeleteConfirm || panelOpen) return;
       if (isInWritingField(e.target) || isInSafeOverlay(e.target)) return;
       setWritingActive(false);
     };
@@ -412,7 +454,99 @@ export const JournalPage: React.FC<JournalPageProps> = ({
       document.removeEventListener('focusout', handleFocusOut);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [editor, writingActive, showAuto, showDeleteConfirm]);
+  }, [editor, writingActive, showAuto, showDeleteConfirm, panelOpen]);
+
+  const entryBackendId =
+    !isNew && entry.id !== 'new' && !String(entry.id).startsWith('draft-')
+      ? String(entry.id)
+      : null;
+
+  const fetchLinkedChats = useCallback(async () => {
+    if (!entryBackendId) {
+      setLinkedChats([]);
+      return;
+    }
+    try {
+      const data = await api.get(
+        `/chats?linked_entry_id=${encodeURIComponent(entryBackendId)}`,
+        chatListResponseSchema,
+      );
+      if (data?.items) {
+        setLinkedChats(data.items);
+      }
+    } catch {
+      // Quietly degrade in offline or unmocked test environments
+    }
+  }, [entryBackendId]);
+
+  useEffect(() => {
+    fetchLinkedChats();
+  }, [fetchLinkedChats]);
+
+  const prevPanelStreamingRef = useRef(panelIsStreaming);
+  useEffect(() => {
+    if (prevPanelStreamingRef.current && !panelIsStreaming && panelChatId) {
+      fetchLinkedChats();
+    }
+    prevPanelStreamingRef.current = panelIsStreaming;
+  }, [panelIsStreaming, panelChatId, fetchLinkedChats]);
+
+  useEffect(() => {
+    if (initialChatId && initialChatLoadedRef.current !== initialChatId) {
+      initialChatLoadedRef.current = initialChatId;
+      setWritingActive(false);
+      setPanelOpen(true);
+      loadPanelChat(initialChatId);
+    }
+  }, [initialChatId, loadPanelChat]);
+
+  const handleExploreInChat = useCallback(async () => {
+    await flushAndSave();
+    setWritingActive(false);
+
+    const bodyText = (editor ? editor.getText() : content).trim();
+    const anchor: ChatAnchor = {
+      linked_entry_id: entryBackendId,
+      context_type: 'journal',
+      source_title: title.trim() || 'Untitled entry',
+      source_quote: bodyText.slice(0, 600) || title.trim(),
+      source_date: formattedDate,
+    };
+    lastOpenedAnchorRef.current = anchor;
+    setPanelOpen(true);
+    openAnchoredChat(anchor);
+  }, [flushAndSave, editor, content, entryBackendId, title, formattedDate, openAnchoredChat]);
+
+  const handleOpenExistingChat = useCallback(
+    (targetChatId: string) => {
+      setWritingActive(false);
+      setPanelOpen(true);
+      loadPanelChat(targetChatId);
+    },
+    [loadPanelChat],
+  );
+
+  const handleClosePanel = useCallback(() => {
+    setPanelOpen(false);
+    resetPanelChat();
+    fetchLinkedChats();
+  }, [resetPanelChat, fetchLinkedChats]);
+
+  const handleDeleteLinkedChat = useCallback(
+    async (targetChatId: string) => {
+      setLinkedChats((prev) => prev.filter((c) => c.id !== targetChatId));
+      if (panelChatId === targetChatId) {
+        setPanelOpen(false);
+        resetPanelChat();
+      }
+      try {
+        await api.delete(`/chats/${targetChatId}`);
+      } catch {
+        fetchLinkedChats();
+      }
+    },
+    [panelChatId, resetPanelChat, fetchLinkedChats],
+  );
 
   const removeTag = (tag: string) => {
     setExplicitTags(prev => prev.filter(t => t !== tag));
@@ -521,89 +655,168 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   }
 
   return (
-    <div className={`w-full relative flex flex-col flex-1 min-h-0 ${writingActive ? 'is-writing' : ''}`}>
-      <JournalHeader
-        isNew={isNew}
-        onBack={handleBack}
-        onCopy={copyToClipboard}
-        onChat={onChat}
-        onDeleteClick={() => setShowDeleteConfirm(true)}
-        statusSlot={
+    <div className={`w-full relative flex flex-1 min-h-0 overflow-hidden ${writingActive ? 'is-writing' : ''}`}>
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto scrollbar-theme flex flex-col">
+        <JournalHeader
+          isNew={isNew}
+          onBack={handleBack}
+          onCopy={copyToClipboard}
+          onChat={onSaveTakeawayEntry ? handleExploreInChat : (onChat || handleExploreInChat)}
+          onDeleteClick={() => setShowDeleteConfirm(true)}
+          statusSlot={
+            <JournalMetaBar
+              mode="status"
+              entryDate={entryDate}
+              formattedDate={formattedDate}
+              saveStatus={saveStatus}
+              onEntryDateChange={setEntryDate}
+              onRetrySave={handleRetry}
+            />
+          }
+        />
+
+        <div className="w-full max-w-[640px] mx-auto px-5 min-[900px]:px-0 pt-5 pb-14 flex flex-col flex-1">
           <JournalMetaBar
-            mode="status"
+            mode="date"
             entryDate={entryDate}
             formattedDate={formattedDate}
             saveStatus={saveStatus}
             onEntryDateChange={setEntryDate}
             onRetrySave={handleRetry}
           />
-        }
-      />
 
-      <div className="w-full max-w-[640px] mx-auto px-5 min-[900px]:px-0 pt-5 pb-14 flex flex-col flex-1">
-        <JournalMetaBar
-          mode="date"
-          entryDate={entryDate}
-          formattedDate={formattedDate}
-          saveStatus={saveStatus}
-          onEntryDateChange={setEntryDate}
-          onRetrySave={handleRetry}
-        />
-
-        <input
-          ref={titleInputRef}
-          type="text"
-          value={title}
-          maxLength={JOURNAL_TITLE_MAX_LENGTH}
-          onChange={handleTitleChange}
-          onPaste={handleTitlePaste}
-          onBlur={() => save()}
-          placeholder="Title..."
-          aria-label="Title"
-          className="w-full text-[24px] leading-[1.3] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words placeholder:text-muted-ink placeholder:opacity-55"
-          style={{ direction: detectRTL(title) ? 'rtl' : 'ltr', fontFamily: 'var(--font-write)' }}
-        />
-
-        {features.tagUI && (
-          <JournalTagBar
-            allTags={allTags}
-            tagColorMap={tagColorMap}
-            showTagInput={showTagInput}
-            tagInputValue={tagInputValue}
-            filteredTagInputSuggestions={filteredTagInputSuggestions}
-            tagAutoActiveIndex={tagAutoActiveIndex}
-            onSelectTagFilter={onSelectTagFilter}
-            onRemoveTag={removeTag}
-            onShowTagInput={() => setShowTagInput(true)}
-            onHideTagInput={() => { setShowTagInput(false); setTagInputValue(''); }}
-            onTagInputValueChange={setTagInputValue}
-            onTagAutoActiveIndexChange={setTagAutoActiveIndex}
-            onAddTagDirect={addTagDirect}
+          <input
+            ref={titleInputRef}
+            type="text"
+            value={title}
+            maxLength={JOURNAL_TITLE_MAX_LENGTH}
+            onChange={handleTitleChange}
+            onPaste={handleTitlePaste}
+            onBlur={() => save()}
+            placeholder="Title..."
+            aria-label="Title"
+            className="w-full text-[24px] leading-[1.3] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words placeholder:text-muted-ink placeholder:opacity-55"
+            style={{ direction: detectRTL(title) ? 'rtl' : 'ltr', fontFamily: 'var(--font-write)' }}
           />
-        )}
-
-        <div
-          className="relative flex-1 flex flex-col w-full"
-          style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)', lineHeight: 'var(--content-leading, 1.7)' }}
-        >
-          <EditorBubbleMenu editor={editor} />
-          <EditorContent editor={editor} className="w-full flex-1 min-h-[12rem] text-start" />
 
           {features.tagUI && (
-            <JournalAutoTagDropdown
-              showAuto={showAuto}
-              autoPos={autoPos}
-              filteredAutoTags={filteredAutoTags}
-              autoActiveIndex={autoActiveIndex}
-              autoQuery={autoQuery}
-              editor={editor}
-              onSelectAutoTag={selectAutoTag}
-              onAutoActiveIndexChange={setAutoActiveIndex}
-              onCloseAuto={() => setShowAuto(false)}
+            <JournalTagBar
+              allTags={allTags}
+              tagColorMap={tagColorMap}
+              showTagInput={showTagInput}
+              tagInputValue={tagInputValue}
+              filteredTagInputSuggestions={filteredTagInputSuggestions}
+              tagAutoActiveIndex={tagAutoActiveIndex}
+              onSelectTagFilter={onSelectTagFilter}
+              onRemoveTag={removeTag}
+              onShowTagInput={() => setShowTagInput(true)}
+              onHideTagInput={() => { setShowTagInput(false); setTagInputValue(''); }}
+              onTagInputValueChange={setTagInputValue}
+              onTagAutoActiveIndexChange={setTagAutoActiveIndex}
+              onAddTagDirect={addTagDirect}
             />
+          )}
+
+          <div
+            className="relative flex-1 flex flex-col w-full"
+            style={{ fontFamily: 'var(--font-write)', fontSize: 'var(--content-font-size)', lineHeight: 'var(--content-leading, 1.7)' }}
+          >
+            <EditorBubbleMenu editor={editor} />
+            <EditorContent editor={editor} className="w-full flex-1 min-h-[12rem] text-start" />
+
+            {features.tagUI && (
+              <JournalAutoTagDropdown
+                showAuto={showAuto}
+                autoPos={autoPos}
+                filteredAutoTags={filteredAutoTags}
+                autoActiveIndex={autoActiveIndex}
+                autoQuery={autoQuery}
+                editor={editor}
+                onSelectAutoTag={selectAutoTag}
+                onAutoActiveIndexChange={setAutoActiveIndex}
+                onCloseAuto={() => setShowAuto(false)}
+              />
+            )}
+          </div>
+
+          {!isNew && linkedChats.length > 0 && (
+            <section
+              aria-label="Conversations about this entry"
+              className="makth-chrome mt-12 pt-6 border-t border-line"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-[13px] font-medium text-muted-ink">
+                  Conversations about this entry
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExploreInChat}
+                  className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-brand-text hover:underline cursor-pointer"
+                >
+                  New conversation
+                </button>
+              </div>
+              <div className="space-y-1">
+                {linkedChats.map((chat) => (
+                  <div
+                    key={chat.id}
+                    className={`group flex items-center justify-between gap-3 py-2 px-2 -mx-2 rounded-control transition-colors ${
+                      panelOpen && panelChatId === chat.id ? 'bg-panel' : 'hover:bg-panel/60'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleOpenExistingChat(chat.id)}
+                      className="flex-1 min-w-0 text-start bg-transparent border-0 p-0 cursor-pointer"
+                    >
+                      <span className="block text-[15px] text-ink truncate">
+                        {chat.title || chat.source_title || 'Conversation'}
+                      </span>
+                      <span className="block text-[12px] text-muted-ink mt-0.5">
+                        {chat.message_count} message{chat.message_count !== 1 ? 's' : ''}
+                        {' · '}
+                        {new Date(chat.updated_at).toLocaleDateString()}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChatToDeleteId(chat.id)}
+                      aria-label={`Delete conversation ${chat.title || 'Conversation'}`}
+                      className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-2 rounded-control text-muted-ink hover:text-danger bg-transparent border-0 transition-opacity cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
         </div>
       </div>
+
+      <AnchoredChatPanel
+        isDark={resolvedIsDark}
+        isOpen={panelOpen}
+        anchor={panelAnchor || lastOpenedAnchorRef.current}
+        messages={panelMessages}
+        isStreaming={panelIsStreaming}
+        isLoadingHistory={false}
+        connectionState={panelConnectionState}
+        error={panelError}
+        onClose={handleClosePanel}
+        onSendMessage={sendPanelMessage}
+        onStopStreaming={stopPanelStreaming}
+        onRetryOpening={() => {
+          if (lastOpenedAnchorRef.current) {
+            openAnchoredChat(lastOpenedAnchorRef.current);
+          }
+        }}
+        onSaveTakeaway={
+          onSaveTakeawayEntry
+            ? (text) => onSaveTakeawayEntry(text, title.trim() || 'Entry reflection')
+            : undefined
+        }
+      />
 
       <ConfirmModal
         isOpen={showDeleteConfirm}
@@ -613,6 +826,19 @@ export const JournalPage: React.FC<JournalPageProps> = ({
         variant="danger"
         onConfirm={handleConfirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      <ConfirmModal
+        isOpen={chatToDeleteId !== null}
+        title="Delete conversation"
+        message="This removes this conversation permanently."
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => {
+          if (chatToDeleteId) handleDeleteLinkedChat(chatToDeleteId);
+          setChatToDeleteId(null);
+        }}
+        onCancel={() => setChatToDeleteId(null)}
       />
     </div>
   );

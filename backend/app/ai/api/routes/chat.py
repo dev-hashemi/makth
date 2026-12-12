@@ -27,6 +27,12 @@ async def chat_stream(
             chat_id=payload.chat_id,
             message_id=payload.message_id,
             edit_message_index=payload.edit_message_index,
+            open_anchored=payload.open_anchored,
+            linked_entry_id=payload.linked_entry_id,
+            context_type=payload.context_type,
+            source_title=payload.source_title,
+            source_quote=payload.source_quote,
+            source_date=payload.source_date,
         ),
         media_type="text/event-stream",
         headers={

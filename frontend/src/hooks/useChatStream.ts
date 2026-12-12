@@ -1,5 +1,5 @@
-import { useReducer, useRef, useCallback, useEffect } from 'react';
-import type { ChatMessage, ConnectionState, MessageStatus } from '@/types/chat';
+import { useReducer, useRef, useCallback, useEffect, useState } from 'react';
+import type { ChatAnchor, ChatMessage, ConnectionState, MessageStatus } from '@/types/chat';
 import { api, ApiError, fetchWithAuth } from '@utils/api';
 import { chatResponseSchema } from '@/types/schemas';
 import { chatReducer, initialChatState } from './chatReducer';
@@ -8,6 +8,7 @@ import { getAuthSession } from '@utils/authSession';
 
 interface UseChatStreamReturn {
   chatId: string | null;
+  anchor: ChatAnchor | null;
   messages: ChatMessage[];
   connectionState: ConnectionState;
   isStreaming: boolean;
@@ -15,6 +16,8 @@ interface UseChatStreamReturn {
   error: string | null;
   resumed: boolean;
   sendMessage: (content: string) => void;
+  openAnchoredChat: (anchor: ChatAnchor) => void;
+  setAnchor: (anchor: ChatAnchor | null) => void;
   sendEdit: (content: string, messageIndex: number) => void;
   stopStreaming: () => void;
   regenerate: () => void;
@@ -29,6 +32,13 @@ export function useChatStream(): UseChatStreamReturn {
     connectionState: 'connected',
     isContextLoaded: true, // SSE needs no connection handshake; ready immediately
   });
+  const [anchor, setAnchorState] = useState<ChatAnchor | null>(null);
+  const anchorRef = useRef<ChatAnchor | null>(null);
+
+  const setAnchor = useCallback((next: ChatAnchor | null) => {
+    anchorRef.current = next;
+    setAnchorState(next);
+  }, []);
 
   const chatIdRef = useRef<string | null>(state.chatId);
   chatIdRef.current = state.chatId;
@@ -49,10 +59,12 @@ export function useChatStream(): UseChatStreamReturn {
 
   const executeStream = useCallback(
     async (
-      content: string,
+      content: string | undefined,
       targetChatId: string | null,
-      messageId: string,
+      messageId?: string,
       editMessageIndex?: number,
+      openAnchored?: boolean,
+      anchorOverride?: ChatAnchor | null,
     ) => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -60,16 +72,31 @@ export function useChatStream(): UseChatStreamReturn {
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
+      const activeAnchor = anchorOverride !== undefined ? anchorOverride : anchorRef.current;
 
       try {
+        const payload: Record<string, unknown> = {
+          chat_id: targetChatId,
+          message_id: messageId,
+          edit_message_index: editMessageIndex,
+        };
+        if (content !== undefined) {
+          payload.content = content;
+        }
+        if (openAnchored) {
+          payload.open_anchored = true;
+        }
+        if (activeAnchor && (!targetChatId || openAnchored)) {
+          if (activeAnchor.linked_entry_id) payload.linked_entry_id = activeAnchor.linked_entry_id;
+          if (activeAnchor.context_type) payload.context_type = activeAnchor.context_type;
+          if (activeAnchor.source_title) payload.source_title = activeAnchor.source_title;
+          if (activeAnchor.source_quote) payload.source_quote = activeAnchor.source_quote;
+          if (activeAnchor.source_date) payload.source_date = activeAnchor.source_date;
+        }
+
         const response = await fetchWithAuth('/chat/stream', {
           method: 'POST',
-          body: JSON.stringify({
-            content,
-            chat_id: targetChatId,
-            message_id: messageId,
-            edit_message_index: editMessageIndex,
-          }),
+          body: JSON.stringify(payload),
           signal: controller.signal,
         });
 
@@ -214,6 +241,25 @@ export function useChatStream(): UseChatStreamReturn {
     sendEdit(msgs[idx].content, idx);
   }, [sendEdit]);
 
+  const openAnchoredChat = useCallback(
+    (nextAnchor: ChatAnchor) => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+      dispatch({ type: 'RESET' });
+      dispatch({ type: 'CONNECTED' });
+      chatIdRef.current = null;
+      setAnchor(nextAnchor);
+      dispatch({
+        type: 'START_ASSISTANT_PLACEHOLDER',
+        placeholder: buildPlaceholder(),
+      });
+      executeStream(undefined, null, undefined, undefined, true, nextAnchor);
+    },
+    [executeStream, setAnchor],
+  );
+
   const disconnect = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -222,7 +268,8 @@ export function useChatStream(): UseChatStreamReturn {
     dispatch({ type: 'RESET' });
     dispatch({ type: 'CONNECTED' });
     chatIdRef.current = null;
-  }, []);
+    setAnchor(null);
+  }, [setAnchor]);
 
   const startNewChat = useCallback(() => {
     disconnect();
@@ -255,13 +302,35 @@ export function useChatStream(): UseChatStreamReturn {
           dispatch({ type: 'CONTEXT_LOADED', chatId: targetChatId });
           dispatch({ type: 'CONNECTED' });
           chatIdRef.current = targetChatId;
+          if (
+            chat.linked_entry_id ||
+            chat.source_title ||
+            chat.source_quote ||
+            chat.source_date ||
+            chat.context_type
+          ) {
+            setAnchor({
+              linked_entry_id: chat.linked_entry_id ?? null,
+              context_type:
+                chat.context_type === 'journal' ||
+                chat.context_type === 'discoveries' ||
+                chat.context_type === 'standalone'
+                  ? chat.context_type
+                  : null,
+              source_title: chat.source_title ?? null,
+              source_quote: chat.source_quote ?? null,
+              source_date: chat.source_date ?? null,
+            });
+          } else {
+            setAnchor(null);
+          }
         }
       } catch {
         if (loadGenRef.current !== gen || genSnapshot !== getAuthSession().generation) return;
         dispatch({ type: 'FAILED', error: 'Failed to load chat' });
       }
     },
-    [],
+    [setAnchor],
   );
 
   useEffect(() => {
@@ -274,6 +343,7 @@ export function useChatStream(): UseChatStreamReturn {
 
   return {
     chatId: state.chatId,
+    anchor,
     messages: state.messages,
     connectionState: state.connectionState,
     isStreaming: state.isStreaming,
@@ -281,6 +351,8 @@ export function useChatStream(): UseChatStreamReturn {
     error: state.error,
     resumed: state.resumed,
     sendMessage,
+    openAnchoredChat,
+    setAnchor,
     sendEdit,
     stopStreaming,
     regenerate,

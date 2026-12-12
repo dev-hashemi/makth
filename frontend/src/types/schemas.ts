@@ -32,6 +32,11 @@ export const chatSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   message_count: z.number(),
+  linked_entry_id: z.string().nullable().optional(),
+  context_type: z.string().nullable().optional(),
+  source_title: z.string().nullable().optional(),
+  source_quote: z.string().nullable().optional(),
+  source_date: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -62,6 +67,10 @@ export const chatResponseSchema = z.object({
   messages: z.array(chatMessageSchema),
   message_count: z.number(),
   linked_entry_id: z.string().nullable().optional(),
+  context_type: z.string().nullable().optional(),
+  source_title: z.string().nullable().optional(),
+  source_quote: z.string().nullable().optional(),
+  source_date: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });

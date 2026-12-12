@@ -1,0 +1,136 @@
+import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
+import type { ChatAnchor, ChatMessage, ConnectionState } from '@/types/chat';
+import { ConversationThread } from './ConversationThread';
+
+interface AnchoredChatPanelProps {
+  isDark: boolean;
+  isOpen: boolean;
+  anchor: ChatAnchor | null;
+  messages: ChatMessage[];
+  isStreaming: boolean;
+  isLoadingHistory?: boolean;
+  connectionState: ConnectionState;
+  error: string | null;
+  onClose: () => void;
+  onSendMessage: (content: string) => void;
+  onStopStreaming: () => void;
+  onRetryOpening?: () => void;
+  onSaveTakeaway?: (text: string) => Promise<void>;
+  onOpenSourceEntry?: (entryId: string) => void;
+}
+
+export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
+  isDark,
+  isOpen,
+  anchor,
+  messages,
+  isStreaming,
+  isLoadingHistory = false,
+  connectionState,
+  error,
+  onClose,
+  onSendMessage,
+  onStopStreaming,
+  onRetryOpening,
+  onSaveTakeaway,
+  onOpenSourceEntry,
+}) => {
+  const isDesktop = useIsDesktop();
+  const [isClosingFlow, setIsClosingFlow] = useState(false);
+
+  const hasUserMessages = messages.some((m) => m.role === 'user');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsClosingFlow(false);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleRequestClose = () => {
+    if (isClosingFlow) {
+      onStopStreaming();
+      setIsClosingFlow(false);
+      onClose();
+      return;
+    }
+    if (hasUserMessages && onSaveTakeaway) {
+      setIsClosingFlow(true);
+      return;
+    }
+    onStopStreaming();
+    onClose();
+  };
+
+  const handleDismissClosing = () => {
+    onStopStreaming();
+    setIsClosingFlow(false);
+    onClose();
+  };
+
+  const handleSaveTakeaway = async (text: string) => {
+    if (!onSaveTakeaway) return;
+    await onSaveTakeaway(text);
+    setIsClosingFlow(false);
+    onClose();
+  };
+
+  const panelHeaderLabel =
+    anchor?.context_type === 'discoveries' ? 'About this pattern' : 'About this passage';
+
+  const panelContent = (
+    <aside
+      aria-label="Conversation about this passage"
+      className={
+        isDesktop
+          ? 'w-[380px] shrink-0 h-full border-s border-line bg-panel flex flex-col makth-fade-in'
+          : 'fixed inset-x-0 bottom-0 h-[78dvh] rounded-t-sheet bg-panel z-50 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] flex flex-col makth-fade-in'
+      }
+    >
+      <header className="shrink-0 flex items-center justify-between gap-2 px-5 pe-2 pt-3 min-h-[52px]">
+        <span className="text-[13px] font-medium text-muted-ink">{panelHeaderLabel}</span>
+        <button
+          type="button"
+          onClick={handleRequestClose}
+          aria-label="Close conversation"
+          className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
+        >
+          <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </header>
+
+      <ConversationThread
+        isDark={isDark}
+        anchor={anchor}
+        messages={messages}
+        isStreaming={isStreaming}
+        isLoadingHistory={isLoadingHistory}
+        connectionState={connectionState}
+        error={error}
+        isClosingFlow={isClosingFlow}
+        onSendMessage={onSendMessage}
+        onStopStreaming={onStopStreaming}
+        onRetryOpening={onRetryOpening}
+        onSaveTakeaway={onSaveTakeaway ? handleSaveTakeaway : undefined}
+        onDismissClosing={handleDismissClosing}
+        onOpenSourceEntry={onOpenSourceEntry}
+      />
+    </aside>
+  );
+
+  return (
+    <>
+      {!isDesktop && (
+        <div
+          className="fixed inset-0 bg-scrim z-40"
+          onClick={handleRequestClose}
+          aria-hidden="true"
+        />
+      )}
+      {panelContent}
+    </>
+  );
+};

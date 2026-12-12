@@ -41,10 +41,15 @@ class MemoryFacade:
         self,
         user_id: str,
         chat_history: Optional[list[dict]] = None,
+        include_user_model: bool = True,
     ) -> str:
         logger.info("building_injected_context", user_id=user_id)
 
-        user_model = await self.user_model_repository.find_by_user_id(user_id)
+        user_model = (
+            await self.user_model_repository.find_by_user_id(user_id)
+            if include_user_model
+            else None
+        )
         recent_entries = await self.get_recent_journals(
             user_id, limit=self.config.max_journals_for_context
         )

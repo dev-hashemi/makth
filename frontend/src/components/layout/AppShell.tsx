@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ViewType } from '@/types';
 import { features } from '@/config/features';
 import { useShell } from '@/contexts/ShellContext';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { Lockup, Mark } from '@components/common';
 
 interface AppShellProps {
@@ -12,28 +13,6 @@ interface AppShellProps {
   onWrite: () => void;
   onToggleTheme: () => void;
   children: React.ReactNode;
-}
-
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return true;
-    }
-    return window.matchMedia('(min-width: 900px)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mq = window.matchMedia('(min-width: 900px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return isDesktop;
 }
 
 const NAV_ITEMS: { view: ViewType; label: string }[] = [

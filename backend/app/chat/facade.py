@@ -31,10 +31,18 @@ class ChatPersistenceFacade:
         self,
         user_id: str,
         linked_entry_id: Optional[str] = None,
+        context_type: Optional[str] = None,
+        source_title: Optional[str] = None,
+        source_quote: Optional[str] = None,
+        source_date: Optional[str] = None,
     ) -> Chat:
         return await self.repository.create(
             user_id=user_id,
             linked_entry_id=linked_entry_id,
+            context_type=context_type,
+            source_title=source_title,
+            source_quote=source_quote,
+            source_date=source_date,
         )
 
     async def append_message(
@@ -49,7 +57,7 @@ class ChatPersistenceFacade:
         if not chat:
             raise DocumentNotFoundException("Chat", chat_id)
 
-        if role == "user" and len(chat.messages) == 1:
+        if role == "user" and not chat.title:
             title = self._generate_title(content)
             await self.repository.update_title(obj_id, user_id, title)
 
@@ -68,12 +76,19 @@ class ChatPersistenceFacade:
         user_id: str,
         page: int = 1,
         page_size: int = 50,
+        linked_entry_id: Optional[str] = None,
     ) -> tuple[list[Chat], int]:
         skip = (page - 1) * page_size
         chats = await self.repository.find_all_by_user(
-            user_id=user_id, skip=skip, limit=page_size
+            user_id=user_id,
+            skip=skip,
+            limit=page_size,
+            linked_entry_id=linked_entry_id,
         )
-        total = await self.repository.count_by_user(user_id)
+        total = await self.repository.count_by_user(
+            user_id,
+            linked_entry_id=linked_entry_id,
+        )
         return chats, total
 
     async def truncate_messages(

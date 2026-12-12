@@ -6,12 +6,14 @@ interface EmergingSectionProps {
   patterns: PatternCard[];
   activeThemes: string[];
   onStartChat: (insight: string, excerpts?: PatternExcerpt[]) => void;
+  onOpenEntry?: (entryId: string) => void;
 }
 
 export const EmergingSection: React.FC<EmergingSectionProps> = ({
   patterns,
   activeThemes: _activeThemes,
   onStartChat,
+  onOpenEntry,
 }) => {
   if (patterns.length === 0) {
     return (
@@ -34,25 +36,42 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
 
           {pattern.excerpts && pattern.excerpts.length > 0 && (
             <div className="mt-4 space-y-4">
-              {pattern.excerpts.map((exc, idx) => (
-                <div
-                  key={idx}
-                  className="border-s-2 border-line ps-4"
-                >
-                  <span className="block text-[12px] leading-[1.4] font-medium text-brand-text mb-1">
-                    {exc.entryDate ? `You wrote, ${exc.entryDate}` : 'You wrote'}
-                  </span>
-                  <p
-                    className="m-0 text-ink leading-[1.7]"
-                    style={{
-                      fontFamily: 'var(--font-write)',
-                      direction: detectRTL(exc.quote) ? 'rtl' : 'ltr',
-                    }}
+              {pattern.excerpts.map((exc, idx) => {
+                const quoteInner = (
+                  <>
+                    <span className="block text-[12px] leading-[1.4] font-medium text-brand-text mb-1">
+                      {exc.entryDate ? `You wrote, ${exc.entryDate}` : 'You wrote'}
+                    </span>
+                    <p
+                      className="m-0 text-ink leading-[1.7]"
+                      style={{
+                        fontFamily: 'var(--font-write)',
+                        direction: detectRTL(exc.quote) ? 'rtl' : 'ltr',
+                      }}
+                    >
+                      {exc.quote}
+                    </p>
+                  </>
+                );
+
+                return onOpenEntry && exc.entryId ? (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => onOpenEntry(exc.entryId)}
+                    className="block w-full text-start border-s-2 border-line hover:border-brand ps-4 bg-transparent border-y-0 border-e-0 py-0 pe-0 cursor-pointer transition-colors"
                   >
-                    {exc.quote}
-                  </p>
-                </div>
-              ))}
+                    {quoteInner}
+                  </button>
+                ) : (
+                  <div
+                    key={idx}
+                    className="border-s-2 border-line ps-4"
+                  >
+                    {quoteInner}
+                  </div>
+                );
+              })}
             </div>
           )}
 

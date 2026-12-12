@@ -21,6 +21,7 @@ export type ChatAction =
   | { type: 'STREAM_ERROR'; error: string }
   | { type: 'SET_MESSAGE_STATUS'; messageId: string; status: ChatMessage['status'] }
   | { type: 'APPEND_MESSAGE'; userMsg: ChatMessage; placeholder: ChatMessage; truncateTo?: number }
+  | { type: 'START_ASSISTANT_PLACEHOLDER'; placeholder: ChatMessage }
   | { type: 'STOP_STREAMING' }
   | { type: 'LOAD_MESSAGES'; messages: ChatMessage[] };
 
@@ -87,6 +88,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           action.userMsg,
           action.placeholder,
         ],
+        isStreaming: true,
+        error: null,
+        resumed: false,
+      };
+
+    case 'START_ASSISTANT_PLACEHOLDER':
+      return {
+        ...state,
+        messages: [...state.messages, action.placeholder],
         isStreaming: true,
         error: null,
         resumed: false,

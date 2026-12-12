@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 from typing import Optional
 
 from app.ai.config import AIModuleConfig
+from app.ai.prompts.chat import ANCHORED_OPENING_USER_PROMPT
 from app.ai.services.chat_service import ChatService
 from app.chat.facade import ChatPersistenceFacade
 from app.core.exceptions import InvalidIdentifierException
@@ -30,10 +31,16 @@ class ChatFacade:
     async def stream_chat(
         self,
         user_id: str,
-        content: str,
+        content: Optional[str] = None,
         chat_id: Optional[str] = None,
         message_id: Optional[str] = None,
         edit_message_index: Optional[int] = None,
+        open_anchored: bool = False,
+        linked_entry_id: Optional[str] = None,
+        context_type: Optional[str] = None,
+        source_title: Optional[str] = None,
+        source_quote: Optional[str] = None,
+        source_date: Optional[str] = None,
     ) -> AsyncGenerator[str, None]:
         """Stream AI chat response as SSE events.
 
@@ -112,23 +119,51 @@ class ChatFacade:
             running_history = self._chat_persistence.history_manager.prepare_for_context(
                 chat.messages
             )
+            anchor = {
+                "linked_entry_id": chat.linked_entry_id or linked_entry_id,
+                "context_type": chat.context_type or context_type,
+                "source_title": chat.source_title or source_title,
+                "source_quote": chat.source_quote or source_quote,
+                "source_date": chat.source_date or source_date,
+            }
         else:
-            chat = await self._chat_persistence.create_chat(user_id)
+            anchor = {
+                "linked_entry_id": linked_entry_id,
+                "context_type": context_type,
+                "source_title": source_title,
+                "source_quote": source_quote,
+                "source_date": source_date,
+            }
+            chat = await self._chat_persistence.create_chat(
+                user_id,
+                linked_entry_id=linked_entry_id,
+                context_type=context_type,
+                source_title=source_title,
+                source_quote=source_quote,
+                source_date=source_date,
+            )
             actual_chat_id = str(chat.id)
             is_first_response = True
 
         yield format_sse("context_loaded", {"chat_id": actual_chat_id})
 
-        # Send ACK if message_id provided
-        if message_id:
+        user_text = (content or "").strip() if open_anchored and not content else (content or "")
+
+        # Send ACK if message_id provided and a user message is being sent
+        if message_id and user_text:
             yield format_sse("ack", {"message_id": message_id})
 
-        # Append user message
-        await self._chat_persistence.append_message(actual_chat_id, user_id, "user", content)
+        # Append user message (skipped when opening an anchored conversation)
+        if user_text:
+            await self._chat_persistence.append_message(actual_chat_id, user_id, "user", user_text)
+
+        prompt_message = user_text if user_text else ANCHORED_OPENING_USER_PROMPT
 
         # Build system prompt
         system_prompt = await self._chat_service.build_system_prompt(
-            user_id, history=running_history
+            user_id,
+            history=running_history,
+            anchor=anchor,
         )
 
         buffer: list[str] = []
@@ -138,7 +173,7 @@ class ChatFacade:
         try:
             async for token in self._chat_service.chat_stream(
                 system_prompt=system_prompt,
-                user_message=content,
+                user_message=prompt_message,
                 history=running_history,
             ):
                 buffer.append(token)
