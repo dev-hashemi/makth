@@ -203,7 +203,7 @@ class JournalRepository:
                 update_data["word_count"] = word_count
             if tags is not None:
                 update_data["tags"] = tags
-            if rumination_index is not None:
+            if content_text is not None or rumination_index is not None:
                 update_data["rumination_index"] = rumination_index
             if created_at is not None:
                 update_data["created_at"] = created_at

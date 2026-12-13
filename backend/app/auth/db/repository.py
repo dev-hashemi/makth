@@ -127,7 +127,7 @@ class UserRepository:
         with repository_errors(
             logger, "user_preferences_update_failed", "update preferences", user_id=str(user_id)
         ):
-            user = await self._set_fields(user_id, preferences=preferences)
+            user = await self._set_fields(user_id, **{f"preferences.{k}":v for k,v in preferences.items()})
             if user:
                 logger.info("user_preferences_updated", user_id=str(user_id))
             return user

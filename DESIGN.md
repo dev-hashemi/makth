@@ -161,7 +161,7 @@ All currently `false` to preserve dormant UI and gate unbuilt backend endpoints 
 | `moments` | `MomentsSection` timeline inside Patterns (`DiscoveriesView`) |
 | `chatEditRegenerate` | Inline user message edit and assistant regenerate actions |
 | `standaloneChatNav` | Top-level standalone `Chat` nav item *(replaced by anchored panels + `Settings > Past conversations`)* |
-| `echo` | Cross-entry Echo resurfacing & dismissals *(backend pending)* |
+| `echo` | Opt-in Echo, gated by `VITE_ECHO_ENABLED` and server configuration |
 | `noteImport` | Markdown/text backlog import & first-run onboarding *(backend pending)* |
 | `dataExport` | User-facing JSON/Markdown export *(backend pending)* |
 | `accountDeletion` | User-facing self-delete account endpoint *(backend pending; admin deletion exists)* |

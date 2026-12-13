@@ -11,7 +11,7 @@ export interface ChatMessage {
 
 export interface ChatAnchor {
   linked_entry_id?: string | null;
-  context_type?: 'journal' | 'discoveries' | 'standalone' | null;
+  context_type?: 'journal' | 'echo' | 'discoveries' | 'standalone' | null;
   source_title?: string | null;
   source_quote?: string | null;
   source_date?: string | null;

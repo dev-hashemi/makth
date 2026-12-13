@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class UserPreferencesResponse(BaseModel):
     """Response schema for user preferences."""
+    echo: bool = False
     mode: str = Field(..., description="Theme mode: light, dark, or system")
     accent: str = Field(..., description="Accent color")
     fontStyle: str = Field(..., description="Font style: serif, sans, or mono")
@@ -44,6 +45,7 @@ class UserResponse(BaseModel):
         prefs = None
         if user.preferences:
             prefs = UserPreferencesResponse(
+                echo=user.preferences.echo,
                 mode=user.preferences.mode,
                 accent=user.preferences.accent,
                 fontStyle=user.preferences.fontStyle,

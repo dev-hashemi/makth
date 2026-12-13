@@ -1,3 +1,4 @@
+import { EchoSlot, useEcho, quotedDraft } from './Echo';
 import React, { useState, useMemo, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { JournalEntry, FontStyle, ContentFontSize } from '@/types';
@@ -354,13 +355,26 @@ export const JournalView: React.FC<JournalViewProps> = ({
     [onSaveNewEntry],
   );
 
-  const draftEntry = useMemo(() => makeDraftEntry(), []);
+  const echo = useEcho();
+  const [draftEntry, setDraftEntry] = useState(makeDraftEntry);
+  useEffect(() => {
+    if (!isNewEntry) setDraftEntry(makeDraftEntry());
+  }, [isNewEntry]);
+  const slot = features.echo && <EchoSlot echo={echo} dark={!!isDark}
+    entryId={selectedEntryId === null ? undefined : String(selectedEntryId)}
+    save={text => handleSaveTakeawayEntry(text, 'Echo')}
+    write={(doc: ReturnType<typeof quotedDraft>) => {
+      setDraftEntry({...makeDraftEntry(), content_json: doc});
+      handleNewEntry();
+    }} />;
   const displayEntry = isNewEntry ? draftEntry : currentEntry;
 
   if (displayEntry) {
     return (
       <div className="flex flex-col flex-1 min-h-0">
           <JournalPage
+            echo={slot}
+            onEvaluate={features.echo ? echo.evaluate : undefined}
             key={editorSessionKey}
             entry={displayEntry}
             font={font}
@@ -387,6 +401,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <JournalTimeline
+        echo={slot}
         entries={filteredEntries}
         allTags={allTags}
         tagColorMap={tagColorMap}

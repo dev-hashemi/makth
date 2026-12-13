@@ -384,10 +384,7 @@ class AuthFacade:
         if not user:
             raise ValueError("User not found")
 
-        current = user.preferences.model_dump() if user.preferences else {}
-        current.update(preferences)
-
-        updated = await self.repository.update_preferences(obj_id, current)
+        updated = await self.repository.update_preferences(obj_id, preferences)
         if not updated:
             raise ValueError("Failed to update preferences")
 

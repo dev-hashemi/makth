@@ -313,6 +313,7 @@ export function useChatStream(): UseChatStreamReturn {
               linked_entry_id: chat.linked_entry_id ?? null,
               context_type:
                 chat.context_type === 'journal' ||
+                chat.context_type === 'echo' ||
                 chat.context_type === 'discoveries' ||
                 chat.context_type === 'standalone'
                   ? chat.context_type

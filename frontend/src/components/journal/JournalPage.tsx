@@ -1,3 +1,4 @@
+import { Extension } from '@tiptap/core';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
@@ -32,7 +33,16 @@ import { JournalTagBar } from './JournalTagBar';
 import { JournalAutoTagDropdown } from './JournalAutoTagDropdown';
 import { Trash2 } from 'lucide-react';
 
+const EchoSource = Extension.create({
+  name: 'echoSource',
+  addGlobalAttributes() {
+    return [{ types: ['blockquote'], attributes: { echoSource: { default: null, rendered: false } } }];
+  },
+});
+
 interface JournalPageProps {
+  echo?: React.ReactNode;
+  onEvaluate?: (id: string, json: unknown) => Promise<void>;
   entry: JournalEntry;
   font: FontStyle;
   fontSize: ContentFontSize;
@@ -53,6 +63,7 @@ interface JournalPageProps {
 }
 
 export const JournalPage: React.FC<JournalPageProps> = ({
+  echo, onEvaluate,
   entry,
   font: _font,
   fontSize: _fontSize,
@@ -175,6 +186,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   const [contentJson, setContentJson] = useState<any>(entry.content_json);
 
   const extensions = useMemo(() => [
+    EchoSource,
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
     }),
@@ -202,7 +214,9 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     checkAutocompleteRef.current = checkAutocomplete;
   }, [checkAutocomplete]);
 
+  const echoEdit = useRef(0);
   const handleEditorUpdate = useCallback(({ editor: ed }: { editor: any }) => {
+    if (ed.isFocused) echoEdit.current++;
     const json = ed.getJSON();
     setContentJson(json);
     setContent(ed.getText());
@@ -367,16 +381,30 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     }
 
     try {
-      await save(finalTags);
+      const edit = echoEdit.current;
+      const json = editor?.getJSON();
+      const savedId = await save(finalTags);
+      if (onEvaluate && savedId && edit && edit === echoEdit.current) {
+        echoEdit.current = 0;
+        void onEvaluate(savedId, json);
+      }
     } catch (err) {
       console.error('Save on navigation failed:', err);
     }
-  }, [showTagInput, tagInputValue, explicitTags, parsedTags, allTags, save]);
+  }, [showTagInput, tagInputValue, explicitTags, parsedTags, allTags, save, editor, onEvaluate]);
 
   useEffect(() => {
     registerBeforeLeave(flushAndSave);
     return () => registerBeforeLeave(null);
   }, [registerBeforeLeave, flushAndSave]);
+
+  const wasWriting = useRef(writingActive);
+  useEffect(() => {
+    if (onEvaluate && wasWriting.current && !writingActive && echoEdit.current && !isNavigatingBackRef.current) {
+      void flushAndSave();
+    }
+    wasWriting.current = writingActive;
+  }, [writingActive, flushAndSave, onEvaluate]);
 
   const handleBack = useCallback(async () => {
     if (isNavigatingBackRef.current) return;
@@ -739,6 +767,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
             )}
           </div>
 
+          {!writingActive && !panelOpen && echo}
           {!isNew && linkedChats.length > 0 && (
             <section
               aria-label="Conversations about this entry"

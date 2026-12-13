@@ -1,3 +1,4 @@
+import { api } from '@utils/api';
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowUp, Square, AlertCircle, ChevronDown } from 'lucide-react';
 import { WaitMark } from '@components/common';
@@ -49,6 +50,19 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   onDismissClosing,
   onOpenSourceEntry,
 }) => {
+  const [pause, setPause] = useState<'offer' | 'rest'>();
+  const hasConversation = !!anchor || messages.length > 0;
+  useEffect(() => {
+    if (!hasConversation) return;
+    let active = true;
+    setPause(undefined);
+    const offerPause = async () => {
+      const result = await api.get<{pause:boolean}>('/echoes/pause');
+      if (active && result?.pause) setPause('offer');
+    };
+    void offerPause().catch(() => {});
+    return () => { active = false; };
+  }, [hasConversation, anchor?.linked_entry_id]);
   const [input, setInput] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -139,6 +153,18 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {pause && (
+        <aside className="px-5 py-3 text-sm text-muted-ink border-b border-line">
+          {pause === 'offer' ? 'Want to pause for a moment?' : 'Take a moment to notice something around you.'}
+          <div className="flex gap-4">
+            {pause === 'offer' && <button className="min-h-11" onClick={() => {
+              if (isStreaming) onStopStreaming();
+              setPause('rest');
+            }}>Pause</button>}
+            <button className="min-h-11" onClick={() => setPause(undefined)}>Continue</button>
+          </div>
+        </aside>
+      )}
       <div
         ref={scrollContainerRef}
         className="flex-1 min-h-0 overflow-y-auto scrollbar-theme px-5 py-4"

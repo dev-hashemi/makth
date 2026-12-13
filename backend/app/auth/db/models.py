@@ -9,6 +9,7 @@ from pymongo import IndexModel
 class UserPreferences(BaseModel):
     """User preferences for theme and writing settings."""
 
+    echo: bool = False
     mode: str = "system"
     accent: str = "amber"
     fontStyle: str = "serif"

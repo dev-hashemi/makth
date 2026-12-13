@@ -1,3 +1,5 @@
+import { EchoSettings } from '../journal/Echo';
+import { features } from '@/config/features';
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Mode, Accent, FontStyle, ContentFontSize } from '@/types';
@@ -82,6 +84,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             All changes saved
           </span>
         </header>
+        {features.echo && <EchoSettings />}
 
         <section className="border-t border-line py-7">
           <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">Account</h2>

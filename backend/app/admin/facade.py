@@ -275,6 +275,8 @@ class AdminStatsFacade:
         )
 
         await user.delete()
+        from app.echo.engine import purge
+        await purge(uid_str)
 
     async def _get_daily_signups(
         self, days: int, start_date: datetime

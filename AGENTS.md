@@ -85,6 +85,7 @@ Single instance via `docker compose up -d mongodb --no-build` (network: `my-inne
 - Keep `AGENTS.md` files updated alongside code changes in the same PR
 
 ## Reference docs
+- [G-20] Echo rollout, synthetic tests and provider migration are documented in `backend/docs/features/echo.md`.
 - `DESIGN.md` — makth v2 design system, brand identity, logo geometry, CSS tokens (`tokens.css`), Staircase grammar, motion, and feature flags
 - `docs/architecture/overview.md` — system architecture overview
 - `docs/changelog.md` — project changelog

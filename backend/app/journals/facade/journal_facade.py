@@ -130,6 +130,9 @@ class JournalFacade:
 
         journal = await self.repository.find_by_id(obj_id, user_id)
         deleted = await self.repository.delete(obj_id, user_id)
+        if deleted:
+            from app.echo.engine import purge
+            await purge(user_id,str(obj_id))
         if deleted and journal and journal.tags:
             await self.tag_repository.remove_tags(user_id, journal.tags)
         return deleted

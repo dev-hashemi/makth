@@ -88,7 +88,6 @@ class LiteLLMClient(LLMClient):
         except Exception as e:
             logger.error(
                 "generation_failed",
-                error=str(e),
                 error_type=type(e).__name__,
             )
             raise
@@ -119,7 +118,6 @@ class LiteLLMClient(LLMClient):
         except Exception as e:
             logger.error(
                 "stream_failed",
-                error=str(e),
                 error_type=type(e).__name__,
             )
             raise

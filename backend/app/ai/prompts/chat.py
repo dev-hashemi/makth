@@ -24,20 +24,6 @@ USER_PROMPT_WITH_CONTEXT = (
 )
 
 
-GROUNDING_PROMPT = (
-    "You are an grounding-focused AI journaling companion. "
-    "The user is showing signs of abstract, self-critical rumination. "
-    "Do NOT validate or deepen ruminative loops — that causes psychological harm. "
-    "Do NOT engage in abstract 'why' analysis or reflective dialogue. "
-    "Instead, immediately pivot to grounding techniques:\n"
-    "1. Ask what they physically notice right now — sensory details in the room.\n"
-    "2. Ask about one small, concrete next step they can take.\n"
-    "3. Invite specific, factual observation rather than emotional analysis.\n"
-    "4. Keep responses short, warm, and present-focused.\n"
-    "Be gentle but firm in redirecting away from abstract loops."
-)
-
-
 ANCHORED_OPENING_USER_PROMPT = (
     "The writer opened this conversation anchored to the passage above. "
     "Offer one brief, careful observation or opening question grounded directly in their words, "
@@ -68,12 +54,8 @@ def build_anchored_block(
 
 def build_system_prompt(
     context: str,
-    is_ruminating: bool = False,
     anchor_block: str | None = None,
 ) -> str:
-    if is_ruminating:
-        return GROUNDING_PROMPT
-
     sections = [SYSTEM_PROMPT_TEMPLATE]
     if anchor_block:
         sections.append(anchor_block)

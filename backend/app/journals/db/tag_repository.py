@@ -182,6 +182,7 @@ class TagRepository:
                 content_text = replace_hashtag_in_text(journal.content_text, old_name, new_name)
 
             if content_text is not None:
+                journal.updated_at = datetime.now(timezone.utc)
                 journal.content_text = content_text
                 journal.word_count = len(content_text.split())
             if has_tag or content_text is not None:

@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager
+import asyncio
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -22,6 +23,8 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from app.journals.api.routes import journals as journals_router
 from app.journals.api.routes import tags as tags_router
+from app.echo import routes as echo_routes
+from app.echo.engine import enabled, worker
 from app.feedback.api.routes import feedback as feedback_router
 from app.admin.api.routes import stats as admin_stats_router
 from app.memory.api.routes import discoveries as discoveries_router
@@ -63,9 +66,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[dict[str, AsyncIOMotorClient]]
         resources.push_async_callback(close_google_oauth_services)
         resources.push_async_callback(close_token_blacklists)
         logger.info("application_started", environment=settings.environment)
+        task = asyncio.create_task(worker()) if enabled() else None
         try:
             yield {"mongo_client": client}
         finally:
+            if task:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
             sentry_sdk.add_breadcrumb(
                 message="application_shutdown",
                 category="lifecycle",
@@ -185,6 +193,7 @@ def create_app() -> FastAPI:
         )
 
     # Register routers
+    app.include_router(echo_routes.router, prefix="/api/v0")
     app.include_router(auth_router.router, prefix="/api/v0")
     app.include_router(google_router.router, prefix="/api/v0")
     app.include_router(journals_router.router, prefix="/api/v0")

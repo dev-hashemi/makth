@@ -12,6 +12,7 @@ type SortOption = 'date-desc' | 'date-asc';
 type TagMode = 'or' | 'and';
 
 interface JournalTimelineProps {
+  echo?: React.ReactNode;
   entries: JournalEntry[];
   allTags: string[];
   tagColorMap: Record<string, string | null>;
@@ -74,6 +75,7 @@ function renderContentPreview(text: string, query: string): React.ReactNode {
 }
 
 export const JournalTimeline: React.FC<JournalTimelineProps> = ({
+  echo,
   entries,
   allTags,
   tagColorMap,
@@ -158,6 +160,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
           <Search className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </header>
+      {echo}
 
       {isSearchOpen && (
         <div className="flex flex-col gap-4 mb-6">

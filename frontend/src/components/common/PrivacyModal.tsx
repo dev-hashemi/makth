@@ -40,6 +40,16 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
           </div>
 
           <div className="p-4 rounded-control bg-panel border border-line">
+            <h4 className="text-sm font-semibold text-ink mb-1 mt-0">Optional Echo</h4>
+            <p className="text-xs m-0 leading-relaxed">
+              Turning on Echo sends your existing and future entries to an embedding service
+              (Voyage AI, Perplexity or OpenRouter) to create a private search index.
+              Selected passages go to an AI model through OpenRouter to check for connections.
+              Turning Echo off removes the index and suggestions. Entries and conversations
+              you chose to create remain in your account.
+            </p>
+          </div>
+          <div className="p-4 rounded-control bg-panel border border-line">
             <h4 className="text-sm font-semibold text-ink mb-1 mt-0">2. Private Data Access</h4>
             <p className="text-xs m-0 leading-relaxed">
               All user entries are stored on our application server with strict account-level access controls. We do not read, mine, sell, or monetize your journal data.

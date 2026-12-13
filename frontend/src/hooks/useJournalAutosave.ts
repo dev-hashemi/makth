@@ -123,8 +123,8 @@ export function useJournalAutosave({
         }
       })();
 
-      await creationPromiseRef.current;
-      return;
+      const created = await creationPromiseRef.current;
+      return isRealId(created) ? String(created) : undefined;
     }
 
     if (draftCheckId === 'pending') {
@@ -170,6 +170,7 @@ export function useJournalAutosave({
         }
         removeUnsyncedEntry(realId);
         setSaveStatus(null);
+        return String(realId);
       } catch (err) {
         if (err instanceof ApiError && (err.status === 422 || err.status === 400)) {
           setSaveStatus('error');

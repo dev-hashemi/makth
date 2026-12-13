@@ -1,3 +1,4 @@
+import { features } from '@/config/features';
 import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { ViewType, JournalEntry, isValidView } from '@/types';
@@ -266,7 +267,7 @@ const AppInner: React.FC = () => {
     );
   }
 
-  const screenKey = `${activeView}:${activeView === 'journal' && selectedEntryId !== null ? 'entry' : 'list'}`;
+  const screenKey = features.echo ? activeView : `${activeView}:${activeView === 'journal' && selectedEntryId !== null ? 'entry' : 'list'}`;
 
   return (
     <>
