@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-import hashlib
 import json
 import random
 import time
@@ -13,6 +12,7 @@ import numpy as np
 from app.ai.embeddings import Embeddings, Profile
 from app.echo.passages import split, tokens
 from app.echo.search import MemoryRepository, nearest
+from scripts.echo_cache import SyntheticCache
 
 # Each row has a target, paraphrase, contrasting change, and surface-topic distractor.
 CASES = """I took another shift because I feared letting my manager down.|I covered for Sam again to avoid disappointing him.|I finally refused an extra shift despite my manager's reaction.|The new shift starts at nine.
@@ -155,22 +155,14 @@ async def run(args, letter):
     entries, queries = corpus()
     passages = []
     started = time.perf_counter()
-    cache = Path(args.cache)
-    cache.mkdir(exist_ok=True, parents=True)
-
-    async def embed(docs, query=False):
-        key = hashlib.sha256(json.dumps([p.key, docs, query]).encode()).hexdigest()
-        path = cache / (key + ".npz")
-        if path.exists():
-            with np.load(path) as data:
-                return [data[k] for k in data.files]
-        out = (
-            [await client.embed_queries(docs)]
-            if query
-            else await client.embed_documents(docs)
+    embed = SyntheticCache(client, Path(args.cache)).embed
+    if mode == "semantic":
+        await embed(
+            [
+                [s.read(t) for s in split(t, args.target, 160, "sentence")]
+                for t in entries
+            ]
         )
-        np.savez(path, *out)
-        return out
 
     for text in entries:
         parts = split(
@@ -192,7 +184,7 @@ async def run(args, letter):
     selected = [q for q in queries if (q[0] >= 15) == (args.split == "heldout")]
     texts = [q[2] for q in selected]
     questions = (
-        (await embed(texts, True))[0]
+        np.vstack(await embed([[x] for x in texts], True))
         if args.query == "query"
         else np.vstack(await embed([[x] for x in texts]))
     )

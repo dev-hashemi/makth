@@ -69,7 +69,7 @@ export function EchoSettings() {
         After you write, Echo may show a related passage from your past.
         Turning it on sends your existing and future entries to our embedding provider.
         This may be Voyage AI, Perplexity or a provider reached through OpenRouter.
-        An AI provider receives selected passages to check the connection.
+        Groq or a provider reached through OpenRouter receives selected passages to check the connection.
         Turning it off stops Echo and deletes its search index and suggestions.
       </p>
     </section>

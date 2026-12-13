@@ -42,3 +42,6 @@ llm_providers.json
 
 # CLI tooling
 .jules/
+
+# Local synthetic Echo benchmark
+.cache/echo/

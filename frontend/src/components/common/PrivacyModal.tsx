@@ -33,9 +33,9 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
 
         <div className="space-y-4 text-sm text-muted-ink leading-relaxed">
           <div className="p-4 rounded-control bg-panel border border-line">
-            <h4 className="text-sm font-semibold text-ink mb-1 mt-0">1. Zero AI Model Training</h4>
+            <h4 className="text-sm font-semibold text-ink mb-1 mt-0">1. AI processing</h4>
             <p className="text-xs m-0 leading-relaxed">
-              We use third-party AI inference providers (via OpenRouter) that enforce zero-data-retention and zero-training policies. Your journals are processed strictly in-memory to generate reflections and insights, and are never used to train public AI models.
+              We send relevant writing to third-party AI providers to generate reflections and insights. makth does not use your journals to train AI models.
             </p>
           </div>
 
@@ -44,7 +44,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
             <p className="text-xs m-0 leading-relaxed">
               Turning on Echo sends your existing and future entries to an embedding service
               (Voyage AI, Perplexity or OpenRouter) to create a private search index.
-              Selected passages go to an AI model through OpenRouter to check for connections.
+              Groq or a provider reached through OpenRouter receives selected passages to check for connections.
               Turning Echo off removes the index and suggestions. Entries and conversations
               you chose to create remain in your account.
             </p>

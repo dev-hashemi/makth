@@ -13,6 +13,7 @@ test('opt in, finish writing, and reflect on an exact earlier passage',async ({p
   }});
   expect(saved.ok()).toBeTruthy();
   await goToSettings(page);
+  await expect(page.locator('#echo-notice')).toContainText('Groq or a provider reached through OpenRouter');
   const toggle=page.getByRole('switch',{name:'Echo'});
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked','true');
