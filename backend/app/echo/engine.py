@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import time
+from collections.abc import Iterable
 from uuid import uuid4
 
 from bson import ObjectId
@@ -226,6 +227,10 @@ class Engine:
         if not await self.consent(uid):
             await purge(uid)
 
+    def shortlist(self, matches: list) -> Iterable[tuple[int, str, str, int]]:
+        """Return query and source indices in selector order."""
+        return diverse(matches)
+
     async def evaluate(self, row, j, p, client, parts):
         db = self.db
         uid = row["uid"]
@@ -253,7 +258,7 @@ class Engine:
         matches = await nearest(repo, vectors)
         pairs = []
         references = []
-        for q, source, rev, i in diverse(matches):
+        for q, source, rev, i in self.shortlist(matches):
             old = await self.journal(uid, source)
             if not old or revision(old) != rev:
                 continue

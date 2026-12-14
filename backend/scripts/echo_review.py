@@ -94,5 +94,42 @@ th:first-child{text-align:left}a{display:inline-block;color:#155851;margin:.25re
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
+    parser.add_argument("--blind", action="store_true")
+    parser.add_argument("--against", type=Path)
+    parser.add_argument("--sample", type=int, default=30)
+    parser.add_argument("--seed", type=int, default=20)
+    parser.add_argument("--ratings", nargs="+", type=Path)
     args = parser.parse_args()
-    print(render([json.loads(line) for line in args.report.read_text().splitlines()]))
+    if args.blind:
+        from scripts.recognition.review import assess, pack, render_blind
+        from scripts.recognition.runner import read_rows
+
+        bundle = pack(
+            read_rows(args.report),
+            read_rows(args.against) if args.against else None,
+            args.sample,
+            args.seed,
+        )
+        if args.ratings:
+            if len(args.ratings) > 2:
+                parser.error("Supply one or two independent ratings files")
+            print(
+                json.dumps(
+                    assess(bundle, [json.loads(p.read_text()) for p in args.ratings]),
+                    indent=2,
+                )
+            )
+        else:
+            print(render_blind(bundle))
+        raise SystemExit
+    if args.ratings:
+        parser.error("Use --blind with --ratings")
+    if args.against:
+        from scripts.recognition.review import comparison_html
+        from scripts.recognition.runner import read_rows
+
+        print(comparison_html(read_rows(args.report), read_rows(args.against)))
+    else:
+        print(
+            render([json.loads(line) for line in args.report.read_text().splitlines()])
+        )

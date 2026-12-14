@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import time
 from pathlib import Path
 
 import httpx
@@ -15,6 +16,8 @@ class SyntheticCache:
     def __init__(self, client: Embeddings, directory: Path):
         self.client = client
         self.directory = directory
+        self.hits = self.misses = 0
+        self.batch_ms: list[float] = []
         directory.mkdir(exist_ok=True, parents=True)
 
     async def embed(
@@ -33,6 +36,8 @@ class SyntheticCache:
             for u in units
         }
         missing = [u for u, path in paths.items() if not path.exists()]
+        self.hits += len(paths) - len(missing)
+        self.misses += len(missing)
         while missing:
             n = size = count = 0
             for u in missing:
@@ -47,6 +52,7 @@ class SyntheticCache:
             batch = missing[:n]
             for attempt in range(4):
                 try:
+                    start = time.perf_counter()
                     if query:
                         matrix = await self.client.embed_queries([u[0] for u in batch])
                         result = np.split(matrix, n)
@@ -54,6 +60,7 @@ class SyntheticCache:
                         result = await self.client.embed_documents(
                             [list(u) for u in batch]
                         )
+                    self.batch_ms.append(round(1000 * (time.perf_counter() - start), 2))
                     break
                 except httpx.HTTPStatusError as exc:
                     if exc.response.status_code != 429 or attempt == 3:

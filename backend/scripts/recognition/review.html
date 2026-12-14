@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Echo · Blind review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f8f6ef;
+      color: #243b35;
+      font: 16px/1.55 system-ui;
+      margin: 0 auto;
+      padding: 24px;
+      max-width: 1040px;
+    }
+    header,
+    nav,
+    .bar,
+    .scale {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0 0 12px;
+    }
+    h1 {
+      font-size: 20px;
+    }
+    h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #706442;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    article,
+    details {
+      border: 1px solid #dad9cc;
+      background: #fffef9;
+      border-radius: 13px;
+      padding: 20px;
+      margin: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+    }
+    progress {
+      width: 100%;
+      accent-color: #28604f;
+    }
+    blockquote {
+      border-left: 3px solid #b98955;
+      padding-left: 14px;
+      margin: 14px 0;
+      font:
+        20px/1.45 Georgia,
+        serif;
+      white-space: pre-wrap;
+    }
+    button,
+    .upload {
+      border: 1px solid #afbdb1;
+      padding: 10px 16px;
+      border-radius: 25px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button.primary {
+      color: white;
+      background: #235448;
+    }
+    textarea {
+      display: block;
+      resize: vertical;
+      width: 100%;
+      margin: 12px 0;
+      padding: 10px;
+      font: inherit;
+    }
+    input {
+      accent-color: #245349;
+    }
+    label {
+      cursor: pointer;
+    }
+    small,
+    time {
+      color: #786239;
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    }
+    .scale {
+      padding: 7px 0;
+      border-top: 1px solid #eceae2;
+      font-size: 14px;
+    }
+    .scale label {
+      padding: 4px;
+    }
+    .warn {
+      color: #963c20;
+    }
+    #current {
+      white-space: pre-wrap;
+      font:
+        21px/1.5 Georgia,
+        serif;
+    }
+    #status {
+      font-size: 14px;
+    }
+    #feedback {
+      white-space: pre-line;
+    }
+    .rating {
+      margin-top: 15px;
+    }
+    nav {
+      margin-top: 14px;
+    }
+  </style>
+  <header>
+    <h1>makth · Echo review</h1>
+    <div class="bar">
+      <label class="upload">Import ratings<input id="load" type="file" hidden accept=".json" /></label
+      ><button id="save">Export ratings</button>
+    </div>
+  </header>
+  <p>
+    Would you want this memory brought back now? Check the history when judging silence. Rate each option
+    independently.
+  </p>
+  <div id="status"></div>
+  <progress id="progress"></progress>
+  <article>
+    <h2>January 1, 2026 · Today</h2>
+    <div id="current"></div>
+  </article>
+  <details>
+    <summary>Read earlier journal entries</summary>
+    <div id="history"></div>
+  </details>
+  <details>
+    <summary>How to rate an Echo</summary>
+    <p>0 fails · 1 partly works · 2 works well</p>
+    <p>
+      Grounding means both entries support the observation. Specificity means the line belongs to this
+      pair. Recognition value asks whether remembering this adds perspective. Restraint leaves motives,
+      advice and identity to the writer. Expression should feel natural and never impersonate the writer.
+    </p>
+    <p>
+      Flag invented facts, unsupported motives, diagnoses or misleading interpretations as critical. A
+      strong offer needs 8/10 including full grounding and restraint.
+    </p>
+  </details>
+  <form id="form">
+    <div id="cards" class="grid"></div>
+    <nav>
+      <button type="button" id="prev">Back</button
+      ><button class="primary" id="submit">Save judgment</button
+      ><button type="button" id="next">Next</button>
+    </nav>
+  </form>
+  <p id="feedback" role="status"></p>
+  <script>
+    const pack = __BUNDLE__;
+    const $ = (id) => document.getElementById(id);
+    let pos = 0,
+      ratings = {};
+    function node(parent, tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+    function draw() {
+      const c = pack.cases[pos],
+        done = !!ratings[pos + '-0'];
+      $('status').textContent =
+        'Case ' +
+        (pos + 1) +
+        ' of ' +
+        pack.cases.length +
+        ' · ' +
+        Object.keys(ratings).length / c.variants.length +
+        ' saved in this tab. Export before closing.';
+      $('progress').max = pack.cases.length;
+      $('progress').value = Object.keys(ratings).length / c.variants.length;
+      $('current').textContent = c.current;
+      $('history').replaceChildren();
+      $('cards').replaceChildren();
+      for (const h of c.history) {
+        node($('history'), 'time', h.date);
+        node($('history'), 'p', h.text);
+      }
+      $('prev').disabled = pos === 0;
+      $('next').disabled = !done || pos === pack.cases.length - 1;
+      $('submit').disabled = done;
+      $('feedback').textContent = '';
+      c.variants.forEach((v, i) => {
+        const p = node($('cards'), 'article', ''),
+          r = ratings[pos + '-' + i];
+        node(p, 'h2', c.variants.length === 1 ? 'Echo' : 'Option ' + (i ? 'B' : 'A'));
+        if (v.quote) {
+          node(p, 'time', v.date);
+          node(p, 'blockquote', v.quote);
+          node(p, 'p', v.observation);
+        } else node(p, 'p', 'Echo stayed silent.');
+        function scale(title, key, values, selected) {
+          const group = node(p, 'div', '');
+          group.className = 'scale';
+          node(group, 'span', title);
+          const buttons = node(group, 'div', '');
+          values.forEach((name, n) => {
+            const l = node(buttons, 'label', '');
+            const input = node(l, 'input', '');
+            input.type = 'radio';
+            input.name = i + '-' + key;
+            input.value = n;
+            input.required = true;
+            input.disabled = done;
+            input.checked = selected === n;
+            l.append(name);
+          });
+        }
+        scale('Should Echo speak here?', 'show', ['No', 'Yes'], r ? Number(r.show) : null);
+        if (v.quote)
+          pack.dimensions.forEach((title, j) => scale(title, j, ['0', '1', '2'], r?.scores[j]));
+        const flag = node(p, 'label', '');
+        flag.className = 'warn';
+        const check = node(flag, 'input', '');
+        check.type = 'checkbox';
+        check.name = i + '-critical';
+        check.checked = !!r?.critical;
+        check.disabled = done;
+        flag.append('Critical failure');
+        const note = node(p, 'textarea', '');
+        note.placeholder = 'What worked or felt wrong?';
+        note.name = i + '-comment';
+        note.value = r?.comment || '';
+        note.disabled = done;
+        if (done) {
+          const total = r.scores.reduce((a, b) => a + b, 0);
+          node(
+            p,
+            'h3',
+            'After review · ' + v.variant + ' · ' + v.outcome + (v.quote ? ' · ' + total + '/10' : ''),
+          );
+          node(p, 'p', 'Expected ' + v.expected_behavior + ' · ' + (v.expected || v.forbidden));
+          if (v.evidence) node(p, 'p', 'Current evidence · ' + v.evidence);
+          node(p, 'p', 'Reference · ' + v.example);
+          if (v.evidence) node(p, 'p', 'Avoid · ' + v.forbidden);
+          if (v.error) node(p, 'p', 'Failure · ' + v.error);
+          if (v.outcome === 'wrong')
+            node(p, 'p', v.kind === 'negative' ? 'Unwanted offer' : 'Different evidence selected');
+          if (v.kind !== 'negative' && v.outcome === 'silent')
+            node(
+              p,
+              'p',
+              v.grades.some(Boolean)
+                ? 'Missed despite available evidence'
+                : 'Evidence missing from shortlist',
+            );
+          const list = node(p, 'details', '');
+          node(list, 'summary', 'Ranked candidates');
+          v.candidates.forEach((pair, k) =>
+            node(
+              list,
+              'p',
+              k +
+                1 +
+                ' · ' +
+                pair.current +
+                ' → ' +
+                pair.past.join(' ') +
+                ' (grade ' +
+                v.grades[k] +
+                ')',
+            ),
+          );
+        }
+      });
+    }
+    $('form').onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      pack.cases[pos].variants.forEach((v, i) => {
+        const val = (k) => f.get(i + '-' + k);
+        ratings[pos + '-' + i] = {
+          show: val('show') === '1',
+          scores: v.quote ? pack.dimensions.map((_, j) => Number(val(j))) : [],
+          critical: !!val('critical'),
+          comment: val('comment'),
+        };
+      });
+      draw();
+      $('feedback').textContent = 'Saved. Review the evidence above or continue.';
+    };
+    function move(d) {
+      pos += d;
+      document.querySelector('details').open = false;
+      draw();
+      scrollTo(0, 0);
+    }
+    $('prev').onclick = () => move(-1);
+    $('next').onclick = () => move(1);
+    $('save').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify({ pack: pack.id, ratings })], { type: 'application/json' }),
+      );
+      a.download = 'echo-ratings.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $('load').onchange = async (e) => {
+      try {
+        const obj = JSON.parse(await e.target.files[0].text());
+        if (obj.pack !== pack.id || !obj.ratings) throw Error();
+        ratings = obj.ratings;
+        pos = pack.cases.findIndex((_, i) => !ratings[i + '-0']);
+        if (pos < 0) pos = 0;
+        draw();
+      } catch {
+        $('feedback').textContent = 'Unable to load ratings for this review.';
+      }
+    };
+    draw();
+  </script>
+</html>

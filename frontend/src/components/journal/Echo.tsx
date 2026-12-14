@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { api } from '@utils/api';
+import { api, ApiError } from '@utils/api';
 import { features } from '@/config/features';
 import { useChatStream } from '@/hooks/useChatStream';
 import { AnchoredChatPanel } from '@components/chat';
@@ -15,7 +15,8 @@ type Offer = {
   date: string;
 };
 type Action = 'write' | 'chat' | 'not_now' | 'not_related';
-type Evaluation = { entry_id: string; updated_at: string };
+type Evaluation = { entry_id: string; updated_at: string; snapshot: string };
+type SavedEntry = { updated_at: string; content_json: unknown };
 type Result = Offer | { status: 'none' | 'pending' | 'disabled' | 'pause' };
 const dateLabel = (card: Offer) => new Date(card.date).toLocaleDateString(undefined, { dateStyle: 'long' });
 const record = (card: Offer, action: Action | 'shown') =>
@@ -103,9 +104,23 @@ export function useEcho() {
     setCard(undefined);
     setPause(undefined);
     try {
-      let result = request
-        ? await api.post<Result>('/echoes/evaluate', {...request, resume})
-        : await api.get<Result>('/echoes/current');
+      let result: Result;
+      if (request) {
+        const { entry_id, updated_at, snapshot } = request;
+        try {
+          result = await api.post<Result>('/echoes/evaluate', { entry_id, updated_at, resume });
+        } catch (error) {
+          // A navigation flush can save the same text again during the pause.
+          // Never carry the writer's decision over to changed writing.
+          if (!(error instanceof ApiError) || error.status !== 409 || ticket.current !== sequence) return;
+          const saved = await api.get<SavedEntry>('/journals/' + entry_id);
+          if (ticket.current !== sequence || JSON.stringify(saved.content_json) !== snapshot) return;
+          request = { ...request, updated_at: saved.updated_at };
+          result = await api.post<Result>('/echoes/evaluate', { entry_id, updated_at: saved.updated_at, resume });
+        }
+      } else {
+        result = await api.get<Result>('/echoes/current');
+      }
       for (let n = 0; n < 30 && result.status === 'pending'; n++) {
         await new Promise(resolve => setTimeout(resolve, 2000));
         if (ticket.current !== sequence) return;
@@ -127,9 +142,10 @@ export function useEcho() {
     const sequence = ++ticket.current;
     setCard(undefined);
     try {
-      const saved = await api.get<{updated_at:string; content_json:unknown}>('/journals/' + id);
-      if (sequence === ticket.current && JSON.stringify(saved.content_json) === JSON.stringify(content)) {
-        await check({entry_id:id, updated_at:saved.updated_at});
+      const saved = await api.get<SavedEntry>('/journals/' + id);
+      const snapshot = JSON.stringify(saved.content_json);
+      if (sequence === ticket.current && snapshot === JSON.stringify(content)) {
+        await check({entry_id:id, updated_at:saved.updated_at, snapshot});
       }
     } catch { /* Offline drafts are ineligible. */ }
   }, [check]);

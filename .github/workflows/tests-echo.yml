@@ -1,0 +1,52 @@
+name: Echo offline checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  echo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      USE_MOCK_LLM: "true"
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      JWT_SECRET_KEY: isolated-echo-ci-only
+      RATE_LIMIT_ENABLED: "false"
+      EMAIL_VERIFICATION_REQUIRED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: supercharge/mongodb-github-action@1.12.0
+        with:
+          mongodb-version: "4.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Check the engine, scoring and mock replay
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          .venv/bin/python -m pytest -n 2 tests/test_echo*.py
+          .venv/bin/python -m scripts.echo_quality --suite recognition
+          .venv/bin/python -m scripts.echo_performance --sizes 100 --writers 1 --poll-ms 100
+      - name: Check the editor and all Echo actions
+        working-directory: frontend
+        env:
+          VITE_ECHO_ENABLED: "true"
+          VITE_API_URL: /api/v0
+          ECHO_SMOKE: "1"
+        run: |
+          npm ci
+          npm test -- Echo.test.tsx
+          npx playwright install --with-deps chrome
+          (cd ../backend && exec .venv/bin/python -m tests.echo_server) &
+          server=$!
+          trap 'kill -TERM "$server" || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:8000/health
+          npm run test:e2e -- echo.spec.ts --workers=1

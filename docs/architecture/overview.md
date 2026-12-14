@@ -103,7 +103,7 @@ App (root)
 - **Feature State**: TanStack React Query (`useJournalEntries`, `useTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
   - `useChatStream` manages SSE streaming state (`openAnchoredChat()` + `sendMessage()`), `AbortController` cancellation, `ChatAnchor` metadata, and chat message state
 - **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`my-inner-pages-theme`) and the user-scoped offline sync queue (`my-inner-pages-unsynced-journals`)
-- **Feature Flags (`src/config/features.ts`)**: Controls dormant UI (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`) and pending backend capabilities (`echo`, `noteImport`, `dataExport`, `accountDeletion`)
+- **Feature flags** in `src/config/features.ts` control dormant UI (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`), opt-in Echo and pending backend capabilities (`noteImport`, `dataExport`, `accountDeletion`).
 - **Editor State**: `Y.Doc` per journal entry, persisted to IndexedDB via `y-indexeddb` (local source of truth)
 
 ## Data Flow
@@ -121,6 +121,14 @@ Offline draft:
 3. Background sync (on online/focus/30s polling) → POST /journals → receives real ID
 4. URL param swapped → component remounts with real database
 ```
+
+### Echo [G-20]
+
+Echo is off by default. After opt-in a worker indexes the writer's archive.
+Leaving writing mode after a confirmed edit can trigger a search of earlier
+entries. The journal polls for a single optional card below the entry or above
+the timeline. See the [writer experience and backend flow](../../backend/docs/features/echo.md)
+and [evaluation results and next steps](../../backend/docs/features/echo-evaluation.md).
 
 ### Background Sync Flow
 ```

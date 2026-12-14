@@ -1,8 +1,75 @@
 # Echo [G-20]
 
-Echo is disabled by default. The server reads environment variables at startup. The
-SPA reads VITE_ECHO_ENABLED at build time. Writers opt in separately through Settings.
-There is no automatic migration of nonconsenting users.
+Echo brings back a few of the writer's own words when they help the writer
+recognize something in today's entry. A shared experience, a change of feeling
+or a small repeated joy can warrant a card. A coincidence should leave the
+page quiet.
+
+**Disabled by default.** The backend reads `ECHO_ENABLED` at startup and the
+frontend reads `VITE_ECHO_ENABLED` at build time. Both gates and the writer's
+consent are required. See [Echo evaluation](echo-evaluation.md) for the current
+decision, browser review, measured quality and performance, and next experiments.
+
+## What the writer sees
+
+1. **Settings → Echo.** Opting in starts indexing existing entries in the
+   background. This alone never produces a card.
+2. **Journal.** The writer changes an entry and leaves writing mode, for
+   example with Escape or by returning to the timeline. The app finishes
+   saving and checks that the server has the same content. Keystrokes,
+   ordinary autosaves and offline-only drafts do not trigger a suggestion.
+3. **Optional pause.** The app may ask “Want to pause for a moment?” The
+   writer can pause, continue to evaluation or choose **Not now** to skip it.
+4. **One possible card.** It appears below the matching entry once writing
+   mode and the side panel are closed, or just below the timeline header.
+   The card shows the earlier date, a verbatim quote and one short observation.
+   There is only one current suggestion. If none is ready, the page stays quiet.
+5. **Writer controls.** **Write about this** starts a draft with the original
+   quote only. **Explore in chat** opens a conversation anchored to the quote.
+   **Not now** dismisses this suggestion. **Not related** also blocks this
+   earlier entry for this particular journal entry. Switching Echo off removes
+   its index, jobs and blocked pairs. Journal entries and saved chats remain.
+
+## How an entry becomes an Echo
+
+### Prepare the archive after consent
+
+The worker checks for new and changed writing about every 30 seconds. It splits
+each entry into passages, retaining their positions in the original text.
+It skips marked Echo quotes in follow-up drafts so they do not become fresh
+evidence. The configured embedding provider receives eligible text from existing
+and future entries. With the default Voyage Context 4 profile it processes
+passages together per entry and returns 1,024 numbers per passage representing
+its meaning. MongoDB stores these vectors with the owner, entry, revision,
+profile and text offsets. An unfinished index can already supply some matches.
+
+### Decide after a confirmed edit
+
+1. `POST /echoes/evaluate` checks consent, ownership and the saved timestamp.
+   A rumination score of at least 0.70 on the entry or on average across scored
+   entries among the latest 50 triggers the optional pause. Continuing resumes
+   this request. The server queues work for this writer, entry and revision.
+2. The worker embeds the current passages and searches only this writer's
+   indexed entries created strictly earlier. It excludes blocked pairs.
+   For each passage it finds the five closest passages by cosine similarity,
+   then takes up to eight distinct earlier entries. There is no minimum
+   similarity cutoff. Even a routine entry can have close neighbors.
+3. The selector model receives paired excerpts, each with a current passage
+   and an earlier match plus neighboring context. In one call it can decline
+   or choose one pair, mark one to three adjacent earlier sentences and write
+   an observation. The app validates the selection and extracts the quote from
+   the original text. It checks the observation's format and length. Whether
+   both entries actually support the interpretation remains a model judgment.
+4. The journal checks `GET /echoes/current` on mount and polls pending work
+   every two seconds up to 30 times. The server rechecks consent, ownership,
+   both revisions, dates and exclusions before returning a card. A deliberate
+   decline, an empty index, a timeout and an error can all look quiet to the
+   writer. Keep them separate when diagnosing missing cards.
+
+Follow the code in [JournalPage](../../../frontend/src/components/journal/JournalPage.tsx),
+[Echo](../../../frontend/src/components/journal/Echo.tsx), [routes](../../app/echo/routes.py),
+[worker](../../app/echo/engine.py), [search](../../app/echo/search.py) and
+[selector](../../app/echo/selector.py).
 
 ## Verify offline
 
@@ -250,7 +317,7 @@ The serial benchmark took over 37 minutes with cached embeddings, including
 a 4.5-second delay between requests to respect provider quotas. This measures
 the full evaluation run. Single-entry production latency remains unmeasured.
 
-For the next evaluation, compare mixed-paragraph retrieval and ranking on
-fresh examples. Check whether the selector can reject unsupported connections
-without losing useful offers. Track false offers against a proposed target
-below 5% and report recall alongside it.
+The [follow-up evaluation](echo-evaluation.md#results-from-2026-12-14)
+compares retrieval strategies, selector instructions and local delivery time.
+The two suites use different archive sizes and case mixes. Keep their scores
+separate.

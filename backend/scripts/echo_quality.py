@@ -63,7 +63,7 @@ def grade(probe: Probe, text: str) -> int:
         return 0
     if probe.primary in text:
         return 2
-    return int(probe.related in text)
+    return int(bool(probe.related) and probe.related in text)
 
 
 def score(probe: Probe, pairs: list[dict]) -> dict:
@@ -84,7 +84,7 @@ def score(probe: Probe, pairs: list[dict]) -> dict:
         dcg = sum((2**g - 1) / math.log2(i + 2) for i, g in enumerate(grades[:5]))
         row.update(
             rank=grades.index(2) + 1 if 2 in grades else 0,
-            ndcg5=dcg / (3 + 1 / math.log2(3)),
+            ndcg5=dcg / (3 + (1 / math.log2(3) if probe.related else 0)),
             expected=probe.primary,
         )
     return row
@@ -272,11 +272,19 @@ if __name__ == "__main__":
     )
     parser.add_argument("--sentence-queries", action="store_true")
     parser.add_argument("--cache", type=Path, default=Path(".cache/echo"))
-    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--report", type=Path)
     parser.add_argument("--selector-start", type=int, default=0)
     parser.add_argument("--selector-delay", type=float, default=0.0)
     parser.add_argument("--selector-calls", type=int, default=0)
+    from scripts.recognition.runner import add_arguments, evaluate
+
+    add_arguments(parser)
     args = parser.parse_args()
+    if args.suite == "recognition" or args.compare or args.stability or args.summarize:
+        asyncio.run(evaluate(args))
+        raise SystemExit
+    if not args.report:
+        parser.error("Choose --report for the legacy suite")
     if (
         args.selector_start < 0
         or not 0 <= args.selector_calls <= 300 - args.selector_start
