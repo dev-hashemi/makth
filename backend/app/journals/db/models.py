@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any
-import re
 from beanie import Document
 from pydantic import ConfigDict, Field, field_validator, model_validator
+
+from app.journals.utils.tag_names import valid_tag_characters
 
 
 class Journal(Document):
@@ -52,7 +53,7 @@ class Journal(Document):
         for tag in v:
             if len(tag) > 50:
                 raise ValueError(f"Tag exceeds maximum length of 50 characters: '{tag[:30]}...'")
-            if not re.match(r'^[\w\s-]+$', tag):
+            if not valid_tag_characters(tag):
                 raise ValueError(
                     f"Tag '{tag}' contains invalid characters. "
                     "Only letters, numbers, spaces, underscores, and hyphens are allowed."

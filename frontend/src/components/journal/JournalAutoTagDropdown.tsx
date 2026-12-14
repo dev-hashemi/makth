@@ -1,81 +1,61 @@
-import React, { useRef, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 interface JournalAutoTagDropdownProps {
-  showAuto: boolean;
   autoPos: { top: number; left: number };
   filteredAutoTags: string[];
   autoActiveIndex: number;
-  autoQuery: string;
-  editor: any;
   onSelectAutoTag: (tag: string) => void;
-  onAutoActiveIndexChange: (idx: number | ((i: number) => number)) => void;
+  onAutoActiveIndexChange: (idx: number) => void;
   onCloseAuto: () => void;
 }
 
-export const JournalAutoTagDropdown: React.FC<JournalAutoTagDropdownProps> = ({
-  showAuto,
-  autoPos,
-  filteredAutoTags,
-  autoActiveIndex,
-  autoQuery,
-  editor,
-  onSelectAutoTag,
-  onAutoActiveIndexChange,
-  onCloseAuto,
-}) => {
-  const autoRef = useRef<HTMLDivElement>(null);
+export function JournalAutoTagDropdown({
+  autoPos, filteredAutoTags, autoActiveIndex,
+  onSelectAutoTag, onAutoActiveIndexChange, onCloseAuto,
+}: JournalAutoTagDropdownProps) {
+  const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!showAuto) return;
-    const handleClick = (e: MouseEvent) => {
-      if (
-        autoRef.current &&
-        !autoRef.current.contains(e.target as Node) &&
-        editor &&
-        !editor.view.dom.contains(e.target as Node)
-      ) {
-        onCloseAuto();
-      }
+    const close = (event: Event) => {
+      if (!menu.current?.contains(event.target as Node)) onCloseAuto();
     };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [showAuto, editor, onCloseAuto]);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('scroll', close, true);
+    };
+  }, [onCloseAuto]);
 
-  if (!showAuto) return null;
-
-  return (
+  const height = filteredAutoTags.length * 44 + 10;
+  const bottom = window.visualViewport?.height ?? window.innerHeight;
+  return createPortal(
     <div
-      ref={autoRef}
+      ref={menu}
       data-quiet-safe="true"
-      className="fixed z-50 rounded-menu bg-panel border border-line py-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] min-w-[10rem] max-h-48 overflow-y-auto"
+      role="group"
+      aria-label="Hashtag suggestions"
+      className="fixed z-50 w-48 max-w-[90vw] rounded-menu bg-panel border border-line py-1 shadow-lg overflow-y-auto"
       style={{
-        top: Math.min(autoPos.top, window.innerHeight - 250) + 'px',
-        left: Math.min(autoPos.left, window.innerWidth - 200) + 'px',
+        maxHeight: bottom - 16,
+        top: autoPos.top + height <= bottom ? autoPos.top : Math.max(8, autoPos.top - height - 36),
+        left: Math.max(8, Math.min(autoPos.left, window.innerWidth - 200)),
       }}
     >
-      {filteredAutoTags.length > 0 ? (
-        filteredAutoTags.map((tag, i) => (
-          <button
-            key={tag}
-            onMouseDown={(e) => { e.preventDefault(); onSelectAutoTag(tag); }}
-            onMouseEnter={() => onAutoActiveIndexChange(i)}
-            className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-              i === autoActiveIndex ? 'bg-accent-tint text-accent' : 'text-body hover:bg-accent-tint'
-            }`}
-          >
-            #{tag}
-          </button>
-        ))
-      ) : autoQuery ? (
+      {filteredAutoTags.map((tag, i) => (
         <button
-          onMouseDown={(e) => { e.preventDefault(); onSelectAutoTag(autoQuery); }}
-          className="w-full text-left px-3 py-1.5 text-sm text-muted hover:bg-accent-tint transition-colors"
+          key={tag}
+          type="button"
+          onMouseDown={e => e.preventDefault()}
+          onClick={() => onSelectAutoTag(tag)}
+          onMouseEnter={() => onAutoActiveIndexChange(i)}
+          className={`block h-11 w-full truncate text-start px-3 text-sm text-ink ${i === autoActiveIndex ? 'bg-paper' : ''}`}
         >
-          Create "#{autoQuery}"
+          <bdi>#{tag}</bdi>
         </button>
-      ) : (
-        <div className="px-3 py-2 text-xs text-muted">No tags yet</div>
-      )}
-    </div>
+      ))}
+    </div>,
+    document.body,
   );
-};
+}

@@ -90,8 +90,7 @@ App (root)
         │   └── JournalPage (Tiptap + Yjs quiet editor, Conversations about this entry, AnchoredChatPanel)
         ├── DiscoveriesView (activeView === 'discoveries', labeled "Patterns")
         │   ├── JourneySection
-        │   ├── EmergingSection (clickable excerpts + inline AnchoredChatPanel)
-        │   └── MomentsSection (hidden behind features.moments = false)
+        │   └── EmergingSection (clickable excerpts + inline AnchoredChatPanel)
         ├── PastConversationsView (activeView === 'chat', always mounted, hidden when inactive; Settings > Past conversations archive + thread reader)
         ├── SettingsView (activeView === 'settings': Appearance, Your writing > Past conversations, ActiveSessionsCard, About, Logout)
         ├── AdminView (activeView === 'admin', lazy-loaded; Overview, Users, LLM Providers, Feedback)
@@ -100,10 +99,10 @@ App (root)
 
 ### State Management
 - **Global State**: `AuthContext` (user, login, logout), `ThemeContext` (mode, writing size — v2 keeps light/dark/system + `S/M/L/XL`, retaining legacy schema fields on API), `ShellContext` (quiet writing chrome + `registerBeforeLeave` flush hook)
-- **Feature State**: TanStack React Query (`useJournalEntries`, `useTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
+- **Feature State**: TanStack React Query (`useJournalEntries`, `useAllTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
   - `useChatStream` manages SSE streaming state (`openAnchoredChat()` + `sendMessage()`), `AbortController` cancellation, `ChatAnchor` metadata, and chat message state
 - **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`my-inner-pages-theme`) and the user-scoped offline sync queue (`my-inner-pages-unsynced-journals`)
-- **Feature flags** in `src/config/features.ts` control dormant UI (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`), opt-in Echo and pending backend capabilities (`noteImport`, `dataExport`, `accountDeletion`).
+- **Feature flags** in `src/config/features.ts` control opt-in Echo and pending backend capabilities (`noteImport`, `dataExport`, `accountDeletion`).
 - **Editor State**: `Y.Doc` per journal entry, persisted to IndexedDB via `y-indexeddb` (local source of truth)
 
 ## Data Flow
@@ -145,12 +144,9 @@ When triggered:
 5. On failure: log error, retry on next cycle
 ```
 
-### Tag Flow *(UI hidden behind `features.tagUI = false`)*
-```
-Tags continue syncing internally behind a hybrid embedded+registry model:
-1. #hashtag parsing in JournalPage and MongoDB Tag registry stay active on create/update/delete, and search matches #tags in text.
-2. TagManager, colored entry pills, and filter toggles remain in codebase behind features.tagUI (currently false in v2).
-```
+### Tag Flow
+
+The editor extracts hashtags and preserves existing explicit tags. The suggestion list combines registry counts with tags from loaded entries and offline drafts. Search sends text as `q`, repeated `tags` values and `tag_mode=and`. Local filtering uses the same query and can also match displayed dates.
 
 ### Preferences Flow
 ```
@@ -168,7 +164,7 @@ Tags continue syncing internally behind a hybrid embedded+registry model:
 2. AnchoredChatPanel opens as a 380px right pane (>=900px) or 78dvh bottom sheet (<900px) with the source passage pinned ("You wrote, ...")
 3. useChatStream.openAnchoredChat() posts POST /api/v0/chat/stream with open_anchored=true and anchor metadata (linked_entry_id, context_type, source_title, source_quote, source_date)
 4. Backend omits UserModel baseline trait injection while anchored and streams an opening assistant question without inserting a fake user message
-5. User replies stream tokens over SSE; after >=6 messages, a soft notice suggests pausing
+5. The app sends the displayed message count. Ordinary sends persist before acknowledgement. A retry reuses the same message ID to avoid duplicating the writer’s words. Corrections supply the original text and latest writer index and replace the prior turn only after a complete reply. After >=6 messages, a soft notice suggests pausing.
 6. Closing after user replies prompts "Anything you want to keep?" -> saving creates a user-only follow-up journal entry linked cleanly in the timeline
 7. Threads linked to an entry appear under "Conversations about this entry" on JournalPage (GET /chats?linked_entry_id=...); all threads remain browsable and deletable in Settings > Past conversations (PastConversationsView, ?view=chat)
 ```

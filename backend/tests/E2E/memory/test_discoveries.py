@@ -19,9 +19,9 @@ async def test_get_discoveries_empty_state(
     data = resp.json()
     assert data["status"] == "ok"
     assert data["journey"]["status"] == "empty"
-    assert data["journey"]["totalEntries"] == 0
+    assert data["journey"]["firstEntryDate"] is None
     assert data["patterns"] == []
-    assert data["moments"] == []
+    assert set(data) == {"status", "journey", "patterns"}
 
 
 @pytest.mark.asyncio
@@ -77,12 +77,8 @@ async def test_get_discoveries_active_state(
     data = resp.json()
     assert data["status"] == "ok"
     assert data["journey"]["status"] == "active"
-    assert data["journey"]["totalEntries"] >= 1
+    assert data["journey"]["firstEntryDate"] == data["journey"]["lastEntryDate"] == j_resp.json()["created_at"][:10]
     assert len(data["patterns"]) == 1
     assert data["patterns"][0]["description"] == "In your writing, you often explore quiet sensory moments."
     assert len(data["patterns"][0]["excerpts"]) == 1
     assert data["patterns"][0]["excerpts"][0]["entryId"] == str(journal_id)
-    assert data["activeThemes"] == ["nature", "mindfulness"]
-    assert len(data["moments"]) >= 1
-    assert data["moments"][0]["type"] == "first_entry"
-    assert data["journey"]["totalWords"] == 8

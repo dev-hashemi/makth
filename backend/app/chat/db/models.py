@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChatMessage(BaseModel):
+    client_id: Optional[str] = None
     role: str = Field(..., description="user or assistant")
     content: str = Field(..., description="Message content")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

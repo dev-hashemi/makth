@@ -188,3 +188,20 @@ async def test_update_journal_title_normalized(authenticated_client: AsyncClient
     expected_title = ("C" * 100) + " " + ("D" * 99)
     assert len(expected_title) == 200
     assert response.json()["title"] == expected_title
+
+
+@pytest.mark.asyncio
+async def test_persian_hashtags_survive_create_update_and_search(authenticated_client: AsyncClient):
+    url = f"{JOURNALS_PREFIX}{JournalRoutes.ROOT}"
+    tags = ["خانه‌ام", "سَفر"]
+    response = await authenticated_client.post(url, json={
+        "content_json": make_tiptap_json("#خانه‌ام #سَفر"), "tags": tags,
+    })
+    assert response.status_code == 201
+    entry_id = response.json()["id"]
+    edited = await authenticated_client.put(f"{url}/{entry_id}", json={"tags": tags})
+    assert edited.status_code == 200
+    assert edited.json()["tags"] == tags
+    found = await authenticated_client.get(url, params={"tags": tags, "tag_mode": "and"})
+    assert found.status_code == 200
+    assert [item["id"] for item in found.json()["items"]] == [entry_id]

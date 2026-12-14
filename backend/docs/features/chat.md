@@ -21,16 +21,22 @@ Via HttpOnly `access_token` cookie (same as all other API endpoints). No `Author
   "content": "Tell me about my week",
   "chat_id": "optional-chat-uuid",
   "message_id": "client-generated-uuid-for-ack",
-  "edit_message_index": 0
+  "expected_message_count": 2,
+  "edit_message_index": 0,
+  "original_content": "Tell me about my day"
 }
 ```
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | string | yes | User message text |
+| `content` | string | yes | User message text, omitted on anchored opening |
 | `chat_id` | string \| null | no | Resume existing chat; omitted/null starts a new chat |
 | `message_id` | string \| null | no | UUID for ack tracking |
-| `edit_message_index` | int \| null | no | Regenerate from this message index (truncates history) |
+| `edit_message_index` | int \| null | no | Index of the latest writer turn in full history |
+| `original_content` | string | for edits | Exact text being corrected |
+| `expected_message_count` | int | optional | Number of messages displayed before sending |
+
+The app supplies the count on new sends, anchored openings and edits. The server checks the count before generation. Ordinary messages are saved before the server acknowledges delivery. If generation fails, retry with the same chat ID, message ID, content and original count to resume the unanswered message. Edits replace the previous turn only when the full reply is ready. A stale response (`stale: true`) requires reloading the conversation. Legacy sends without a count can still persist partial replies.
 
 ### Response
 
@@ -74,7 +80,7 @@ data: {"content": "Error message", "retry_after_seconds": 60}
 | Event | Payload | When |
 |---|---|---|
 | `context_loaded` | `{chat_id}` | Chat loaded or created |
-| `ack` | `{message_id}` | After user message is persisted |
+| `ack` | `{message_id, saved?}` | Only `saved: true` confirms the writer message was persisted |
 | `token` | `{content}` | Each LLM token as it streams |
 | `done` | `{chat_id, is_first?}` | Generation complete |
 | `error` | `{content, retry_after_seconds?}` | Rate limit or server error |

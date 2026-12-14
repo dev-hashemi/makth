@@ -10,9 +10,6 @@ import * as Y from 'yjs';
 
 vi.mock('@hooks/useTags', () => ({
   useAllTags: () => ({ data: [], refetch: vi.fn() }),
-  useRenameTag: () => ({ mutateAsync: vi.fn() }),
-  useDeleteTag: () => ({ mutateAsync: vi.fn() }),
-  useUpdateTagColor: () => ({ mutateAsync: vi.fn() }),
 }));
 
 const ydocMap = new Map<any, Y.Doc>();
@@ -49,12 +46,9 @@ describe('Quiet Writing & Navigation Save Flush', () => {
       <ShellProvider>
         <JournalPage
           entry={entry}
-          font="sans"
-          fontSize="medium"
           isNew={false}
           onUpdate={vi.fn()}
           onDelete={vi.fn()}
-          onChat={vi.fn()}
           onBack={vi.fn()}
         />
       </ShellProvider>,
@@ -127,15 +121,12 @@ describe('Quiet Writing & Navigation Save Flush', () => {
         >
           <JournalView
             entries={entries}
-            font="sans"
-            fontSize="medium"
             isLoadingMore={false}
             hasMore={false}
             onLoadMore={vi.fn()}
             onUpdateEntry={handleUpdate}
             onDeleteEntry={vi.fn()}
             onSaveNewEntry={vi.fn().mockResolvedValue('new-id')}
-            onStartChat={vi.fn()}
             selectedEntryId={selectedEntryId}
             onSelectEntry={(id) => setSelectedEntryId(id)}
           />
@@ -194,15 +185,12 @@ describe('Quiet Writing & Navigation Save Flush', () => {
         <JournalView
           entries={serverEntries}
           cachedEntries={loadedEntries}
-          font="sans"
-          fontSize="medium"
           isLoadingMore={false}
           hasMore={false}
           onLoadMore={vi.fn()}
           onUpdateEntry={vi.fn()}
           onDeleteEntry={vi.fn()}
           onSaveNewEntry={vi.fn().mockResolvedValue('new-id')}
-          onStartChat={vi.fn()}
           selectedEntryId={null}
           onSelectEntry={vi.fn()}
           searchQuery={query}

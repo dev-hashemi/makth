@@ -1,10 +1,23 @@
 import { useReducer, useRef, useCallback, useEffect, useState } from 'react';
-import type { ChatAnchor, ChatMessage, ConnectionState, MessageStatus } from '@/types/chat';
+import type { ChatAnchor, ChatMessage, ConnectionState } from '@/types/chat';
 import { api, ApiError, fetchWithAuth } from '@utils/api';
 import { chatResponseSchema } from '@/types/schemas';
 import { chatReducer, initialChatState } from './chatReducer';
 import { buildUserMessage, buildPlaceholder } from './chatHelpers';
 import { getAuthSession } from '@utils/authSession';
+
+interface Turn {
+  before: ChatMessage[];
+  messageId?: string;
+  savedUser?: ChatMessage;
+  content?: string;
+  editIndex?: number;
+  opening?: ChatAnchor;
+}
+
+function persistedMessages(turn: Turn) {
+  return turn.savedUser ? [...turn.before, turn.savedUser] : turn.before;
+}
 
 interface UseChatStreamReturn {
   chatId: string | null;
@@ -12,17 +25,14 @@ interface UseChatStreamReturn {
   messages: ChatMessage[];
   connectionState: ConnectionState;
   isStreaming: boolean;
-  isContextLoaded: boolean;
   error: string | null;
-  resumed: boolean;
   sendMessage: (content: string) => void;
   openAnchoredChat: (anchor: ChatAnchor) => void;
-  setAnchor: (anchor: ChatAnchor | null) => void;
   sendEdit: (content: string, messageIndex: number) => void;
   stopStreaming: () => void;
-  regenerate: () => void;
+  retry?: () => void;
+  failedContent?: string;
   disconnect: () => void;
-  startNewChat: () => void;
   loadChat: (chatId: string) => Promise<void>;
 }
 
@@ -30,7 +40,6 @@ export function useChatStream(): UseChatStreamReturn {
   const [state, dispatch] = useReducer(chatReducer, {
     ...initialChatState,
     connectionState: 'connected',
-    isContextLoaded: true, // SSE needs no connection handshake; ready immediately
   });
   const [anchor, setAnchorState] = useState<ChatAnchor | null>(null);
   const anchorRef = useRef<ChatAnchor | null>(null);
@@ -49,44 +58,64 @@ export function useChatStream(): UseChatStreamReturn {
   const loadGenRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  const pending = useRef<Turn | null>(null);
+  const [failed, setFailed] = useState<(Turn & { stale?: boolean }) | null>(null);
+
   const stopStreaming = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    dispatch({ type: 'STOP_STREAMING' });
+    const turn = pending.current;
+    if (!turn) return;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    pending.current = null;
+    dispatch({ type: 'LOAD_MESSAGES', messages: persistedMessages(turn) });
+    setFailed(turn);
+    dispatch({ type: 'STREAM_ERROR', error: 'Reply stopped.' });
   }, []);
 
   const executeStream = useCallback(
-    async (
-      content: string | undefined,
-      targetChatId: string | null,
-      messageId?: string,
-      editMessageIndex?: number,
-      openAnchored?: boolean,
-      anchorOverride?: ChatAnchor | null,
-    ) => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+    async (turn: Turn) => {
+      if (abortControllerRef.current) return;
+      pending.current = turn;
+      setFailed(null);
+      const { content, editIndex, opening, before } = turn;
+      const targetChatId = chatIdRef.current;
+      const messageId = turn.messageId ?? crypto.randomUUID();
+      turn.messageId = messageId;
+      if (content !== undefined) {
+        dispatch({
+          type: 'APPEND_MESSAGE',
+          userMsg: buildUserMessage(messageId, content, 'sending'),
+          placeholder: buildPlaceholder(),
+          truncateTo: editIndex ?? before.length,
+        });
+      } else {
+        dispatch({ type: 'START_ASSISTANT_PLACEHOLDER', placeholder: buildPlaceholder() });
       }
-
       const controller = new AbortController();
       abortControllerRef.current = controller;
-      const activeAnchor = anchorOverride !== undefined ? anchorOverride : anchorRef.current;
+      const activeAnchor = opening ?? anchorRef.current;
+      const fail = (error: string, stale = false) => {
+        if (controller.signal.aborted) return;
+        dispatch({ type: 'LOAD_MESSAGES', messages: persistedMessages(turn) });
+        dispatch({ type: 'STREAM_ERROR', error });
+        setFailed({ ...turn, stale });
+      };
 
       try {
         const payload: Record<string, unknown> = {
           chat_id: targetChatId,
           message_id: messageId,
-          edit_message_index: editMessageIndex,
+          edit_message_index: editIndex,
+          expected_message_count: before.length,
+          original_content: editIndex === undefined ? undefined : before[editIndex].content,
         };
         if (content !== undefined) {
           payload.content = content;
         }
-        if (openAnchored) {
+        if (opening) {
           payload.open_anchored = true;
         }
-        if (activeAnchor && (!targetChatId || openAnchored)) {
+        if (activeAnchor && (!targetChatId || opening)) {
           if (activeAnchor.linked_entry_id) payload.linked_entry_id = activeAnchor.linked_entry_id;
           if (activeAnchor.context_type) payload.context_type = activeAnchor.context_type;
           if (activeAnchor.source_title) payload.source_title = activeAnchor.source_title;
@@ -101,7 +130,7 @@ export function useChatStream(): UseChatStreamReturn {
         });
 
         if (!response.body) {
-          dispatch({ type: 'STREAM_ERROR', error: 'No response body received' });
+          fail('No response body received');
           return;
         }
 
@@ -111,7 +140,8 @@ export function useChatStream(): UseChatStreamReturn {
 
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (controller.signal.aborted) return;
+          if (done) return fail('The reply was interrupted.');
 
           buffer += decoder.decode(value, { stream: true });
           const parts = buffer.split('\n\n');
@@ -146,7 +176,10 @@ export function useChatStream(): UseChatStreamReturn {
                   }
                   break;
                 case 'ack':
-                  if (typeof data.message_id === 'string') {
+                  if (data.message_id === messageId) {
+                    if (data.saved === true && content !== undefined && editIndex === undefined) {
+                      turn.savedUser = buildUserMessage(messageId, content, 'delivered');
+                    }
                     dispatch({
                       type: 'SET_MESSAGE_STATUS',
                       messageId: data.message_id,
@@ -164,30 +197,18 @@ export function useChatStream(): UseChatStreamReturn {
                     type: 'STREAM_DONE',
                     chatId: (data.chat_id as string) || chatIdRef.current || undefined,
                   });
-                  break;
+                  return;
                 case 'error':
-                  dispatch({
-                    type: 'STREAM_ERROR',
-                    error: (data.content as string) || 'An error occurred',
-                  });
-                  break;
+                  return fail((data.content as string) || 'An error occurred', data.stale === true);
               }
             }
           }
         }
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          dispatch({ type: 'STOP_STREAMING' });
-        } else if (err instanceof ApiError) {
-          dispatch({ type: 'STREAM_ERROR', error: err.message });
-        } else {
-          dispatch({
-            type: 'STREAM_ERROR',
-            error: 'Network error during stream response',
-          });
-        }
+        fail(err instanceof ApiError ? err.message : 'Network error during stream response');
       } finally {
         if (abortControllerRef.current === controller) {
+          pending.current = null;
           abortControllerRef.current = null;
         }
       }
@@ -195,51 +216,17 @@ export function useChatStream(): UseChatStreamReturn {
     [],
   );
 
-  const sendMessage = useCallback(
-    (content: string) => {
-      const msgId = crypto.randomUUID();
-      const status: MessageStatus = 'sending';
+  const sendMessage = useCallback((content: string) => {
+    void executeStream({ before: messagesRef.current, content });
+  }, [executeStream]);
 
-      dispatch({
-        type: 'APPEND_MESSAGE',
-        userMsg: buildUserMessage(msgId, content, status),
-        placeholder: buildPlaceholder(),
-      });
-
-      executeStream(content, chatIdRef.current, msgId);
-    },
-    [executeStream],
-  );
-
-  const sendEdit = useCallback(
-    (content: string, messageIndex: number) => {
-      const msgId = crypto.randomUUID();
-      const status: MessageStatus = 'sending';
-
-      dispatch({
-        type: 'APPEND_MESSAGE',
-        userMsg: buildUserMessage(msgId, content, status),
-        placeholder: buildPlaceholder(),
-        truncateTo: messageIndex,
-      });
-
-      executeStream(content, chatIdRef.current, msgId, messageIndex);
-    },
-    [executeStream],
-  );
-
-  const regenerate = useCallback(() => {
-    const msgs = messagesRef.current;
-    let idx = -1;
-    for (let i = msgs.length - 1; i >= 0; i--) {
-      if (msgs[i].role === 'user') {
-        idx = i;
-        break;
-      }
-    }
-    if (idx < 0) return;
-    sendEdit(msgs[idx].content, idx);
-  }, [sendEdit]);
+  const sendEdit = useCallback((content: string, editIndex: number) => {
+    const before = messagesRef.current;
+    if (!chatIdRef.current || !content.trim() || before[editIndex]?.role !== 'user'
+      || before.slice(editIndex + 1).some(m => m.role === 'user')
+      || before[editIndex].content.trim() === content.trim()) return;
+    void executeStream({ before, content: content.trim(), editIndex });
+  }, [executeStream]);
 
   const openAnchoredChat = useCallback(
     (nextAnchor: ChatAnchor) => {
@@ -250,17 +237,17 @@ export function useChatStream(): UseChatStreamReturn {
       dispatch({ type: 'RESET' });
       dispatch({ type: 'CONNECTED' });
       chatIdRef.current = null;
+      loadGenRef.current++;
       setAnchor(nextAnchor);
-      dispatch({
-        type: 'START_ASSISTANT_PLACEHOLDER',
-        placeholder: buildPlaceholder(),
-      });
-      executeStream(undefined, null, undefined, undefined, true, nextAnchor);
+      void executeStream({ before: [], opening: nextAnchor });
     },
     [executeStream, setAnchor],
   );
 
   const disconnect = useCallback(() => {
+    loadGenRef.current++;
+    pending.current = null;
+    setFailed(null);
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -271,12 +258,10 @@ export function useChatStream(): UseChatStreamReturn {
     setAnchor(null);
   }, [setAnchor]);
 
-  const startNewChat = useCallback(() => {
-    disconnect();
-  }, [disconnect]);
-
   const loadChat = useCallback(
     async (targetChatId: string) => {
+      pending.current = null;
+      setFailed(null);
       const gen = ++loadGenRef.current;
       const genSnapshot = getAuthSession().generation;
       if (abortControllerRef.current) {
@@ -348,17 +333,14 @@ export function useChatStream(): UseChatStreamReturn {
     messages: state.messages,
     connectionState: state.connectionState,
     isStreaming: state.isStreaming,
-    isContextLoaded: state.isContextLoaded,
     error: state.error,
-    resumed: state.resumed,
     sendMessage,
     openAnchoredChat,
-    setAnchor,
     sendEdit,
     stopStreaming,
-    regenerate,
+    retry: failed && !failed.stale ? () => void executeStream(failed) : undefined,
+    failedContent: failed?.savedUser ? undefined : failed?.content,
     disconnect,
-    startNewChat,
     loadChat,
   };
 }

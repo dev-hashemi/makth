@@ -5,7 +5,6 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: number;
-  aborted?: boolean;
   status?: MessageStatus;
 }
 
@@ -44,21 +43,5 @@ export interface ChatState {
   messages: ChatMessage[];
   connectionState: ConnectionState;
   isStreaming: boolean;
-  isContextLoaded: boolean;
   error: string | null;
-  resumed: boolean;
 }
-
-export type ChatContext =
-  | {
-      type: 'journal';
-      entryId?: string | number;
-      title: string;
-      quote?: string;
-      date?: string;
-    }
-  | {
-      type: 'discoveries';
-      insight: string;
-      excerpts?: { entryId: string; quote: string; entryDate?: string | null }[];
-    };

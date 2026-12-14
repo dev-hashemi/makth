@@ -1,4 +1,4 @@
-import { Mode, Accent, ContentFontSize, FontStyle } from '@/types';
+import { Mode, ContentFontSize } from '@/types';
 
 type TokenRecord = Record<string, string>;
 
@@ -13,8 +13,6 @@ const VALID_SIZES = new Set<ContentFontSize>(['small', 'medium', 'large', 'x-lar
 
 export function buildThemeTokens(settings: {
   mode: Mode;
-  accent: Accent;
-  fontStyle: FontStyle;
   fontSize: ContentFontSize;
 }): TokenRecord {
   const fontSize = VALID_SIZES.has(settings.fontSize) ? settings.fontSize : 'medium';

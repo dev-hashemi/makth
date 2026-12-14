@@ -1,7 +1,7 @@
 from typing import Optional
 
 from app.chat.config import ChatModuleConfig
-from app.chat.db.models import Chat
+from app.chat.db.models import Chat, ChatMessage
 from app.chat.db.repository import ChatRepository
 from app.chat.history_manager import ChatHistoryManager
 from app.core.exceptions import DocumentNotFoundException
@@ -91,17 +91,25 @@ class ChatPersistenceFacade:
         )
         return chats, total
 
-    async def truncate_messages(
-        self,
-        chat_id: str,
-        user_id: str,
-        keep_count: int,
-    ) -> Chat:
-        obj_id = validate_object_id(chat_id, "chat_id")
-        chat = await self.repository.truncate_messages(obj_id, user_id, keep_count)
-        if not chat:
-            raise DocumentNotFoundException("Chat", chat_id)
-        return chat
+    async def begin_turn(self, chat: Chat, content: str, message_id: Optional[str]) -> Optional[Chat]:
+        message = ChatMessage(role="user", content=content, client_id=message_id)
+        return await self.repository.save_turn(
+            chat, len(chat.messages), [message], chat.title or self._generate_title(content)
+        )
+
+    async def save_turn(self, chat: Chat, keep: int, content: str, reply: str) -> bool:
+        title = chat.title
+        additions = []
+        if content:
+            if not title or (
+                keep < len(chat.messages)
+                and not any(m.role == "user" for m in chat.messages[:keep])
+                and title == self._generate_title(chat.messages[keep].content)
+            ):
+                title = self._generate_title(content)
+            additions.append(ChatMessage(role="user", content=content))
+        additions.append(ChatMessage(role="assistant", content=reply))
+        return (await self.repository.save_turn(chat, keep, additions, title)) is not None
 
     async def update_title(
         self,

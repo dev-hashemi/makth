@@ -50,7 +50,8 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
     sendMessage,
     sendEdit,
     stopStreaming,
-    regenerate,
+    retry,
+    failedContent,
     loadChat,
     disconnect,
   } = useChatStream();
@@ -190,7 +191,8 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
             isClosingFlow={isClosingFlow}
             onSendMessage={sendMessage}
             onSendEdit={sendEdit}
-            onRegenerate={regenerate}
+            onRetry={retry}
+            failedContent={failedContent}
             onStopStreaming={stopStreaming}
             onOpenSourceEntry={
               onOpenEntry ? (entryId) => onOpenEntry(entryId, activeChatId) : undefined

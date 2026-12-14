@@ -6,7 +6,9 @@ class ChatStreamRequest(BaseModel):
     content: Optional[str] = Field(None, max_length=10000, description="User message content")
     chat_id: Optional[str] = Field(None, description="ID of existing chat session if available")
     message_id: Optional[str] = Field(None, description="Optional message ID for client tracking")
-    edit_message_index: Optional[int] = Field(None, description="Optional index if editing previous message")
+    edit_message_index: Optional[int] = Field(None, ge=0, description="Latest writer message index")
+    expected_message_count: Optional[int] = Field(None, ge=0)
+    original_content: Optional[str] = Field(None, max_length=10000)
     open_anchored: bool = Field(
         False,
         description="Open an anchored conversation with an initial assistant reflection",
@@ -24,4 +26,9 @@ class ChatStreamRequest(BaseModel):
             raise ValueError("Message content is required unless open_anchored is true")
         if self.open_anchored and not (self.linked_entry_id or self.source_quote or self.source_title):
             raise ValueError("open_anchored requires linked_entry_id, source_quote, or source_title")
+        if self.edit_message_index is not None:
+            if not self.chat_id or self.open_anchored or not self.original_content:
+                raise ValueError("Editing requires an existing chat and the original message")
+            if self.content.strip() == self.original_content.strip():
+                raise ValueError("Change the message before sending an edit")
         return self

@@ -1,3 +1,4 @@
+import { parseHashTags, journalSearch } from '@utils/tagUtils';
 import { features } from '@/config/features';
 import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -25,7 +26,7 @@ import { useBackgroundSync } from '@hooks/useBackgroundSync';
 const AppInner: React.FC = () => {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   useBackendHealth();
-  const { mode, fontStyle, fontSize, resolvedMode,
+  const { mode, fontSize, resolvedMode,
     setMode, setFontSize, syncFromRemote } = useTheme();
   const { runBeforeLeave } = useShell();
   
@@ -120,8 +121,6 @@ const AppInner: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [tagMode, setTagMode] = useState<'or' | 'and'>('or');
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc'>('date-desc');
 
   useEffect(() => {
@@ -130,15 +129,13 @@ const AppInner: React.FC = () => {
   }, [searchQuery]);
 
   const { entries, loading, isLoadingMore, hasMore, loadMore, addEntry, updateEntry, deleteEntry, syncUnsyncedEntries } = useJournalEntries({
-    tags: selectedTags,
-    tagMode,
-    search: debouncedSearchQuery,
+    ...journalSearch(debouncedSearchQuery),
     sortBy,
   });
   const [unfilteredEntries, setUnfilteredEntries] = useState<JournalEntry[]>([]);
 
   useEffect(() => {
-    if (!debouncedSearchQuery.trim() && selectedTags.length === 0 && !loading) {
+    if (!debouncedSearchQuery.trim() && !loading) {
       setUnfilteredEntries(prev => {
         if (
           prev.length === entries.length &&
@@ -155,7 +152,7 @@ const AppInner: React.FC = () => {
         return entries;
       });
     }
-  }, [entries, debouncedSearchQuery, selectedTags.length, loading]);
+  }, [entries, debouncedSearchQuery, loading]);
 
   useBackgroundSync({
     isAuthenticated,
@@ -194,7 +191,7 @@ const AppInner: React.FC = () => {
           minute: '2-digit',
         }),
         title: takeawayTitle,
-        tags: [],
+        tags: parseHashTags(text),
         content: text,
       });
       hasEditedEntry.current = true;
@@ -287,7 +284,7 @@ const AppInner: React.FC = () => {
         >
           {activeView !== 'chat' && (
             <div key={screenKey} className="flex-1 min-h-0 flex flex-col makth-fade-in">
-              {activeView === 'journal' && loading && entries.length === 0 && !searchQuery && selectedTags.length === 0 ? (
+              {activeView === 'journal' && loading && entries.length === 0 && !searchQuery ? (
                 <div className="flex-1 flex items-center justify-center min-h-[400px]">
                   <WaitMark size={24} label="Loading journals..." />
                 </div>
@@ -295,8 +292,6 @@ const AppInner: React.FC = () => {
                 <JournalView
                   entries={entries}
                   cachedEntries={unfilteredEntries}
-                  font={fontStyle}
-                  fontSize={fontSize}
                   isDark={isDark}
                   isLoadingMore={isLoadingMore}
                   hasMore={hasMore}
@@ -304,7 +299,6 @@ const AppInner: React.FC = () => {
                   onUpdateEntry={(...args) => { hasEditedEntry.current = true; sessionEntryCount.current += 1; return updateEntry(...args); }}
                   onDeleteEntry={handleDeleteEntry}
                   onSaveNewEntry={handleSaveNewEntry}
-                  onStartChat={() => {}}
                   selectedEntryId={selectedEntryId}
                   selectedChatId={activeView === 'journal' ? selectedChatId : null}
                   onSelectEntry={(id, action) => {
@@ -313,12 +307,8 @@ const AppInner: React.FC = () => {
                     updateNavigationState({ selectedEntryId: id, selectedChatId: null }, action);
                   }}
                   searchQuery={searchQuery}
-                  selectedTags={selectedTags}
-                  tagMode={tagMode}
                   sortBy={sortBy}
                   onSearchChange={setSearchQuery}
-                  onSelectedTagsChange={setSelectedTags}
-                  onTagModeChange={setTagMode}
                   onSortByChange={setSortBy}
                 />
               ) : null}

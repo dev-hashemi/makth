@@ -23,9 +23,9 @@ interface ConversationThreadProps {
   emptyPrompt?: string;
   onSendMessage: (content: string) => void;
   onSendEdit?: (content: string, messageIndex: number) => void;
-  onRegenerate?: () => void;
   onStopStreaming: () => void;
-  onRetryOpening?: () => void;
+  onRetry?: () => void;
+  failedContent?: string;
   onSaveTakeaway?: (text: string) => Promise<void>;
   onDismissClosing?: () => void;
   onOpenSourceEntry?: (entryId: string) => void;
@@ -43,9 +43,9 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   emptyPrompt = 'Write a note or question about this passage.',
   onSendMessage,
   onSendEdit,
-  onRegenerate,
   onStopStreaming,
-  onRetryOpening,
+  onRetry,
+  failedContent,
   onSaveTakeaway,
   onDismissClosing,
   onOpenSourceEntry,
@@ -97,7 +97,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
 
   const handleSend = () => {
     const trimmed = input.trim();
-    if (!trimmed || connectionState !== 'connected' || isStreaming) return;
+    if (editingId || !trimmed || connectionState !== 'connected' || isStreaming) return;
     resetScrollLock();
     onSendMessage(trimmed);
     setInput('');
@@ -132,6 +132,10 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
     }
     return -1;
   }, [messages]);
+
+  useEffect(() => {
+    if (editingId && messages[lastUserIdx]?.id !== editingId) setEditingId(null);
+  }, [editingId, lastUserIdx, messages]);
 
   const handleSaveKeep = async () => {
     const trimmed = keepText.trim();
@@ -213,7 +217,6 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 messages={messages}
                 isDark={isDark}
                 isStreaming={isStreaming}
-                isContextLoaded={false}
                 lastUserIdx={lastUserIdx}
                 editingId={editingId}
                 editContent={editContent}
@@ -223,10 +226,9 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 messagesEndRef={messagesEndRef}
                 setEditContent={setEditContent}
                 setEditingId={setEditingId}
-                sendEdit={onSendEdit || (() => {})}
+                sendEdit={onSendEdit}
                 handleCopy={handleCopy}
                 toggleExpand={toggleExpand}
-                regenerate={onRegenerate || (() => {})}
               />
             )}
 
@@ -293,14 +295,17 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
             </div>
           )}
 
+          {error && failedContent && (
+            <p className="max-h-24 overflow-y-auto break-words text-sm text-muted-ink">Unsent: {failedContent}</p>
+          )}
           {error && (
             <div className="mb-2 flex items-center gap-2 text-danger text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="flex-1">{error}</span>
-              {onRetryOpening && messages.every((m) => !m.content) && (
+              {onRetry && (
                 <button
                   type="button"
-                  onClick={onRetryOpening}
+                  onClick={onRetry}
                   className="bg-transparent border-0 p-0 text-xs text-brand-text underline cursor-pointer"
                 >
                   Retry
@@ -323,7 +328,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                     ? 'Connection lost'
                     : 'Disconnected'
               }
-              disabled={connectionState !== 'connected'}
+              disabled={!!editingId || connectionState !== 'connected'}
               className="input-field flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme"
             />
             {isStreaming ? (
@@ -339,7 +344,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
               <button
                 type="button"
                 onClick={handleSend}
-                disabled={!input.trim() || connectionState !== 'connected'}
+                disabled={!!editingId || !input.trim() || connectionState !== 'connected'}
                 aria-label="Send"
                 className="w-[44px] h-[44px] rounded-control flex items-center justify-center shrink-0 text-ink hover:bg-paper/60 bg-transparent border-0 transition-colors cursor-pointer disabled:text-muted-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
               >

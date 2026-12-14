@@ -27,6 +27,8 @@ async def chat_stream(
             chat_id=payload.chat_id,
             message_id=payload.message_id,
             edit_message_index=payload.edit_message_index,
+            expected_message_count=payload.expected_message_count,
+            original_content=payload.original_content,
             open_anchored=payload.open_anchored,
             linked_entry_id=payload.linked_entry_id,
             context_type=payload.context_type,

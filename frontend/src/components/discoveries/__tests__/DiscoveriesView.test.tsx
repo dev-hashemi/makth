@@ -29,28 +29,15 @@ describe('DiscoveriesView Component', () => {
       status: 'ok',
       journey: {
         status: 'empty',
-        totalEntries: 2,
-        totalWords: 150,
         firstEntryDate: '2026-08-01',
         lastEntryDate: '2026-08-05',
-        modelVersion: 0,
       },
       patterns: [],
-      activeThemes: [],
-      moments: [
-        {
-          id: 'first_entry',
-          type: 'first_entry',
-          date: '2026-08-01',
-          title: 'You began your journal',
-          description: 'Your sanctuary journey began.',
-        },
-      ],
     };
 
     (api.get as any).mockResolvedValueOnce(mockEmptyPayload);
 
-    render(<DiscoveriesView onStartChat={vi.fn()} />);
+    render(<DiscoveriesView />);
 
     expect(
       screen.getByText("Looking for threads in what you've written.")
@@ -68,18 +55,13 @@ describe('DiscoveriesView Component', () => {
     expect(screen.queryByText(/You began your journal/i)).not.toBeInTheDocument();
   });
 
-  it('renders active state with pattern cards and triggers onStartChat on Explore this click', async () => {
-    const onStartChatMock = vi.fn();
+  it('renders active state with pattern cards and opens the conversation beside the pattern', async () => {
     const mockActivePayload: DiscoveriesPayload = {
       status: 'ok',
       journey: {
         status: 'active',
-        totalEntries: 25,
-        totalWords: 4500,
         firstEntryDate: '2026-07-01',
         lastEntryDate: '2026-08-30',
-        lastModelUpdate: '2026-08-30T10:00:00Z',
-        modelVersion: 3,
       },
       patterns: [
         {
@@ -95,21 +77,11 @@ describe('DiscoveriesView Component', () => {
           ],
         },
       ],
-      activeThemes: ['mindfulness', 'morning rituals'],
-      moments: [
-        {
-          id: 'm1',
-          type: 'first_entry',
-          date: '2026-07-01',
-          title: 'You began your journal',
-          description: 'First steps.',
-        },
-      ],
     };
 
     (api.get as any).mockResolvedValueOnce(mockActivePayload);
 
-    render(<DiscoveriesView onStartChat={onStartChatMock} />);
+    render(<DiscoveriesView />);
 
     await waitFor(() => {
       expect(
@@ -130,18 +102,7 @@ describe('DiscoveriesView Component', () => {
 
     const exploreButton = screen.getByRole('button', { name: /Explore in chat/i });
     fireEvent.click(exploreButton);
-
-
-    expect(onStartChatMock).toHaveBeenCalledTimes(1);
-    expect(onStartChatMock).toHaveBeenCalledWith(
-      'In your writing, you often explore quiet sensory moments.',
-      [
-        {
-          entryId: 'e123',
-          quote: 'I felt peaceful walking in the morning sun.',
-          entryDate: '2026-08-25',
-        },
-      ]
-    );
+    expect(await screen.findByRole('complementary', { name: 'Conversation about this passage' })).toBeVisible();
+    expect(screen.getByText('About this pattern')).toBeVisible();
   });
 });

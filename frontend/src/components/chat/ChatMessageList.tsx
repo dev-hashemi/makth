@@ -1,6 +1,5 @@
 import React from 'react';
-import { Pencil, ChevronDown, ChevronUp, RotateCw } from 'lucide-react';
-import { features } from '@/config/features';
+import { Pencil, ChevronDown, ChevronUp } from 'lucide-react';
 import { WaitMark } from '@components/common';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { CopyButton } from './CopyButton';
@@ -10,7 +9,6 @@ interface ChatMessageListProps {
   messages: ChatMessage[];
   isDark: boolean;
   isStreaming: boolean;
-  isContextLoaded: boolean;
   lastUserIdx: number;
   editingId: string | null;
   editContent: string;
@@ -20,10 +18,9 @@ interface ChatMessageListProps {
   messagesEndRef: React.RefObject<HTMLDivElement>;
   setEditContent: (val: string) => void;
   setEditingId: (id: string | null) => void;
-  sendEdit: (content: string, lastUserIdx: number) => void;
+  sendEdit?: (content: string, lastUserIdx: number) => void;
   handleCopy: (id: string, content: string) => void;
   toggleExpand: (id: string) => void;
-  regenerate: () => void;
 }
 
 const COLLAPSE_THRESHOLD = 280;
@@ -32,7 +29,6 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   messages,
   isDark,
   isStreaming,
-  isContextLoaded,
   lastUserIdx,
   editingId,
   editContent,
@@ -45,18 +41,18 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   sendEdit,
   handleCopy,
   toggleExpand,
-  regenerate,
 }) => {
   return (
     <div className="py-5 space-y-5">
-      {isContextLoaded && messages.length > 0 && (
-        <p className="text-[12px] text-muted-ink m-0">
-          Journals loaded
-        </p>
-      )}
       {messages.map((msg, idx) => {
         const isLastUserMsg = idx === lastUserIdx;
-        const isLastAssistant = idx === messages.length - 1 && msg.role === 'assistant' && lastUserIdx !== -1;
+        const canSave = !!editContent.trim() && editContent.trim() !== msg.content.trim() && !isStreaming;
+        const saveEdit = () => {
+          if (!canSave || !sendEdit || !isLastUserMsg) return;
+          sendEdit(editContent.trim(), idx);
+          setEditingId(null);
+          setEditContent('');
+        };
         return (
           <div
             key={msg.id}
@@ -64,18 +60,18 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
           >
             {msg.role === 'user' ? (
               <div className="flex flex-col items-start gap-1 w-full">
-                {features.chatEditRegenerate && editingId === msg.id ? (
+                {isLastUserMsg && editingId === msg.id ? (
                   <div className="rounded-control border border-line bg-panel p-3 w-full">
                     <textarea
+                      aria-label="Edit last message"
+                      maxLength={10000}
                       ref={editInputRef}
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
+                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                           e.preventDefault();
-                          sendEdit(editContent, lastUserIdx);
-                          setEditingId(null);
-                          setEditContent('');
+                          saveEdit();
                         }
                         if (e.key === 'Escape') {
                           setEditingId(null);
@@ -95,14 +91,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          sendEdit(editContent, lastUserIdx);
-                          setEditingId(null);
-                          setEditContent('');
-                        }}
+                        disabled={!canSave}
+                        onClick={saveEdit}
                         className="btn-primary text-xs px-3 py-1 rounded-control"
                       >
-                        Save
+                        Save and resend
                       </button>
                     </div>
                   </div>
@@ -131,12 +124,12 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     {editingId !== msg.id && (
                       <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
                     )}
-                    {features.chatEditRegenerate && isLastUserMsg && !editingId && !isStreaming && (
+                    {sendEdit && isLastUserMsg && !editingId && !isStreaming && (
                       <button
                         type="button"
                         onClick={() => { setEditingId(msg.id); setEditContent(msg.content); }}
-                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
-                        title="Edit"
+                        className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-2.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
+                        title="Edit last message"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -156,16 +149,6 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 {msg.content && (
                   <div className="flex items-center gap-0.5">
                     <CopyButton messageId={msg.id} content={msg.content} copiedId={copiedId} onCopy={handleCopy} />
-                    {features.chatEditRegenerate && isLastAssistant && !isStreaming && (
-                      <button
-                        type="button"
-                        onClick={regenerate}
-                        className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
-                        title="Regenerate"
-                      >
-                        <RotateCw className="w-3.5 h-3.5" />
-                      </button>
-                    )}
                   </div>
                 )}
               </div>

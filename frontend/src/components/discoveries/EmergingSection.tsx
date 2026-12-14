@@ -4,14 +4,12 @@ import { detectRTL } from '@utils/textDirection';
 
 interface EmergingSectionProps {
   patterns: PatternCard[];
-  activeThemes: string[];
   onStartChat: (insight: string, excerpts?: PatternExcerpt[]) => void;
   onOpenEntry?: (entryId: string) => void;
 }
 
 export const EmergingSection: React.FC<EmergingSectionProps> = ({
   patterns,
-  activeThemes: _activeThemes,
   onStartChat,
   onOpenEntry,
 }) => {

@@ -179,6 +179,68 @@ test.describe('Journal CRUD', () => {
       { timeout: 5000 }
     ).toBe('Morning Walk');
 
-    // Note: Tag filter UI (Show Filters, tag chips, OR/AND toggle) is flagged off via features.tagUI=false.
+    await searchInput.fill('#');
+    await page.getByRole('option', { name: '#morning 2' }).click();
+    await expect(searchInput).toHaveValue('#morning ');
+    await expect(page.locator('h2')).toHaveCount(2);
+    await searchInput.fill('peaceful #morning #nature');
+    await expect(page.locator('h2')).toHaveCount(1);
+    await expect(page.locator('h2')).toHaveText('Morning Walk');
+    await searchInput.fill('#work #morning');
+    await expect(page.getByText('No journals match your search.')).toBeVisible();
+  });
+
+  test('keeps existing tags absent from the prose and saves Persian hashtags', async ({ page }) => {
+    const created = await page.request.post('/api/v0/journals', {
+      data: {
+        title: 'Older entry', tags: ['legacy'],
+        content_json: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }] },
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+    const { id } = await created.json();
+    await page.reload();
+    await dismissAlphaModal(page);
+    await page.getByRole('heading', { name: 'Older entry' }).click();
+    await page.locator('.ProseMirror').fill('After #خانه‌ام');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Back to journal' }).click();
+    await expect.poll(async () => {
+      const response = await page.request.get('/api/v0/journals/' + id);
+      return (await response.json()).tags.sort();
+    }).toEqual(['legacy', 'خانه‌ام']);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const search = page.getByLabel('Search your journal');
+    await search.fill('#legacy #خ');
+    await expect(page.getByRole('option', { name: /خانه‌ام/ })).toBeVisible();
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(search).toHaveValue('#legacy #خانه‌ام ');
+    await expect(page.getByRole('heading', { name: 'Older entry' })).toBeVisible();
+  });
+
+  test('suggests hashtags without intercepting Markdown headings', async ({ page }) => {
+    await createJournalEntry(page, 'First entry', 'Planning #weekend');
+    await page.getByRole('button', { name: 'Write', exact: true }).click();
+    const editor = page.locator('.ProseMirror');
+    await editor.click();
+    const menu = page.getByRole('group', { name: 'Hashtag suggestions' });
+    await page.keyboard.type('#');
+    await expect(menu).toHaveCount(0);
+    await page.keyboard.type(' Heading');
+    await expect(editor.locator('h1')).toHaveText('Heading');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('#we');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(editor).toContainText('#weekend');
+    await page.keyboard.type('more #');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await page.keyboard.type('we');
+    await menu.getByRole('button', { name: '#weekend' }).click();
+    await expect(editor).toContainText('#weekend more #weekend');
   });
 });

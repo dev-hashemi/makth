@@ -10,7 +10,6 @@ export interface JournalEntry {
   content: string;
   content_json?: JSONContent;
   content_text?: string;
-  mood?: string;
   isNew?: boolean;
   created_at?: string;
   updated_at?: string;

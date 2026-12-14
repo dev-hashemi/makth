@@ -5,9 +5,7 @@ export const initialChatState: ChatState = {
   messages: [],
   connectionState: 'disconnected',
   isStreaming: false,
-  isContextLoaded: false,
   error: null,
-  resumed: false,
 };
 
 export type ChatAction =
@@ -17,12 +15,11 @@ export type ChatAction =
   | { type: 'RESET' }
   | { type: 'CONTEXT_LOADED'; chatId: string | null }
   | { type: 'STREAM_TOKEN'; content: string }
-  | { type: 'STREAM_DONE'; chatId?: string; aborted?: boolean }
+  | { type: 'STREAM_DONE'; chatId?: string }
   | { type: 'STREAM_ERROR'; error: string }
   | { type: 'SET_MESSAGE_STATUS'; messageId: string; status: ChatMessage['status'] }
   | { type: 'APPEND_MESSAGE'; userMsg: ChatMessage; placeholder: ChatMessage; truncateTo?: number }
   | { type: 'START_ASSISTANT_PLACEHOLDER'; placeholder: ChatMessage }
-  | { type: 'STOP_STREAMING' }
   | { type: 'LOAD_MESSAGES'; messages: ChatMessage[] };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -31,7 +28,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, connectionState: 'connected', error: null };
 
     case 'DISCONNECTED':
-      return { ...state, connectionState: 'disconnected', isStreaming: false, isContextLoaded: false };
+      return { ...state, connectionState: 'disconnected', isStreaming: false };
 
     case 'FAILED':
       return { ...state, connectionState: 'failed', error: action.error };
@@ -40,7 +37,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...initialChatState };
 
     case 'CONTEXT_LOADED':
-      return { ...state, chatId: action.chatId, isContextLoaded: true, error: null, resumed: false };
+      return { ...state, chatId: action.chatId, error: null };
 
     case 'STREAM_TOKEN':
       return {
@@ -58,12 +55,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...state,
         messages: state.messages.map(m =>
           m.id === 'streaming' && m.role === 'assistant'
-            ? { ...m, id: crypto.randomUUID(), aborted: action.aborted }
+            ? { ...m, id: crypto.randomUUID() }
             : m
         ),
         chatId: action.chatId ?? state.chatId,
         isStreaming: false,
-        resumed: false,
       };
 
     case 'STREAM_ERROR':
@@ -90,7 +86,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ],
         isStreaming: true,
         error: null,
-        resumed: false,
       };
 
     case 'START_ASSISTANT_PLACEHOLDER':
@@ -99,23 +94,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         messages: [...state.messages, action.placeholder],
         isStreaming: true,
         error: null,
-        resumed: false,
-      };
-
-    case 'STOP_STREAMING':
-      return {
-        ...state,
-        messages: state.messages.reduce<ChatMessage[]>((acc, m) => {
-          if (m.id === 'streaming') {
-            if (m.content) {
-              acc.push({ ...m, id: crypto.randomUUID(), aborted: true });
-            }
-          } else {
-            acc.push(m);
-          }
-          return acc;
-        }, []),
-        isStreaming: false,
       };
 
     case 'LOAD_MESSAGES':

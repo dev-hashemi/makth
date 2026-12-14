@@ -1,6 +1,5 @@
 import React from 'react';
 import { ViewType } from '@/types';
-import { features } from '@/config/features';
 import { useShell } from '@/contexts/ShellContext';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { Lockup, Mark } from '@components/common';
@@ -18,7 +17,6 @@ interface AppShellProps {
 const NAV_ITEMS: { view: ViewType; label: string }[] = [
   { view: 'journal', label: 'Journal' },
   { view: 'discoveries', label: 'Patterns' },
-  ...(features.standaloneChatNav ? [{ view: 'chat' as ViewType, label: 'Chat' }] : []),
   { view: 'settings', label: 'Settings' },
 ];
 

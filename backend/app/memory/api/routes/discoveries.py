@@ -10,7 +10,6 @@ from app.memory.api.schemas.discoveries import (
     JourneyStateResponse,
     PatternCardResponse,
     PatternExcerptResponse,
-    MomentItemResponse,
 )
 
 router = APIRouter(prefix="/discoveries", tags=["discoveries"])
@@ -25,7 +24,6 @@ async def get_discoveries(
     user_id = str(current_user.id)
     user_model = await user_model_repo.find_by_user_id(user_id)
 
-    total_entries = await journal_repo.count_by_user(user_id)
     first_journal = await journal_repo.find_first_by_user(user_id)
     latest_journal = await journal_repo.find_latest_by_user(user_id)
 
@@ -40,32 +38,8 @@ async def get_discoveries(
         else None
     )
 
-    total_words = 0
-    if total_entries > 0:
-        total_words = await journal_repo.sum_words_by_user(user_id)
-
     model_version = user_model.version if user_model else 0
-    last_model_update = (
-        user_model.updatedAt.isoformat()
-        if (user_model and user_model.updatedAt)
-        else None
-    )
-
     patterns_response: list[PatternCardResponse] = []
-    active_themes: list[str] = []
-    moments: list[MomentItemResponse] = []
-
-    if first_journal and first_journal.created_at:
-        moments.append(
-            MomentItemResponse(
-                id="first_entry",
-                type="first_entry",
-                date=first_journal.created_at.strftime("%Y-%m-%d"),
-                title="You began your journal",
-                description="Your sanctuary journey began with your first entry.",
-            )
-        )
-
     if user_model:
         for idx, p in enumerate(user_model.patterns):
             if not p.source_excerpts:
@@ -87,40 +61,18 @@ async def get_discoveries(
                 )
             )
 
-        if patterns_response:
-            active_themes = user_model.activeThemes
-
-        if user_model.createdAt and patterns_response:
-            moments.append(
-                MomentItemResponse(
-                    id=f"baseline_ready_{user_model.version}",
-                    type="baseline_ready",
-                    date=user_model.createdAt.strftime("%Y-%m-%d"),
-                    title="Your first baseline reading formed",
-                    description="Patterns and reflections began emerging from your practice.",
-                )
-            )
-
     has_model_output = len(patterns_response) > 0
     journey_status = "active" if has_model_output else "empty"
 
     journey = JourneyStateResponse(
         status=journey_status,
-        totalEntries=total_entries,
-        totalWords=total_words,
         firstEntryDate=first_entry_date,
         lastEntryDate=last_entry_date,
-        lastModelUpdate=last_model_update if has_model_output else None,
-        modelVersion=model_version,
     )
-
-    moments.sort(key=lambda m: m.date)
 
     return DiscoveriesResponse(
         status="ok",
         journey=journey,
         patterns=patterns_response,
-        activeThemes=active_themes,
-        moments=moments,
     )
 

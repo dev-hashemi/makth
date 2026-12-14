@@ -26,7 +26,6 @@ describe('Chat v2 components and flows', () => {
 
   const baseProps = {
     isDark: false,
-    isContextLoaded: false,
     lastUserIdx: 0,
     editingId: null,
     editContent: '',
@@ -39,7 +38,6 @@ describe('Chat v2 components and flows', () => {
     sendEdit: vi.fn(),
     handleCopy: vi.fn(),
     toggleExpand: vi.fn(),
-    regenerate: vi.fn(),
   };
 
   it('renders user messages in ink without .content-typography and indents assistant replies 40px without copy while thinking', () => {

@@ -1,52 +1,27 @@
+import { tagPrefix } from '@utils/tagUtils';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Tag, Search, CloudOff, UnfoldVertical, Settings2 } from 'lucide-react';
-import { JournalEntry, FontStyle, ContentFontSize } from '@/types';
-import { features } from '@/config/features';
+import { Search, CloudOff } from 'lucide-react';
+import { JournalEntry } from '@/types';
 import { Mark, WaitMark } from '@components/common';
 import { getUnsyncedEntriesSnapshot, subscribeUnsyncedChanges } from '@utils/offlineStorage';
-import { formatTagStyle } from '@utils/tagUtils';
 import { detectRTL, detectLineDirection } from '@utils/textDirection';
 import { getEntryDateParts } from './dateUtils';
 
 type SortOption = 'date-desc' | 'date-asc';
-type TagMode = 'or' | 'and';
 
 interface JournalTimelineProps {
   echo?: React.ReactNode;
   entries: JournalEntry[];
-  allTags: string[];
-  tagColorMap: Record<string, string | null>;
-  font: FontStyle;
-  fontSize: ContentFontSize;
+  suggestions: { name: string; count: number }[];
   searchQuery: string;
-  selectedTags: string[];
-  tagMode: TagMode;
   sortBy: SortOption;
-  showFilters: boolean;
   onSearchChange: (query: string) => void;
-  onTagToggle: (tag: string) => void;
-  onTagModeChange: (mode: TagMode) => void;
   onSortByChange: (sort: SortOption) => void;
-  onFilterToggle: () => void;
-  onClearFilters: () => void;
-  onManageTags: () => void;
   onSelectEntry: (id: number | string) => void;
   onNewEntry: () => void;
-  onStartChat: (entry: JournalEntry) => void;
-  onDeleteEntry: (id: number | string) => void;
   isLoadingMore: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
-}
-
-function getContrastTextColor(hexColor: string): string {
-  const hex = hexColor.replace('#', '');
-  if (hex.length !== 6) return '#ffffff';
-  const r = parseInt(hex.substring(0, 2), 16);
-  const g = parseInt(hex.substring(2, 4), 16);
-  const b = parseInt(hex.substring(4, 6), 16);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 140 ? '#1e293b' : '#ffffff';
 }
 
 function escapeRegExp(value: string): string {
@@ -77,35 +52,47 @@ function renderContentPreview(text: string, query: string): React.ReactNode {
 export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   echo,
   entries,
-  allTags,
-  tagColorMap,
-  font: _font,
-  fontSize: _fontSize,
+  suggestions,
   searchQuery,
-  selectedTags,
-  tagMode,
   sortBy,
-  showFilters,
   onSearchChange,
-  onTagToggle,
-  onTagModeChange,
   onSortByChange,
-  onFilterToggle,
-  onClearFilters,
-  onManageTags,
   onSelectEntry,
   onNewEntry,
-  onStartChat: _onStartChat,
-  onDeleteEntry: _onDeleteEntry,
   isLoadingMore,
   hasMore,
   onLoadMore,
 }) => {
-  const MAX_VISIBLE_TAGS = 4;
-  const hasActiveFilters = searchQuery.trim() !== '' || selectedTags.length > 0;
+  const hasActiveFilters = searchQuery.trim() !== '';
   const [searchOpen, setSearchOpen] = useState(() => searchQuery.trim() !== '');
   const isSearchOpen = searchOpen || searchQuery.trim() !== '';
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [active, setActive] = useState(-1);
+  const prefix = suggesting ? tagPrefix(searchQuery, true) : null;
+  const matches = prefix === null ? [] : suggestions.filter(tag => tag.name.startsWith(prefix.toLowerCase()));
+  const choose = (name: string) => {
+    if (prefix === null) return;
+    onSearchChange(searchQuery.slice(0, -prefix.length - 1) + '#' + name + ' ');
+    setSuggesting(false);
+    searchInputRef.current?.focus();
+  };
+
+  const handleKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!matches.length || event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setSuggesting(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = Math.max(0, Math.min(matches.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1)));
+      setActive(next);
+      document.getElementById('search-tag-' + next)?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter' && matches[active]) {
+      event.preventDefault();
+      choose(matches[active].name);
+    }
+  };
   const sentinelRef = useRef<HTMLDivElement>(null);
   const unsyncedMap = useSyncExternalStore(
     subscribeUnsyncedChanges,
@@ -174,11 +161,45 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
               ref={searchInputRef}
               type="search"
               value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              role="combobox"
+              aria-expanded={matches.length > 0}
+              aria-controls={matches.length ? 'search-tags' : undefined}
+              aria-activedescendant={matches[active] ? 'search-tag-' + active : undefined}
+              aria-autocomplete="list"
+              onChange={e => {
+                setActive(-1);
+                setSuggesting(e.target.selectionStart === e.target.value.length);
+                onSearchChange(e.target.value);
+              }}
+              onSelect={e => {
+                if (e.currentTarget.selectionStart !== searchQuery.length) setSuggesting(false);
+              }}
+              onBlur={() => setSuggesting(false)}
+              onKeyDown={handleKey}
               autoComplete="off"
               className="input-field min-h-[44px] w-full px-3 py-2 text-[16px] font-normal text-ink"
             />
           </label>
+          {matches.length > 0 && (
+            <div id="search-tags" role="listbox" aria-label="Hashtags" className="max-h-56 overflow-y-auto rounded-menu bg-panel border border-line">
+              {matches.map(({ name, count }, i) => (
+                <button
+                  id={'search-tag-' + i}
+                  type="button"
+                  tabIndex={-1}
+                  key={name}
+                  role="option"
+                  aria-selected={active === i}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => choose(name)}
+                  className="flex w-full items-center justify-between gap-2 px-3 h-11 text-ink hover:bg-paper aria-selected:bg-paper"
+                >
+                  <bdi className="truncate">#{name}</bdi>
+                  <span className="text-muted-ink text-sm">{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex gap-1" role="group" aria-label="Sort order">
             <button
@@ -206,83 +227,6 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
               Oldest first
             </button>
           </div>
-        </div>
-      )}
-
-      {features.tagUI && (
-        <div className="mb-6">
-          <button
-            type="button"
-            onClick={onFilterToggle}
-            className="text-[13px] text-muted-ink hover:text-ink transition-colors"
-          >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
-          </button>
-
-          {showFilters && (
-            <div className="mt-3 p-4 rounded-menu bg-panel space-y-3">
-              {allTags.length > 0 && (
-                <div>
-                  <label className="text-xs font-medium text-muted-ink mb-1 block">
-                    Filter by Tags
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {allTags.map((tag) => {
-                      const color = tagColorMap[tag];
-                      const isSelected = selectedTags.includes(tag);
-                      const textColor = isSelected && color ? getContrastTextColor(color) : undefined;
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => onTagToggle(tag)}
-                          className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
-                            isSelected
-                              ? color ? '' : 'btn-primary'
-                              : 'bg-paper text-muted-ink hover:text-ink'
-                          }`}
-                          style={isSelected && color ? { backgroundColor: color, color: textColor } : {}}
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedTags.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 mt-2">
-                      <button
-                        type="button"
-                        onClick={() => onTagModeChange(tagMode === 'or' ? 'and' : 'or')}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs text-muted-ink hover:text-ink"
-                      >
-                        <UnfoldVertical className="w-3 h-3" />
-                        {tagMode === 'or' ? 'Match any (OR)' : 'Match all (AND)'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onClearFilters}
-                        className="text-xs text-muted-ink hover:underline"
-                      >
-                        Clear filters
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-              {allTags.length > 0 && (
-                <div className="pt-2 border-t border-line">
-                  <button
-                    type="button"
-                    onClick={onManageTags}
-                    className="flex items-center gap-2 text-xs text-muted-ink hover:text-ink transition-colors"
-                  >
-                    <Settings2 className="w-3 h-3" />
-                    Manage Tags
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -341,31 +285,6 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   </span>
                 </span>
 
-                {features.tagUI && entry.tags && entry.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 my-1.5">
-                    {entry.tags.slice(0, MAX_VISIBLE_TAGS).map((tag, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTagToggle(tag);
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs hover:opacity-90 transition-opacity"
-                        style={formatTagStyle(tagColorMap[tag])}
-                      >
-                        <Tag className="w-3 h-3" />
-                        {tag}
-                      </button>
-                    ))}
-                    {entry.tags.length > MAX_VISIBLE_TAGS && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs text-muted-ink">
-                        +{entry.tags.length - MAX_VISIBLE_TAGS}
-                      </span>
-                    )}
-                  </div>
-                )}
-
                 {entry.content && (
                   <p
                     className="m-0 text-[16px] leading-[1.6] text-ink line-clamp-1"
@@ -388,30 +307,13 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                     {monthLabel}
                   </div>
                 )}
-                {features.tagUI ? (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectEntry(entry.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectEntry(entry.id);
-                      }
-                    }}
-                    className="group block w-full text-start bg-transparent border-0 p-0 mb-[28px] text-ink cursor-pointer"
-                  >
-                    {rowInner}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelectEntry(entry.id)}
-                    className="group block w-full text-start bg-transparent border-0 p-0 mb-[28px] text-ink cursor-pointer"
-                  >
-                    {rowInner}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onSelectEntry(entry.id)}
+                  className="group block w-full text-start bg-transparent border-0 p-0 mb-[28px] text-ink cursor-pointer"
+                >
+                  {rowInner}
+                </button>
               </React.Fragment>
             );
           })}

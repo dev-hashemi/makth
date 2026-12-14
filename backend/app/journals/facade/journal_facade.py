@@ -1,4 +1,3 @@
-import re
 from datetime import datetime
 from typing import Any, Dict, Optional
 
@@ -8,6 +7,7 @@ from app.journals.config import JournalModuleConfig
 from app.journals.db.models import Journal
 from app.journals.db.repository import JournalRepository
 from app.journals.db.tag_repository import TagRepository
+from app.journals.utils.tag_names import valid_tag_characters
 from app.journals.utils.tiptap_parser import extract_text_from_tiptap_json
 
 
@@ -162,7 +162,7 @@ class JournalFacade:
                 raise ValueError(
                     f"Tag '{tag[:20]}...' exceeds maximum length of {self.config.max_tag_length} characters"
                 )
-            if not re.match(r'^[\w\s-]+$', tag):
+            if not valid_tag_characters(tag):
                 raise ValueError(
                     f"Tag '{tag}' contains invalid characters. Only letters, numbers, spaces, underscores, and hyphens are allowed."
                 )

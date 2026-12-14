@@ -97,7 +97,7 @@ Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and
 ### SSE Streaming
 - **Chat** (`POST /api/v0/chat/stream`) — stream AI chat responses via Server-Sent Events
 
-  **Request:** `{ "content": "...", "chat_id": "<id>", "message_id": "<uuid>", "edit_message_index": <int>, "open_anchored": <bool>, "linked_entry_id": "<id>", "context_type": "journal|pattern|echo", "source_title": "...", "source_quote": "...", "source_date": "..." }`
+  **Request:** `{ "content": "...", "chat_id": "<id>", "message_id": "<uuid>", "expected_message_count": <int>, "edit_message_index": <int>, "original_content": "...", "open_anchored": <bool>, "linked_entry_id": "<id>", "context_type": "journal|pattern|echo", "source_title": "...", "source_quote": "...", "source_date": "..." }`
   **Events:** `context_loaded` → `ack` → `token`* → `done` | `error`
 
   Authenticated via HttpOnly `access_token` cookie. Cancel by aborting the HTTP request.

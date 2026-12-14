@@ -73,10 +73,7 @@ describe('Journal Title Handling & Best Practices', () => {
       render(
         <JournalPage
           entry={mockEntry}
-          font="serif"
-          fontSize="medium"
           onDelete={vi.fn()}
-          onChat={vi.fn()}
           onBack={vi.fn()}
         />
       );
@@ -90,10 +87,7 @@ describe('Journal Title Handling & Best Practices', () => {
       render(
         <JournalPage
           entry={{ ...mockEntry, title: '' }}
-          font="serif"
-          fontSize="medium"
           onDelete={vi.fn()}
-          onChat={vi.fn()}
           onBack={vi.fn()}
         />
       );
@@ -129,26 +123,13 @@ describe('Journal Title Handling & Best Practices', () => {
       render(
         <JournalTimeline
           entries={testEntries}
-          allTags={[]}
-          tagColorMap={{}}
-          font="serif"
-          fontSize="medium"
+          suggestions={[]}
           searchQuery=""
-          selectedTags={[]}
-          tagMode="or"
           sortBy="date-desc"
-          showFilters={false}
           onSearchChange={vi.fn()}
-          onTagToggle={vi.fn()}
-          onTagModeChange={vi.fn()}
           onSortByChange={vi.fn()}
-          onFilterToggle={vi.fn()}
-          onClearFilters={vi.fn()}
-          onManageTags={vi.fn()}
           onSelectEntry={vi.fn()}
           onNewEntry={vi.fn()}
-          onStartChat={vi.fn()}
-          onDeleteEntry={vi.fn()}
           isLoadingMore={false}
           hasMore={false}
           onLoadMore={vi.fn()}

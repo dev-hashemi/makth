@@ -6,14 +6,10 @@ import { api } from '@/utils/api';
 
 interface ThemeContextValue {
   mode: Mode;
-  accent: Accent;
-  fontStyle: FontStyle;
   fontSize: ContentFontSize;
   resolvedMode: 'light' | 'dark';
 
   setMode: (m: Mode) => void;
-  setAccent: (a: Accent) => void;
-  setFontStyle: (f: FontStyle) => void;
   setFontSize: (s: ContentFontSize) => void;
   syncFromRemote: () => Promise<void>;
   resetToDefaults: () => void;
@@ -156,8 +152,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const applyTokens = useCallback(() => {
     const tokens = buildThemeTokens({
       mode: settings.mode,
-      accent: settings.accent,
-      fontStyle: settings.fontStyle,
       fontSize: settings.fontSize,
     });
 
@@ -167,8 +161,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
 
     root.setAttribute('data-mode', resolvedMode);
-    root.setAttribute('data-accent', settings.accent);
-    root.setAttribute('data-font-style', settings.fontStyle);
     root.setAttribute('data-font-size', settings.fontSize);
 
     root.style.colorScheme = resolvedMode;
@@ -204,13 +196,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const ctx = useMemo<ThemeContextValue>(() => ({
     mode: settings.mode,
-    accent: settings.accent,
-    fontStyle: settings.fontStyle,
     fontSize: settings.fontSize,
     resolvedMode,
     setMode: (m) => setter('mode', m),
-    setAccent: (a) => setter('accent', a),
-    setFontStyle: (f) => setter('fontStyle', f),
     setFontSize: (s) => setter('fontSize', s),
     syncFromRemote,
     resetToDefaults,

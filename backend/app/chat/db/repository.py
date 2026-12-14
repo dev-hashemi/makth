@@ -121,30 +121,25 @@ class ChatRepository:
             )
             return chat
 
-    async def truncate_messages(
-        self,
-        chat_id: PydanticObjectId,
-        user_id: str,
-        keep_count: int,
+    async def save_turn(
+        self, chat: Chat, keep: int, additions: list[ChatMessage], title: str
     ) -> Optional[Chat]:
-        with repository_errors(
-            logger, "chat_truncate_failed", "truncate chat messages", chat_id=str(chat_id)
-        ):
-            chat = await self.model.find_one(
-                {"_id": chat_id, "user_id": user_id}
-            ).update(
-                {"$push": {"messages": {"$each": [], "$slice": keep_count}}, "$set": {"updated_at": datetime.now(timezone.utc)}},
-                response_type=UpdateResponse.NEW_DOCUMENT,
+        """Commit the turn only if the loaded conversation is still current."""
+        with repository_errors(logger, "chat_turn_failed", "save chat turn", chat_id=str(chat.id)):
+            query = {
+                "_id": chat.id,
+                "user_id": chat.user_id,
+                "updated_at": chat.updated_at,
+                "messages": {"$size": len(chat.messages)},
+            }
+            updates = {"updated_at": datetime.now(timezone.utc), "title": title}
+            for index, message in enumerate(additions, start=keep):
+                updates[f"messages.{index}"] = message.model_dump()
+            if keep < len(chat.messages):
+                query[f"messages.{keep}.content"] = chat.messages[keep].content
+            return await self.model.find_one(query).update(
+                {"$set": updates}, response_type=UpdateResponse.NEW_DOCUMENT
             )
-            if not chat:
-                return None
-
-            logger.info(
-                "chat_messages_truncated",
-                chat_id=str(chat_id),
-                kept=keep_count,
-            )
-            return chat
 
     async def update_title(
         self,

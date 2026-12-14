@@ -65,6 +65,64 @@ test.describe('Anchored Chat & Past conversations flows', () => {
     await expect(textarea).toHaveValue('');
   });
 
+  test('keeps an acknowledged message visible and reuses its ID after interruption', async ({ page }) => {
+    const panel = await openEntryExploreInChat(page, 'Rain', 'The rain stopped.');
+    const send = panel.getByRole('button', { name: 'Send', exact: true });
+    await expect(send).toBeAttached({ timeout: 25000 });
+    const ids: string[] = [];
+    await page.route('**/chat/stream', async route => {
+      const { message_id } = route.request().postDataJSON();
+      ids.push(message_id);
+      const ack = JSON.stringify({ message_id, saved: true });
+      const end = ids.length === 1
+        ? 'event: error\ndata: {"content":"Interrupted"}\n\n'
+        : 'event: token\ndata: {"content":"A reply"}\n\nevent: done\ndata: {}\n\n';
+      await route.fulfill({ contentType: 'text/event-stream', body: 'event: ack\ndata: ' + ack + '\n\n' + end });
+    });
+    await panel.getByPlaceholder('Type a message...').fill('I stayed outside.');
+    await send.click();
+    const retry = panel.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    const message = panel.getByText('I stayed outside.', { exact: true });
+    await expect(message).toBeVisible();
+    await retry.click();
+    await expect(panel.getByText('A reply')).toBeVisible();
+    await expect(message).toHaveCount(1);
+    expect(ids[0]).toBeTruthy();
+    expect(ids).toEqual([ids[0], ids[0]]);
+  });
+
+  test('retries a failed correction and persists just the latest edit', async ({ page }) => {
+    const panel = await openEntryExploreInChat(page, 'The walk', 'We walked home.');
+    const send = panel.getByRole('button', { name: 'Send', exact: true });
+    const edit = panel.getByRole('button', { name: 'Edit last message' });
+    for (const message of ['We talked.', 'I was worried.']) {
+      await expect(send).toBeAttached({ timeout: 25000 });
+      await panel.getByPlaceholder('Type a message...').fill(message);
+      await send.click();
+      await expect(edit).toHaveCount(1, { timeout: 25000 });
+    }
+    await edit.click();
+    const save = panel.getByRole('button', { name: 'Save and resend' });
+    await expect(save).toBeDisabled();
+    await panel.getByLabel('Edit last message').fill('She was worried.');
+    await page.route('**/chat/stream', route => route.abort(), { times: 1 });
+    await save.click();
+    await expect(panel.getByText('I was worried.', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Retry' }).click();
+    await expect(edit).toHaveCount(1, { timeout: 25000 });
+    await expect(panel.getByText('She was worried.', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+    await page.reload();
+    await dismissAlphaModal(page);
+    const linked = page.getByRole('region', { name: 'Conversations about this entry' });
+    await linked.getByText('We talked.').click();
+    await expect(panel.getByText('We talked.', { exact: true })).toHaveCount(1);
+    await expect(panel.getByText('She was worried.', { exact: true })).toHaveCount(1);
+    await expect(panel.getByText('I was worried.', { exact: true })).toHaveCount(0);
+    await expect(edit).toHaveCount(1);
+  });
+
   test('closes anchored panel into keep-reflection flow and saves a follow-up journal entry', async ({ page }) => {
     const panel = await openEntryExploreInChat(
       page,
@@ -82,8 +140,14 @@ test.describe('Anchored Chat & Past conversations flows', () => {
     await panel.getByRole('button', { name: 'Close conversation' }).click();
     const keepField = panel.getByLabel('Anything you want to keep?');
     await expect(keepField).toBeVisible();
-    await keepField.fill('Hearing no hurts less than hanging in limbo.');
+    await keepField.fill('Hearing no hurts less than hanging in limbo. #waiting');
+    const saved = page.waitForResponse(response =>
+      response.url().endsWith('/journals') && response.request().method() === 'POST'
+      && response.request().postDataJSON().title?.includes('#waiting'),
+    );
     await panel.getByRole('button', { name: 'Save as an entry' }).click();
+    const entry = await saved;
+    expect((await entry.json()).tags).toContain('waiting');
 
     await expect(panel).toHaveCount(0);
 

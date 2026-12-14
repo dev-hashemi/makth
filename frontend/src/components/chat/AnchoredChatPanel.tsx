@@ -14,9 +14,11 @@ interface AnchoredChatPanelProps {
   connectionState: ConnectionState;
   error: string | null;
   onClose: () => void;
+  onSendEdit?: (content: string, index: number) => void;
   onSendMessage: (content: string) => void;
   onStopStreaming: () => void;
-  onRetryOpening?: () => void;
+  onRetry?: () => void;
+  failedContent?: string;
   onSaveTakeaway?: (text: string) => Promise<void>;
   onOpenSourceEntry?: (entryId: string) => void;
 }
@@ -32,8 +34,10 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
   error,
   onClose,
   onSendMessage,
+  onSendEdit,
   onStopStreaming,
-  onRetryOpening,
+  onRetry,
+  failedContent,
   onSaveTakeaway,
   onOpenSourceEntry,
 }) => {
@@ -113,7 +117,9 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
         isClosingFlow={isClosingFlow}
         onSendMessage={onSendMessage}
         onStopStreaming={onStopStreaming}
-        onRetryOpening={onRetryOpening}
+        onRetry={onRetry}
+        failedContent={failedContent}
+        onSendEdit={onSendEdit}
         onSaveTakeaway={onSaveTakeaway ? handleSaveTakeaway : undefined}
         onDismissClosing={handleDismissClosing}
         onOpenSourceEntry={onOpenSourceEntry}

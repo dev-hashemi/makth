@@ -55,7 +55,7 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
           </div>
           <h3 className="text-base font-bold text-primary mb-1">Thanks!</h3>
           <p className="text-sm text-secondary mb-3">
-            Want to share more? Tap 'Help us improve' anytime in the sidebar.
+            Want to share more? Tap 'Send feedback' anytime in Settings.
           </p>
           <button
             onClick={onClose}

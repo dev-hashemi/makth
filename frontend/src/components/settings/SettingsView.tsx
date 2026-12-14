@@ -2,7 +2,7 @@ import { EchoSettings } from '../journal/Echo';
 import { features } from '@/config/features';
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Mode, Accent, FontStyle, ContentFontSize } from '@/types';
+import { Mode, ContentFontSize } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { PrivacyModal } from '@components/common';
 import { ConfirmModal } from '@components/journal';
@@ -10,12 +10,8 @@ import { ActiveSessionsCard } from './ActiveSessionsCard';
 
 interface SettingsViewProps {
   mode: Mode;
-  accent?: Accent;
-  fontStyle?: FontStyle;
   fontSize: ContentFontSize;
   onModeChange: (m: Mode) => void;
-  onAccentChange?: (a: Accent) => void;
-  onFontStyleChange?: (f: FontStyle) => void;
   onFontSizeChange: (s: ContentFontSize) => void;
   onOpenPastConversations?: () => void;
   onOpenFeedback?: () => void;
@@ -37,8 +33,6 @@ const FONT_SIZES: { value: ContentFontSize; label: string }[] = [
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   mode,
-  accent,
-  fontStyle,
   fontSize,
   onModeChange,
   onFontSizeChange,
@@ -50,17 +44,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
-  const prevSettings = useRef({ mode, accent, fontStyle, fontSize });
+  const prevSettings = useRef({ mode, fontSize });
 
   useEffect(() => {
-    const current = { mode, accent, fontStyle, fontSize };
+    const current = { mode, fontSize };
     if (JSON.stringify(current) !== JSON.stringify(prevSettings.current)) {
       prevSettings.current = current;
       setShowSaved(true);
       const timer = setTimeout(() => setShowSaved(false), 2000);
       return () => clearTimeout(timer);
     }
-  }, [mode, accent, fontStyle, fontSize]);
+  }, [mode, fontSize]);
 
   const confirmLogout = async () => {
     setShowLogoutModal(false);

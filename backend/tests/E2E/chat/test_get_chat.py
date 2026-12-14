@@ -136,6 +136,7 @@ async def test_stream_chat_edit_beyond_context_window_preserves_history(
             "content": "edited-44",
             "chat_id": chat_id,
             "edit_message_index": 44,
+            "original_content": "msg-44",
         },
     )
     assert response.status_code == 200

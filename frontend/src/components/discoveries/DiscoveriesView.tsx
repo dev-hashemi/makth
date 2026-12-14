@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '@/utils/api';
-import { features } from '@/config/features';
 import { DiscoveriesPayload, PatternExcerpt } from '@/types/discoveries';
 import type { ChatAnchor } from '@/types/chat';
 import { useChatStream } from '@hooks/useChatStream';
@@ -8,18 +7,15 @@ import { WaitMark } from '@components/common';
 import { AnchoredChatPanel } from '@components/chat';
 import { JourneySection } from './JourneySection';
 import { EmergingSection } from './EmergingSection';
-import { MomentsSection } from './MomentsSection';
 
 interface DiscoveriesViewProps {
   isDark?: boolean;
-  onStartChat?: (insight: string, excerpts?: PatternExcerpt[]) => void;
   onSaveTakeawayEntry?: (text: string, sourceTitle: string) => Promise<void>;
   onOpenEntry?: (entryId: string) => void;
 }
 
 export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
   isDark,
-  onStartChat,
   onSaveTakeawayEntry,
   onOpenEntry,
 }) => {
@@ -36,6 +32,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
     isStreaming: panelIsStreaming,
     error: panelError,
     sendMessage: sendPanelMessage,
+    sendEdit, retry, failedContent,
     openAnchoredChat,
     stopStreaming: stopPanelStreaming,
     disconnect: resetPanelChat,
@@ -45,7 +42,6 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
     isDark ?? (typeof document !== 'undefined' && document.documentElement.dataset.mode === 'dark');
 
   const handleExplorePattern = (insight: string, excerpts?: PatternExcerpt[]) => {
-    onStartChat?.(insight, excerpts);
     const firstExcerpt = excerpts?.[0];
     const nextAnchor: ChatAnchor = {
       context_type: 'discoveries',
@@ -68,10 +64,6 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
         const res = await api.get<DiscoveriesPayload>('/discoveries');
         if (isMounted) {
           setData(res);
-          if (res.journey && res.journey.modelVersion) {
-            localStorage.setItem('innerpages_last_seen_model_version', String(res.journey.modelVersion));
-            window.dispatchEvent(new Event('discoveries_viewed'));
-          }
         }
       } catch (err) {
         if (isMounted) {
@@ -139,11 +131,9 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
           <JourneySection journey={data.journey} />
           <EmergingSection
             patterns={data.patterns}
-            activeThemes={data.activeThemes}
             onStartChat={handleExplorePattern}
             onOpenEntry={onOpenEntry}
           />
-          {features.moments && <MomentsSection moments={data.moments} />}
         </div>
       </div>
 
@@ -161,11 +151,9 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
         }}
         onSendMessage={sendPanelMessage}
         onStopStreaming={stopPanelStreaming}
-        onRetryOpening={() => {
-          if (lastAnchorRef.current) {
-            openAnchoredChat(lastAnchorRef.current);
-          }
-        }}
+        onSendEdit={sendEdit}
+        onRetry={retry}
+        failedContent={failedContent}
         onSaveTakeaway={
           onSaveTakeawayEntry
             ? (text) =>

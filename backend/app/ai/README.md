@@ -63,6 +63,7 @@ Real-time AI chat streaming via Server-Sent Events (`text/event-stream`).
   "content": "Hello, AI!",
   "chat_id": "optional_chat_id",
   "message_id": "optional_client_message_id",
+  "expected_message_count": 0,
   "edit_message_index": null
 }
 ```
@@ -70,7 +71,7 @@ Real-time AI chat streaming via Server-Sent Events (`text/event-stream`).
 **SSE Events Streamed:**
 
 1. `event: context_loaded` $\rightarrow$ `data: {"chat_id": "string"}`
-2. `event: ack` $\rightarrow$ `data: {"message_id": "string"}`
+2. `event: ack` $\rightarrow$ `data: {"message_id": "string", "saved": true}` (saved is present only for persisted ordinary messages)
 3. `event: token` $\rightarrow$ `data: {"content": "partial_text"}`
 4. `event: done` $\rightarrow$ `data: {"chat_id": "string"}`
 5. `event: error` $\rightarrow$ `data: {"content": "error_message", "retry_after_seconds": 10}`

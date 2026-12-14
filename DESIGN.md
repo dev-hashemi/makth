@@ -149,18 +149,15 @@ Fonts are bundled locally via `@fontsource/instrument-sans` (`400`, `500`, `600`
 - **Quiet chrome (`.makth-chrome`):** Focus inside entry title or ProseMirror DOM fades navigation, header, and date controls (`--dur-chrome: 350ms`) without `display: none`. Revealed via `Escape` or pointerdown outside writing controls. Leaving via shell navigation or `Write` awaits pending autosave via [`ShellContext.tsx`](file:///home/ali/projects/inner-pages/frontend/src/contexts/ShellContext.tsx).
 - **Transitions & Ambient Restraint:** Top-level view changes run one `400ms` fade + `6px` rise (`makth-screen-enter`, never staggered). Public landing uses [`LandingWriter.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/landing/LandingWriter.tsx) with pointer/touch pause (`800ms`/`1500ms`) and `prefers-reduced-motion` static fallback.
 
+- **Hashtags** appear as ordinary text. In prose, `#` offers up to five prior tags. At the start of a line, suggestions wait for a tag character so heading shortcuts stay usable. Search offers the full list with counts and combines all selected tags with the text query.
+- **Conversations** allow correcting the latest writer message. Save and resend replaces its reply. Retry appears after an interrupted request. Open saved threads from Settings or the source entry.
+
 ---
 
 ## 7. Feature Flags ([`frontend/src/config/features.ts`](file:///home/ali/projects/inner-pages/frontend/src/config/features.ts))
 
-All currently `false` to preserve dormant UI and gate unbuilt backend endpoints cleanly:
-
 | Flag | Controls |
 |---|---|
-| `tagUI` | Visible tag pills, `TagManager`, filter toggles *(typed `#tags` still index, save, and match search)* |
-| `moments` | `MomentsSection` timeline inside Patterns (`DiscoveriesView`) |
-| `chatEditRegenerate` | Inline user message edit and assistant regenerate actions |
-| `standaloneChatNav` | Top-level standalone `Chat` nav item *(replaced by anchored panels + `Settings > Past conversations`)* |
 | `echo` | Opt-in Echo, gated by `VITE_ECHO_ENABLED` and server configuration |
 | `noteImport` | Markdown/text backlog import & first-run onboarding *(backend pending)* |
 | `dataExport` | User-facing JSON/Markdown export *(backend pending)* |

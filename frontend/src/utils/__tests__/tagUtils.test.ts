@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  tagPrefix, journalSearch, tagSuggestions,
   sanitizeTag,
   parseHashTags,
-  getContrastTextColor,
-  formatTagStyle,
-  replaceHashtagInTiptapAst,
 } from '../tagUtils';
 
 describe('tagUtils module', () => {
@@ -21,58 +19,40 @@ describe('tagUtils module', () => {
   });
 
   describe('parseHashTags', () => {
+    it('keeps explicit tags first and skips excess or oversized tags', () => {
+      const text = '#' + 'a'.repeat(51) + ' ' + Array.from({ length: 21 }, (_, i) => '#tag' + i).join(' ');
+      const tags = parseHashTags(text, ['existing']);
+      expect(tags).toEqual(['existing', ...Array.from({ length: 19 }, (_, i) => 'tag' + i)]);
+    });
+
     it('extracts unique normalized hashtags from prose text including Unicode', () => {
       const text = 'Today I focused on #deep-work and #Self-Care with #deep-work and #زندگی.';
       expect(parseHashTags(text)).toEqual(['deep-work', 'self-care', 'زندگی']);
     });
   });
 
-  describe('getContrastTextColor & formatTagStyle', () => {
-    it('returns dark text for bright colors and white for dark colors', () => {
-      expect(getContrastTextColor('#f1c40f')).toBe('#1e293b'); // Yellow -> dark
-      expect(getContrastTextColor('#2ecc71')).toBe('#1e293b'); // Bright green -> dark
-      expect(getContrastTextColor('#3498db')).toBe('#ffffff'); // Blue -> white
-    });
+});
 
-    it('formats tag style object correctly', () => {
-      expect(formatTagStyle(null)).toEqual({
-        backgroundColor: 'var(--accent-tint)',
-        color: 'var(--accent)',
-      });
-      expect(formatTagStyle('#3498db')).toEqual({
-        backgroundColor: '#3498db20',
-        color: '#3498db',
-      });
-    });
+describe('hashtag suggestions and search', () => {
+  it('distinguishes heading shortcuts from tag prefixes', () => {
+    for (const line of ['#', '##', '### ', 'C#', 'C#sharp', '# ']) expect(tagPrefix(line)).toBeNull();
+    expect(tagPrefix('today #')).toBe('');
+    expect(tagPrefix('#', true)).toBe('');
+    expect(tagPrefix('#زندگی')).toBe('زندگی');
+    expect(parseHashTags('#خانه‌ام')).toEqual(['خانه‌ام']);
   });
 
-  describe('replaceHashtagInTiptapAst', () => {
-    it('renames hashtag in text node', () => {
-      const ast = {
-        type: 'doc',
-        content: [
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text: 'Working on #old-tag today' }],
-          },
-        ],
-      };
-      const updated = replaceHashtagInTiptapAst(ast, 'old-tag', 'new-tag');
-      expect(updated.content?.[0].content?.[0].text).toBe('Working on #new-tag today');
+  it('keeps prose and deduplicates exact AND filters', () => {
+    expect(journalSearch('#Work promotion #زندگی #work')).toEqual({
+      search: 'promotion', tags: ['work', 'زندگی'], tagMode: 'and',
     });
+    expect(journalSearch('C# notes #')).toEqual({ search: 'C# notes', tags: [], tagMode: 'and' });
+  });
 
-    it('converts #old-tag to old-tag (stripping #) when newTag is null', () => {
-      const ast = {
-        type: 'doc',
-        content: [
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text: 'Working on #old-tag today' }],
-          },
-        ],
-      };
-      const updated = replaceHashtagInTiptapAst(ast, 'old-tag', null);
-      expect(updated.content?.[0].content?.[0].text).toBe('Working on old-tag today');
-    });
+  it('includes local tags and avoids double counting loaded server entries', () => {
+    const entries = [{ id: 'draft-1', date: '2026-01-01', title: '', content: '', tags: ['work', 'local'] }];
+    expect(tagSuggestions([{ name: 'work', usage_count: 4 }], entries)).toEqual([
+      { name: 'work', count: 4 }, { name: 'local', count: 1 },
+    ]);
   });
 });

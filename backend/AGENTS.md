@@ -16,6 +16,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - `structlog` for structured logging (key-value pairs)
 
 ## Architecture
+- Use the shared journal tag character check on writes and reads to preserve combining marks and Persian half-spaces. Patterns returns journey status, dates and evidence-backed patterns. Keep word aggregation in the memory pipeline.
 - [G-20] Echo uses `app/echo` and the provider registry in `app/ai/embeddings`. Preserve ordered document boundaries and configuration fingerprints. Selector routes live in `app/echo/selector.py`. Groq requires verified zero retention for real entries. Use `scripts.echo_quality` for synthetic retrieval and selector evaluation. See `docs/features/echo.md` for evaluation and worker settings.
 - [G-20] Run `uv run python -m scripts.echo_quality --suite recognition` offline on development scenarios. Keep the held-out topics frozen until the finalist is fixed. Use only synthetic histories, separate provider failures from abstentions and never log secrets. See `docs/features/echo-evaluation.md` for paired comparisons, blind review and `scripts.echo_performance`.
 - [G-20] Use `--selector-model` for development comparisons. The free Muse Ember route requires `OPENROUTER_API_KEY` and preserves Echo's provider constraints. Keep the held-out comparison on Groq.
@@ -78,6 +79,8 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - Do NOT hardcode secrets — use `Settings` from pydantic-settings
 
 ## SSE chat streaming
+
+For requests with `expected_message_count`, conditionally save ordinary writer messages before acknowledging delivery. Retry an unanswered message only with the same ID and content. Commit corrections and replies together. Only the latest writer message can be edited. Check `original_content` before generating, and preserve the original turn on failure. Older sends without a count retain partial replies.
 
 The AI chat uses SSE streaming over `POST /api/v0/chat/stream` instead of WebSockets. This eliminates the need for ConnectionManager, GenerationManager, and MessageDedupStore — the connection lifecycle is managed entirely by FastAPI's `StreamingResponse` and HTTP semantics. Authentication is via HttpOnly `access_token` cookie (same as all other endpoints). Rate limiting uses the programmatic `check_rate_limit()` function. Client cancellation is handled via `asyncio.CancelledError` when the HTTP connection drops.
 

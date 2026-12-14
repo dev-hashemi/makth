@@ -2,6 +2,8 @@ from typing import Optional, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 
+from app.journals.utils.tag_names import valid_tag_characters
+
 
 class CreateJournalRequest(BaseModel):
     """Request schema for creating a journal entry."""
@@ -73,14 +75,13 @@ class UpdateJournalRequest(BaseModel):
             return v
         if len(v) > 20:
             raise ValueError("Maximum 20 tags allowed")
-        import re
         for tag in v:
             stripped = tag.strip()
             if not stripped:
                 continue
             if len(stripped) > 50:
                 raise ValueError(f"Tag exceeds maximum length of 50 characters: '{stripped[:30]}...'")
-            if not re.match(r'^[\w\s-]+$', stripped):
+            if not valid_tag_characters(stripped):
                 raise ValueError(
                     f"Tag '{stripped}' contains invalid characters. "
                     "Only letters, numbers, spaces, underscores, and hyphens are allowed."
