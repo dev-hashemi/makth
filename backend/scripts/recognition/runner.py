@@ -34,6 +34,7 @@ from scripts.recognition import VERSION, Case, histories
 from scripts.recognition.metrics import breakdown, compare, consistency
 
 MODEL = "groq/openai/gpt-oss-120b"
+MUSE = "openrouter/meta/muse-ember-1.1:free"
 VARIANTS = (
     "baseline",
     "sentence",
@@ -47,6 +48,7 @@ VARIANTS = (
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--suite", choices=("legacy", "recognition"), default="legacy")
+    parser.add_argument("--selector-model", choices=(MODEL, MUSE))
     parser.add_argument(
         "--split", choices=("development", "heldout"), default="development"
     )
@@ -111,11 +113,17 @@ class Experiment(EvaluationEngine):
         self.pairs = json.loads(prompt)
         if not self.live:
             return "null"
-        # Same route, schema and parameters as production. Direct transport exposes
-        # usage and 429s and prevents invisible provider retries in the benchmark.
-        params = route(MODEL, synthetic=True)
+        # Use production routing constraints and schema with explicit benchmark
+        # settings. Direct transport exposes usage, finish reasons and 429s.
+        model = self.args.selector_model
+        params = route(model, synthetic=True)
         key = params.pop("api_key")
-        params["model"] = MODEL.removeprefix("groq/")
+        params["model"] = model.split("/", 1)[1]
+        endpoint = "https://api.groq.com/openai/v1/chat/completions"
+        if model == MUSE:
+            endpoint = "https://openrouter.ai/api/v1/chat/completions"
+            params.update(params.pop("extra_body"))
+            params["reasoning"] = {"effort": "low"}
         if self.args.variant == "evidence":
             from scripts.recognition.variants import evidence_input
 
@@ -134,7 +142,7 @@ class Experiment(EvaluationEngine):
             start = time.perf_counter()
             self.stats["requests"] += 1
             response = await self.http.post(
-                "https://api.groq.com/openai/v1/chat/completions",
+                endpoint,
                 json=body,
                 headers={"Authorization": "Bearer " + key},
             )
@@ -148,7 +156,16 @@ class Experiment(EvaluationEngine):
         response.raise_for_status()
         data = response.json()
         self.stats["selector_tokens"] = data["usage"]["total_tokens"]
-        raw = data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        if model == MUSE:
+            self.stats.update(
+                provider=data.get("provider"),
+                finish_reason=choice.get("finish_reason"),
+                cost=data["usage"].get("cost"),
+            )
+            if choice.get("finish_reason") != "stop":
+                raise ValueError("Incomplete selector response")
+        raw = choice["message"]["content"]
         if self.args.variant == "evidence":
             from scripts.recognition.variants import verify_evidence
 
@@ -184,7 +201,11 @@ async def evaluate_case(
             parts(probe.text, profile, engine.args.variant),
         )
     except (ValueError, IndexError, KeyError, TypeError, httpx.TransportError) as exc:
-        engine.error = type(exc).__name__
+        engine.error = (
+            "truncated"
+            if engine.stats.get("finish_reason") == "length"
+            else type(exc).__name__
+        )
         offer = {}
     result = score(probe, engine.pairs)
     result.update(
@@ -248,10 +269,13 @@ async def evaluate(args: argparse.Namespace) -> None:
     if args.compare:
         print(json.dumps(compare(*map(read_rows, args.compare)), indent=2))
         return
+    args.selector_model = args.selector_model or MODEL
     if args.split == "heldout" and (
-        args.variant not in {"baseline", "finalist"} or args.repeat != 1
+        args.variant not in {"baseline", "finalist"}
+        or args.repeat != 1
+        or args.selector_model != MODEL
     ):
-        raise SystemExit("Reserve held-out cases for baseline and frozen finalist")
+        raise SystemExit("Reserve held-out cases for the frozen Groq comparison")
     if (
         args.selector_start
         or args.sentence_queries
@@ -268,7 +292,7 @@ async def evaluate(args: argparse.Namespace) -> None:
     if args.provider != "mock" and not os.getenv("VOYAGE_API_KEY"):
         raise SystemExit("Set VOYAGE_API_KEY")
     if args.selector_calls:
-        route(MODEL, synthetic=True)
+        route(args.selector_model, synthetic=True)
     profile = {
         "mock": Profile(provider="mock", model="mock"),
         "voyage": Profile(),
@@ -277,10 +301,11 @@ async def evaluate(args: argparse.Namespace) -> None:
     data = histories(args.split)
     probes = [q for _, qs in data for q in qs]
     Random(821).shuffle(probes)
+    suffix = "-muse" if args.selector_model == MUSE else ""
     path = (
         args.report
         or args.cache
-        / f"{VERSION}-{args.split}-{args.provider}-{args.variant}-{args.repeat}.jsonl"
+        / f"{VERSION}-{args.split}-{args.provider}-{args.variant}-{args.repeat}{suffix}.jsonl"
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     meta = path.with_suffix(".manifest.json")
@@ -291,9 +316,11 @@ async def evaluate(args: argparse.Namespace) -> None:
         "split": args.split,
         "variant": args.variant,
         "repeat": args.repeat,
-        "selector": MODEL if args.selector_calls else None,
+        "selector": args.selector_model if args.selector_calls else None,
         "prompt": digest(system_prompt(args.variant)),
     }
+    if args.selector_calls and args.selector_model == MUSE:
+        spec.update(reasoning_effort="low", max_tokens=1024)
     revision_id = await asyncio.to_thread(
         subprocess.check_output, ["git", "rev-parse", "HEAD"], text=True
     )
@@ -394,7 +421,9 @@ async def evaluate(args: argparse.Namespace) -> None:
                         max(
                             2.1,
                             args.selector_delay,
-                            result["selector_tokens"] * 60 / 7600,
+                            3.2
+                            if args.selector_model == MUSE
+                            else result["selector_tokens"] * 60 / 7600,
                         )
                         - min(2, result["selector_ms"] / 1000)
                     )

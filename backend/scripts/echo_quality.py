@@ -283,6 +283,8 @@ if __name__ == "__main__":
     if args.suite == "recognition" or args.compare or args.stability or args.summarize:
         asyncio.run(evaluate(args))
         raise SystemExit
+    if args.selector_model:
+        parser.error("--selector-model requires --suite recognition")
     if not args.report:
         parser.error("Choose --report for the legacy suite")
     if (

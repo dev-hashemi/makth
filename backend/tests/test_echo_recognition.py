@@ -192,6 +192,7 @@ async def test_synthetic_run_and_resume(
     path = tmp_path / "results.jsonl"
     args = argparse.Namespace(
         provider="voyage",
+        selector_model=runner.MODEL,
         selector_calls=4,
         selector_delay=0,
         selector_start=0,
@@ -215,6 +216,54 @@ async def test_synthetic_run_and_resume(
     args.variant = "combined"
     with pytest.raises(SystemExit, match="different"):
         await runner.evaluate(args)
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "free-test")
+    args.variant = "baseline"
+    args.selector_model = runner.MUSE
+    with pytest.raises(SystemExit, match="different"):
+        await runner.evaluate(args)
+    args.split = "heldout"
+    with pytest.raises(SystemExit, match="held-out"):
+        await runner.evaluate(args)
+
+    async def muse(self, url, json, headers):
+        assert url == "https://openrouter.ai/api/v1/chat/completions"
+        assert headers["Authorization"] == "Bearer free-test"
+        assert json["model"] == "meta/muse-ember-1.1:free"
+        assert json["provider"] == {
+            "zdr": True,
+            "data_collection": "deny",
+            "allow_fallbacks": False,
+            "require_parameters": True,
+        }
+        assert json["response_format"]["json_schema"]["strict"]
+        assert json["reasoning"] == {"effort": "low"}
+        assert "extra_body" not in json and "api_key" not in json
+        reason = next(reasons)
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "provider": "Google",
+                "usage": {"total_tokens": 15, "cost": 0},
+                "choices": [
+                    {"finish_reason": reason, "message": {"content": '{"choice":null}'}}
+                ],
+            },
+        )
+
+    reasons = iter(["length", "stop", "stop", "stop"])
+    monkeypatch.setattr(httpx.AsyncClient, "post", muse)
+    args.split = "development"
+    args.report = tmp_path / "muse.jsonl"
+    await runner.evaluate(args)
+    rows = runner.read_rows(args.report)
+    assert rows[0]["error"] == "truncated" and rows[0]["outcome"] == "error"
+    assert rows[1]["outcome"] == "silent" and rows[1]["cost"] == 0
+    from scripts.recognition.review import comparison_html
+
+    page = comparison_html(runner.read_rows(path), rows)
+    assert runner.MODEL in page and runner.MUSE in page
 
 
 @pytest.mark.asyncio

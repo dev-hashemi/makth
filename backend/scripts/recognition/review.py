@@ -104,6 +104,7 @@ def assess(bundle: dict, reviews: list[dict]) -> dict:
             good = sum(ok and r["outcome"] == "relevant" for r, ok, _ in rows)
             report[key] = {
                 "variant": rows[0][0]["variant"],
+                "selector": rows[0][0].get("selector"),
                 "meaningful_per_offer": rate(
                     good, sum("quote" in r for r, _, _ in rows)
                 ),
@@ -177,6 +178,11 @@ def comparison_html(left: list[dict], right: list[dict]) -> str:
         return f"<blockquote>{escape(r['quote'])}</blockquote><p>{escape(r['observation'])}</p>"
 
     names = [escape(rows[0]["variant"]) for rows in (left, right)]
+    if left[0].get("selector") != right[0].get("selector"):
+        names = [
+            f"{name} · {escape(rows[0].get('selector') or 'retrieval only')}"
+            for name, rows in zip(names, (left, right), strict=True)
+        ]
     table = []
     for key, label in labels.items():
         delta = comparison["delta"].get(key)

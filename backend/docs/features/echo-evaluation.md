@@ -42,8 +42,8 @@ offer targets. No experimental prompt has replaced the app's selector.
 
 Finish the frozen comparison using [the pilot checkpoints](#continue-the-pilot).
 Both pilot variants used GPT-OSS 120B on Groq. This isolates the prompt change
-but leaves the effect of model choice unknown. For a stronger LLM comparison,
-first make the test runner's selector configurable. Replay identical synthetic
+but leaves the effect of model choice unknown. For model comparisons, use
+`--selector-model` on development cases. Replay identical synthetic
 development pairs in the same order with the same prompt and response schema.
 Change only the selector model and record its route and inference settings.
 Blindly rate the results and compare false offers, missed connections, unsupported
@@ -114,10 +114,10 @@ observations, use fresh topics for the next independent evaluation.
 
 ## Live synthetic experiments
 
-Use only accounts with paid overage disabled. Set VOYAGE_API_KEY and
-GROQ_API_KEY in the ignored root environment file. Do not pass keys as command
-arguments or save them in reports. The recognition runner uses the standard
-Voyage endpoint and the explicit Groq GPT-OSS 120B route. It applies the
+Use only accounts with paid overage disabled. Set VOYAGE_API_KEY and either
+GROQ_API_KEY or OPENROUTER_API_KEY in the ignored root environment file.
+Keep keys out of command arguments and reports. The recognition runner uses the standard
+Voyage endpoint and defaults to Groq GPT-OSS 120B. It applies the
 production schema and prompt for the baseline through a direct HTTP request
 to expose response usage and retry timing. The evidence experiment adds a
 current sentence index to the synthetic response schema. No chat fallback
@@ -137,7 +137,22 @@ uv run --env-file ../.env python -m scripts.echo_quality --suite recognition \
 uv run --env-file ../.env python -m scripts.echo_quality --suite recognition \
   --provider voyage --variant grounded --selector-calls 32 --report .cache/echo/demo-grounded.jsonl
 uv run python -m scripts.echo_quality --compare .cache/echo/demo-base.jsonl .cache/echo/demo-grounded.jsonl
+
+# Development only. Keep the grounded instruction and change the selector.
+uv run --env-file ../.env python -m scripts.echo_quality --suite recognition \
+  --provider voyage --variant grounded --selector-calls 32 \
+  --selector-model openrouter/meta/muse-ember-1.1:free --report .cache/echo/demo-muse.jsonl
+uv run python -m scripts.echo_quality --compare .cache/echo/demo-grounded.jsonl .cache/echo/demo-muse.jsonl
 ```
+
+The [Muse Ember route](https://openrouter.ai/meta/muse-ember-1.1:free) uses
+the same strict response schema, temperature zero and 1,024 output tokens.
+The benchmark requests low reasoning effort. OpenRouter must honor the
+zero-retention, no-collection, required-parameters and no-fallback settings.
+Check the actual provider, finish reason and reported cost in each row.
+Truncation counts as an error even if the partial text parses as JSON.
+If a run stops early, compare only equal prefixes and verify candidate order.
+Both held-out variants stay on the frozen Groq route.
 
 Use one live run at a time. Cache warming embeds the entire selected split
 even for a three-decision smoke test. The byte budget bounds selector payloads
@@ -356,6 +371,47 @@ An initial unblinded AI assessment of 30 sampled development pairs rated
 baseline often wrote in the writer's voice. Grounded could still invent a
 change of setting or assign an emotional meaning to a greeting. These are
 provisional ratings by one model. Independent human review is outstanding.
+
+### Muse Ember 1.1 on OpenRouter
+
+**2026-12-14 · Keep the existing selector.** We tested
+`meta/muse-ember-1.1:free` on the first shuffled development cases. We verified
+that the candidate excerpts and order matched the earlier Groq run. Both used
+the grounded instruction, strict schema, temperature zero, low reasoning effort
+and a 1,024-token output cap. The endpoints behaved differently.
+
+* **With Echo's provider constraints**, OpenRouter routed to Google. Of the
+  first five cases, four hit the output limit and one correctly returned
+  silence. HTTP 429 stopped the planned 32-case run. A separate retry of
+  `development-29-change` with a 4,096-token cap and a requested reasoning
+  budget of 256 still ended at the length limit after 24.3 seconds.
+* **Synthetic diagnostic only.** OpenRouter rejected the Meta endpoint when
+  zero retention was required. A separate replay of 12 synthetic inputs pinned
+  Meta with data collection denied and fallback off, omitting the zero-retention
+  requirement for that diagnostic. No real writing was used. This endpoint is
+  ineligible for journal processing. OpenRouter reported zero cost for the runs.
+
+| First 12 development cases | Groq GPT-OSS 120B | Muse Ember via Meta |
+| --- | ---: | ---: |
+| Valid decisions | 12/12 | 11/12 |
+| Intended passage on positives | 6/7 | 7/7 |
+| Unwanted cards on valid negatives | 1/5 | 0/4 |
+| Median selector time on valid decisions | 1.83 s | 6.72 s |
+
+The one truncated Meta response was the same negative where Groq offered
+an unwanted card (`development-00-superficial`). Both stayed quiet on the
+four other negatives. We cannot infer better restraint. On the 11 valid
+pairs, Muse corrected one choice (`development-16-change`). It connected
+starting a draft without approval to previously waiting for permission.
+Groq matched an incidental mention of relief. Three of Muse's seven observations
+ended in questions. Review whether those questions put pressure on the writer.
+
+Local files under `.cache/echo/` include `muse-grounded.jsonl` for the constrained
+run and `muse-zdr-comparison.html` for its results. Open `muse-review.html` for
+the separate 11-pair blind diagnostic, then `muse-comparison.html` for all 12
+outcomes. The diagnostic used a separate local replay outside the regular
+runner. Recheck reliable structured responses under the required privacy
+settings before investing in a larger comparison. The held-out set is untouched.
 
 ### Local latency
 

@@ -282,7 +282,9 @@ perfect small benchmark has yet to be tested through the larger pipeline.
 Before the Groq integration, no local selector was configured. Six synthetic calls with
 `openrouter/meta/muse-ember-1.1:free` under the production constraints failed with
 a TypeError on missing content. Separate probes exhausted the output limit.
-That route produced no valid offers or deliberate abstentions.
+That initial run produced no valid offers or deliberate abstentions.
+See the [Muse Ember follow-up](echo-evaluation.md#muse-ember-11-on-openrouter)
+for direct HTTP tests of the free route.
 
 ## Known issue with Echo selection quality and benchmark runtime
 
