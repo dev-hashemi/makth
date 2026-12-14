@@ -74,10 +74,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Quiet by design
             </h2>
             <p className="text-[15px] leading-[1.65] text-muted-ink mb-3 mt-0">
-              No streaks, scores or notifications. Often there&apos;s nothing to show, and then makth shows nothing.
+              No streaks, scores or notifications. A single sentence is enough.
             </p>
             <p className="text-[15px] leading-[1.65] text-muted-ink m-0">
-              Earlier words need some history. If you already keep notes, you can bring them.
+              As your journal grows, Patterns can show you passages where you return to the same idea.
             </p>
           </section>
 
@@ -86,7 +86,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Where your writing goes
             </h2>
             <p className="text-[15px] leading-[1.65] text-muted-ink mb-3 mt-0">
-              It is stored on our server so it follows you across devices. AI features send text to outside providers that don&apos;t train on it. It is not end-to-end encrypted.
+              Your browser keeps a local copy as you write. Saved entries sync to our server across devices. AI features send relevant text to third-party providers. Your writing is not end-to-end encrypted.
             </p>
             <button
               type="button"

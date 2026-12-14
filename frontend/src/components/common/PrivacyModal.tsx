@@ -35,14 +35,14 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
           <div className="p-4 rounded-control bg-panel border border-line">
             <h4 className="text-sm font-semibold text-ink mb-1 mt-0">1. AI processing</h4>
             <p className="text-xs m-0 leading-relaxed">
-              We send relevant writing to third-party AI providers to generate reflections and insights. makth does not use your journals to train AI models.
+              We send relevant journal text and chat messages to third-party AI providers for conversations and pattern analysis. This can include background processing after you save an entry.
             </p>
           </div>
 
           <div className="p-4 rounded-control bg-panel border border-line">
             <h4 className="text-sm font-semibold text-ink mb-1 mt-0">Optional Echo</h4>
             <p className="text-xs m-0 leading-relaxed">
-              Turning on Echo sends your existing and future entries to an embedding service
+              When available, turning on Echo sends your existing and future entries to an embedding service
               (Voyage AI, Perplexity or OpenRouter) to create a private search index.
               Groq or a provider reached through OpenRouter receives selected passages to check for connections.
               Turning Echo off removes the index and suggestions. Entries and conversations
@@ -57,9 +57,9 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
           </div>
 
           <div className="p-4 rounded-control bg-panel border border-line">
-            <h4 className="text-sm font-semibold text-ink mb-1 mt-0">3. Server Storage Transparency</h4>
+            <h4 className="text-sm font-semibold text-ink mb-1 mt-0">3. Browser and server storage</h4>
             <p className="text-xs m-0 leading-relaxed">
-              Data is stored centrally on our application server to provide cross-device synchronization and fast search/synthesis. It is protected by standard authentication and database access controls. (Note: server processing requires plaintext evaluation by AI models; we do not claim end-to-end encryption).
+              Your browser stores entries and pending edits so you can write offline. Changes sync to our server when you reconnect. Clearing browser data before syncing can erase unsaved changes. Your writing is not end-to-end encrypted.
             </p>
           </div>
 
