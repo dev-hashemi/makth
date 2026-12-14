@@ -109,7 +109,7 @@ class Experiment(EvaluationEngine):
             return ranked(matches)
         return super().shortlist(matches)
 
-    async def choose(self, prompt: str) -> str:
+    async def choose(self, prompt: str, *, explain: bool = True) -> str:
         self.pairs = json.loads(prompt)
         if not self.live:
             return "null"

@@ -18,6 +18,7 @@ DEFAULT_PREFERENCES = {
     "fontStyle": "serif",
     "fontSize": "medium",
     "echo": False,
+    "echo_explanations": True,
 }
 
 
@@ -94,7 +95,7 @@ async def test_update_preferences_full(authenticated_client: AsyncClient, test_u
     response_data = response.json()
 
     assert "preferences" in response_data
-    assert response_data["preferences"] == {**new_preferences, "echo": False}
+    assert response_data["preferences"] == {**DEFAULT_PREFERENCES, **new_preferences}
 
     # Verify changes persisted in database
     db_user = await User.find_one(User.email == test_user["email"])

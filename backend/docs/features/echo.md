@@ -13,7 +13,9 @@ decision, browser review, measured quality and performance, and next experiments
 ## What the writer sees
 
 1. **Settings → Echo.** Opting in starts indexing existing entries in the
-   background. This alone never produces a card.
+   background. This alone never produces a card. Once Echo is on, the writer
+   can turn off **Echo explanations** independently. That hides **Why this Echo?**
+   and stops generation of new explanations. Passage matching still uses AI.
 2. **Journal.** The writer changes an entry and leaves writing mode, for
    example with Escape or by returning to the timeline. The app finishes
    saving and checks that the server has the same content. Keystrokes,
@@ -22,7 +24,8 @@ decision, browser review, measured quality and performance, and next experiments
    writer can pause, continue to evaluation or choose **Not now** to skip it.
 4. **One possible card.** It appears below the matching entry once writing
    mode and the side panel are closed, or just below the timeline header.
-   The card shows the earlier date, a verbatim quote and one short observation.
+   The card shows the earlier date and a verbatim quote. When an explanation
+   is available, **Why this Echo?** reveals it inline. Each card starts closed.
    There is only one current suggestion. If none is ready, the page stays quiet.
 5. **Writer controls.** **Write about this** starts a draft with the original
    quote only. **Explore in chat** opens a conversation anchored to the quote.
@@ -56,15 +59,23 @@ profile and text offsets. An unfinished index can already supply some matches.
    similarity cutoff. Even a routine entry can have close neighbors.
 3. The selector model receives paired excerpts, each with a current passage
    and an earlier match plus neighboring context. In one call it can decline
-   or choose one pair, mark one to three adjacent earlier sentences and write
-   an observation. The app validates the selection and extracts the quote from
-   the original text. It checks the observation's format and length. Whether
+   or choose one pair and mark one to three adjacent earlier sentences.
+   The worker reads `preferences.echo_explanations` just before selection.
+   By default the same call also writes a short observation. With the setting
+   off, both the instruction and the strict response schema omit that field.
+   The app validates the selection and extracts the quote from the original
+   text. It checks any observation's format and length. Whether
    both entries actually support the interpretation remains a model judgment.
 4. The journal checks `GET /echoes/current` on mount and polls pending work
    every two seconds up to 30 times. The server rechecks consent, ownership,
    both revisions, dates and exclusions before returning a card. A deliberate
    decline, an empty index, a timeout and an error can all look quiet to the
    writer. Keep them separate when diagnosing missing cards.
+
+The API omits `observation` while explanations are off, even for an existing
+card. A request already sent may finish, but the worker rechecks preferences
+before saving. Switching back on can reveal an existing explanation. It never
+backfills explanations for cards generated without one.
 
 Follow the code in [JournalPage](../../../frontend/src/components/journal/JournalPage.tsx),
 [Echo](../../../frontend/src/components/journal/Echo.tsx), [routes](../../app/echo/routes.py),

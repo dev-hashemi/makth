@@ -71,7 +71,7 @@ async def evaluate(
     return {"status": "pending"}
 
 
-async def offer(engine, uid):
+async def offer(engine: Engine, uid: str, *, explain: bool = False) -> dict | None:
     state = await engine.db.echo_state.find_one({"_id": uid})
     if not state or not state.get("current"):
         return None
@@ -90,7 +90,7 @@ async def offer(engine, uid):
         return None
     if row["status"] == "pending":
         return {"status": "pending", "entry_id": row["entry"]}
-    if not row.get("source") or not row["observation"]:
+    if not row.get("source"):
         return None
     source = await engine.journal(uid, row["source"])
     if (
@@ -103,15 +103,17 @@ async def offer(engine, uid):
         {"uid": uid, "entry": row["entry"], "source": row["source"]}
     ):
         return None
-    return {
+    card = {
         "status": "ready",
         "id": row["_id"].split(":")[-1],
         "entry_id": row["entry"],
         "source": row["source"],
         "date": source["created_at"].isoformat() + "Z",
         "quote": source["content_text"][row["start"] : row["end"]],
-        "observation": row["observation"],
     }
+    if explain and row.get("observation"):
+        card["observation"] = row["observation"]
+    return card
 
 
 @router.get("/current")
@@ -121,7 +123,8 @@ async def current(
 ):
     if not enabled() or not user.preferences.echo:
         return {"status": "disabled"}
-    return await offer(engine, str(user.id)) or {"status": "none"}
+    card = await offer(engine, str(user.id), explain=user.preferences.echo_explanations)
+    return card or {"status": "none"}
 
 
 @router.post("/{offer_id}/actions")

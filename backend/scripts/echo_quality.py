@@ -14,6 +14,7 @@ from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.ai.embeddings import Embeddings, Profile
+from app.auth.db.models import UserPreferences
 from app.echo.engine import Engine, chunks, revision
 from app.echo.passages import Passage, split
 from app.echo.selector import Choice, select
@@ -31,15 +32,17 @@ class EvaluationEngine(Engine):
         self.raw = None
         self.error = None
 
-    async def consent(self, uid: str) -> bool:
-        return True  # This instance only has synthetic records.
+    async def preferences(self, uid: str) -> UserPreferences:
+        return UserPreferences(echo=True)  # Synthetic records only.
 
-    async def choose(self, prompt: str) -> str:
+    async def choose(self, prompt: str, *, explain: bool = True) -> str:
         self.pairs = json.loads(prompt)
         if self.live:
             for attempt in range(3):
                 try:
-                    self.raw = await select(prompt, self.reserve, synthetic=True)
+                    self.raw = await select(
+                        prompt, self.reserve, synthetic=True, explain=explain
+                    )
                     break
                 except Exception as exc:  # noqa: BLE001 - retain error class only
                     if getattr(exc, "status_code", None) == 429 and attempt < 2:

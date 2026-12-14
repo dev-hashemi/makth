@@ -1,5 +1,6 @@
 export interface UserPreferencesResponse {
   echo?: boolean;
+  echo_explanations?: boolean;
   mode: string;
   accent: string;
   fontStyle: string;

@@ -75,7 +75,7 @@ class TimedEngine(engine.Engine):
         finally:
             self.record(name, clock() - start)
 
-    async def choose(self, prompt: str) -> str:
+    async def choose(self, prompt: str, *, explain: bool = True) -> str:
         with self.timer("selector"):
             await asyncio.sleep(self.args.selector_ms / 1000)
             return '{"candidate":0,"start":0,"end":0,"observation":"Both entries mention practice."}'

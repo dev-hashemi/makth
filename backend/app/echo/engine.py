@@ -12,12 +12,12 @@ from bson import ObjectId
 from pymongo import ReturnDocument
 
 from app.ai.embeddings import Embeddings, Profile
-from app.auth.db.models import User
+from app.auth.db.models import User, UserPreferences
 from app.core.logging import get_logger
 
 from .passages import eligible, split
 from .search import MongoRepository, diverse, nearest
-from .selector import Choice, select
+from .selector import Choice, QuoteChoice, select
 
 log = get_logger(__name__)
 
@@ -61,12 +61,18 @@ class Engine:
         self.profile = Profile.model_validate_json(os.getenv("ECHO_PROFILE", "{}"))
         self.next_scan = 0
 
-    async def consent(self, uid):
-        return enabled() and bool(
-            await self.db.users.find_one(
-                {"_id": ObjectId(uid), "preferences.echo": True}, {"_id": 1}
-            )
+    async def preferences(self, uid: str) -> UserPreferences | None:
+        """Read current Echo settings only while the writer has opted in."""
+        if not enabled():
+            return None
+        user = await self.db.users.find_one(
+            {"_id": ObjectId(uid), "preferences.echo": True},
+            {"preferences.echo": 1, "preferences.echo_explanations": 1},
         )
+        return UserPreferences.model_validate(user["preferences"]) if user else None
+
+    async def consent(self, uid: str) -> bool:
+        return await self.preferences(uid) is not None
 
     async def journal(self, uid, entry):
         return await self.db.journals.find_one({"_id": ObjectId(entry), "user_id": uid})
@@ -85,8 +91,8 @@ class Engine:
         if not ok.matched_count:
             raise RuntimeError("Echo budget exhausted")
 
-    async def choose(self, prompt: str) -> str:
-        return await select(prompt, self.reserve)
+    async def choose(self, prompt: str, *, explain: bool = True) -> str:
+        return await select(prompt, self.reserve, explain=explain)
 
     async def init_state(self, uid):
         if not await self.consent(uid):
@@ -274,15 +280,19 @@ class Engine:
                 }
             )
             references.append((source, rev, sentences, old))
-        if not pairs or not await self.consent(uid):
+        if not pairs:
             return {}
         latest = await self.journal(uid, entry)
         if not latest or revision(latest) != row["revision"]:
             return {}
-        raw = await self.choose(json.dumps(pairs, ensure_ascii=False))
+        preferences = await self.preferences(uid)
+        if preferences is None:
+            return {}
+        explain = preferences.echo_explanations
+        raw = await self.choose(json.dumps(pairs, ensure_ascii=False), explain=explain)
         if raw.strip() == "null":
             return {}
-        choice = Choice.model_validate_json(raw)
+        choice = (Choice if explain else QuoteChoice).model_validate_json(raw)
         source, rev, spans, old = references[choice.candidate]
         if not 0 <= choice.end - choice.start < 3 or choice.end >= len(spans):
             return {}
@@ -292,13 +302,15 @@ class Engine:
             != eligible(old["content_text"], old.get("content_json") or {})[a:b]
         ):
             return {}
-        return {
+        result = {
             "source": source,
             "source_revision": rev,
             "start": a,
             "end": b,
-            "observation": choice.observation.strip(),
         }
+        if isinstance(choice, Choice):
+            result["observation"] = choice.observation
+        return result
 
     async def tick(self):
         db = self.db
@@ -398,13 +410,16 @@ class Engine:
                         "offsets": [[s.start, s.end] for s in parts],
                     }
                 current = await self.journal(uid, row["entry"])
+                preferences = await self.preferences(uid)
                 if (
                     not current
                     or revision(current) != row["revision"]
-                    or not await self.consent(uid)
+                    or preferences is None
                 ):
                     await collection.delete_one(lock)
                     continue
+                if not preferences.echo_explanations:
+                    result.pop("observation", None)
                 await collection.update_one(
                     lock, {"$set": dict(result, status="ready", tokens=client.tokens)}
                 )

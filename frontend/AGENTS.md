@@ -44,6 +44,7 @@ React 18 SPA with TypeScript, Vite, Tailwind CSS, TanStack Query, Playwright.
 
 ## UX principles
 - **Mobile-first:** design for phone screens first, then enhance for desktop
+- [G-20] Echo shows the writer's words first. Keep “Why this Echo?” collapsed for each new card and omit it when the API returns no observation. The Echo explanations switch is independent of the main opt-in.
 
 ## Key conventions
 - **Imports:** path aliases over relative; external first, local second

@@ -42,7 +42,8 @@ class RegisterRequest(BaseModel):
 
 class UpdatePreferencesRequest(BaseModel):
     """Request schema for updating user preferences."""
-    echo: Optional[bool] = Field(None, strict=True)
+    echo: bool | None = Field(None, strict=True)
+    echo_explanations: bool | None = Field(None, strict=True)
     
     model_config = ConfigDict(
         json_schema_extra={

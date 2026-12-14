@@ -53,6 +53,36 @@ async def test_selector(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_quote_only_selector(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ECHO_SELECTOR_MODEL", "groq/openai/gpt-oss-120b")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    client = AsyncMock()
+
+    def factory(models, *args):
+        params = json.loads(models[0])["litellm_params"]
+        schema = params["response_format"]["json_schema"]["schema"]
+        choice = schema["properties"]["choice"]["anyOf"][1]
+        assert choice["required"] == ["candidate", "start", "end"]
+        assert "observation" not in choice["properties"]
+        assert not choice["additionalProperties"]
+        return client
+
+    monkeypatch.setattr("app.echo.selector.get_cached_litellm_client", factory)
+    choice = {"candidate": 0, "start": 1, "end": 1}
+    client.generate.return_value = json.dumps({"choice": choice})
+    result = await select("[]", AsyncMock(), synthetic=True, explain=False)
+    assert json.loads(result) == choice
+    assert "observation" not in client.generate.call_args.kwargs["system_prompt"]
+    client.generate.return_value = '{"choice":null}'
+    assert await select("[]", AsyncMock(), synthetic=True, explain=False) == "null"
+    client.generate.return_value = json.dumps(
+        {"choice": {**choice, "observation": "Extra"}}
+    )
+    with pytest.raises(ValidationError):
+        await select("[]", AsyncMock(), synthetic=True, explain=False)
+
+
+@pytest.mark.asyncio
 async def test_production_selector_validates_before_returning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -10,6 +10,7 @@ class UserPreferences(BaseModel):
     """User preferences for theme and writing settings."""
 
     echo: bool = False
+    echo_explanations: bool = True
     mode: str = "system"
     accent: str = "amber"
     fontStyle: str = "serif"

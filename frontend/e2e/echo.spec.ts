@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createUser, loginAsUser, goToSettings } from './fixtures';
+import { createUser, dismissAlphaModal, loginAsUser, goToSettings } from './fixtures';
 
 const earlier = 'I keep working late to impress my boss.';
 
@@ -24,9 +24,20 @@ for (const action of ['Write about this', 'Not related', 'Not now', 'Explore in 
     await expect(page.locator('#echo-notice')).toContainText(
       'Groq or a provider reached through OpenRouter',
     );
-    const toggle = page.getByRole('switch', { name: 'Echo' });
+    const toggle = page.getByRole('switch', { name: 'Echo', exact: true });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    const explanations = page.getByRole('switch', { name: 'Echo explanations' });
+    await expect(explanations).toHaveAttribute('aria-checked', 'true');
+    const quoteOnly = action === 'Not related' || action === 'Explore in chat';
+    if (quoteOnly) {
+      await explanations.click();
+      await expect(explanations).toHaveAttribute('aria-checked', 'false');
+      await page.reload();
+      await dismissAlphaModal(page);
+      await expect(explanations).toHaveAttribute('aria-checked', 'false');
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    }
     await page.getByRole('button', { name: 'Write', exact: true }).click();
     const text = page.locator('.ProseMirror');
     const pause = action === 'Not now';
@@ -57,6 +68,17 @@ for (const action of ['Write about this', 'Not related', 'Not now', 'Explore in 
     await expect(echo).toBeVisible({ timeout: 35000 });
     expect(delayed).toBe(true);
     await expect(echo.locator('blockquote')).toHaveText(earlier);
+    const explanation = echo.getByText('Both mention working late.');
+    const why = echo.getByText('Why this Echo?');
+    await expect(why).toHaveCount(quoteOnly ? 0 : 1);
+    await expect(explanation).toBeHidden();
+    if (action === 'Write about this') {
+      await why.focus();
+      await why.press('Enter');
+      await expect(explanation).toBeVisible();
+      await why.click();
+      await expect(explanation).toBeHidden();
+    }
     await echo.getByText(action).click();
     if (action === 'Write about this') {
       await expect(text.locator('blockquote')).toHaveText(earlier);

@@ -19,6 +19,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - [G-20] Echo uses `app/echo` and the provider registry in `app/ai/embeddings`. Preserve ordered document boundaries and configuration fingerprints. Selector routes live in `app/echo/selector.py`. Groq requires verified zero retention for real entries. Use `scripts.echo_quality` for synthetic retrieval and selector evaluation. See `docs/features/echo.md` for evaluation and worker settings.
 - [G-20] Run `uv run python -m scripts.echo_quality --suite recognition` offline on development scenarios. Keep the held-out topics frozen until the finalist is fixed. Use only synthetic histories, separate provider failures from abstentions and never log secrets. See `docs/features/echo-evaluation.md` for paired comparisons, blind review and `scripts.echo_performance`.
 - [G-20] Use `--selector-model` for development comparisons. The free Muse Ember route requires `OPENROUTER_API_KEY` and preserves Echo's provider constraints. Keep the held-out comparison on Groq.
+- [G-20] When `preferences.echo_explanations` is false, select passages with the quote-only prompt and schema. Omit observations from current cards while preserving passage matching and all card actions.
 - **Domain modules:** `auth/`, `journals/`, `chat/`, `ai/` (streaming chat and LLM provider management), `memory/`
 - **Shared infra:** `core/` (config, logging, middleware, rate-limit, cache, deps)
 - **Layer pattern per module:** `api/routes/` → `facade/` → `services/` → `db/repository.py`

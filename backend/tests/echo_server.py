@@ -23,7 +23,9 @@ def main():
     from app.echo.engine import Engine
     from app.main import app
 
-    async def choose(self, prompt):
+    async def choose(self, prompt: str, *, explain: bool = True) -> str:
+        if not explain:
+            return '{"candidate":0,"start":0,"end":0}'
         return '{"candidate":0,"start":0,"end":0,"observation":"Both mention working late."}'
 
     Engine.choose = choose

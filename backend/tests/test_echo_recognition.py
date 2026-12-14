@@ -307,7 +307,7 @@ async def test_conflicting_work_and_expired_consent(
     current = await journal(uid, quote, 3)
     calls = []
 
-    async def decide(self, prompt: str) -> str:
+    async def decide(self, prompt: str, *, explain: bool = True) -> str:
         calls.append(prompt)
         return '{"candidate":0,"start":0,"end":0,"observation":"A little echo."}'
 
@@ -326,7 +326,7 @@ async def test_conflicting_work_and_expired_consent(
     later = await journal(uid, quote, 4)
     await e.request(uid, later)
 
-    async def disable(self, prompt: str) -> str:
+    async def disable(self, prompt: str, *, explain: bool = True) -> str:
         await self.db.users.update_one(
             {"_id": ObjectId(uid)}, {"$set": {"preferences.echo": False}}
         )
@@ -374,7 +374,7 @@ async def test_exhausted_worker_retries_do_not_display_an_offer(
     await e.db.journals.insert_one(current)
     await e.request(uid, current)
 
-    async def fail(prompt: str) -> str:
+    async def fail(prompt: str, *, explain: bool = True) -> str:
         raise TimeoutError()
 
     monkeypatch.setattr(e, "choose", fail)

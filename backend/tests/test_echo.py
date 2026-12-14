@@ -57,7 +57,8 @@ async def test_context(provider):
 
 
 @pytest.mark.asyncio
-async def test_flow(authenticated_client, test_user, monkeypatch):
+@pytest.mark.parametrize("explanations", [True, False])
+async def test_flow(authenticated_client, test_user, monkeypatch, explanations):
     monkeypatch.setenv("ECHO_ENABLED", "true")
     monkeypatch.setenv("ECHO_PROFILE", '{"provider":"mock","model":"mock"}')
     uid = test_user["user_id"]
@@ -79,13 +80,21 @@ async def test_flow(authenticated_client, test_user, monkeypatch):
     ).json()["preferences"]["echo"]
     path = "/api/v0/echoes/"
 
-    async def choose(prompt):
+    async def choose(prompt: str, *, explain: bool) -> str:
+        assert explain is explanations
+        if not explain:
+            return '{"candidate":0,"start":0,"end":0}'
         return '{"candidate":0,"start":0,"end":0,"observation":"Both mention working late."}'
 
     monkeypatch.setattr(engine, "choose", choose)
     data = {"entry_id": str(today.id), "updated_at": today.updated_at.isoformat()}
     for _ in range(2):
         assert (await client.post(path + "evaluate", json=data)).is_success
+    settings = "/api/v0/auth/me/preferences"
+    # A queued job must honor changes made before selection starts.
+    if not explanations:
+        response = await client.put(settings, json={"echo_explanations": False})
+        assert response.json()["preferences"]["echo_explanations"] is False
     await engine.db.echo_jobs.update_many({}, {"$set": {"due": 9999999999}})
     await engine.tick()
     await engine.tick()
@@ -94,6 +103,18 @@ async def test_flow(authenticated_client, test_user, monkeypatch):
         await engine.tick()
     card = (await client.get(path + "current")).json()
     assert card["quote"] == source.content_text
+    job = await engine.db.echo_jobs.find_one({"uid": uid, "kind": "evaluate"})
+    assert ("observation" in job) is explanations
+    assert ("observation" in card) is explanations
+    if explanations:
+        assert card["observation"] == "Both mention working late."
+        await client.put(settings, json={"echo_explanations": False})
+        assert (await client.get(path + "current")).json() == {
+            key: value for key, value in card.items() if key != "observation"
+        }
+    else:
+        await client.put(settings, json={"echo_explanations": True})
+        assert (await client.get(path + "current")).json() == card
     assert await engine.db.echo_jobs.count_documents({"kind": "evaluate"}) == 1
     action = path + card["id"] + "/actions"
     for _ in range(2):

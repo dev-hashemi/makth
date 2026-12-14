@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@utils/api';
 import { features } from '@/config/features';
 import { useChatStream } from '@/hooks/useChatStream';
 import { AnchoredChatPanel } from '@components/chat';
+import type { UserResponse } from '@/types';
 
 type Offer = {
   status: 'ready';
@@ -11,7 +13,7 @@ type Offer = {
   entry_id: string;
   source: string;
   quote: string;
-  observation: string;
+  observation?: string;
   date: string;
 };
 type Action = 'write' | 'chat' | 'not_now' | 'not_related';
@@ -38,18 +40,20 @@ export function quotedDraft(card: Offer) {
 }
 
 export function EchoSettings() {
-  const [active, setActive] = useState<boolean>();
+  const [preferences, setPreferences] = useState<UserResponse['preferences']>();
+  const active = preferences?.echo ?? false;
+  const explanations = preferences?.echo_explanations ?? true;
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api.get<{preferences: {echo?: boolean}}>('/auth/me')
-      .then(user => setActive(Boolean(user.preferences.echo)))
+    api.get<UserResponse>('/auth/me')
+      .then(user => setPreferences(user.preferences))
       .catch(() => toast.error('Could not load Echo settings.'));
   }, []);
-  const toggle = async () => {
+  const toggle = async (key: 'echo' | 'echo_explanations', value: boolean) => {
     setBusy(true);
     try {
-      await api.put('/auth/me/preferences', { echo: !active });
-      setActive(!active);
+      const user = await api.put<UserResponse>('/auth/me/preferences', { [key]: value });
+      setPreferences(user.preferences);
     } catch {
       toast.error('Could not update Echo. Please try again.');
     } finally {
@@ -61,7 +65,7 @@ export function EchoSettings() {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-medium">Echo</h2>
         <button type="button" role="switch" aria-label="Echo" aria-describedby="echo-notice"
-          aria-checked={!!active} disabled={active === undefined || busy} onClick={toggle}
+          aria-checked={active} disabled={!preferences || busy} onClick={() => toggle('echo', !active)}
           className="min-h-11 text-brand-text disabled:opacity-50">
           {active ? 'Turn off' : 'Turn on'}
         </button>
@@ -73,6 +77,23 @@ export function EchoSettings() {
         Groq or a provider reached through OpenRouter receives selected passages to check the connection.
         Turning it off stops Echo and deletes its search index and suggestions.
       </p>
+      {active && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-4">
+            <h3 id="echo-explanations-label" className="text-[15px]">Echo explanations</h3>
+            <button type="button" role="switch" aria-labelledby="echo-explanations-label"
+              aria-describedby="echo-explanations-notice" aria-checked={explanations}
+              disabled={busy} onClick={() => toggle('echo_explanations', !explanations)}
+              className="min-h-11 shrink-0 text-brand-text disabled:opacity-50">
+              {explanations ? 'Turn off' : 'Turn on'}
+            </button>
+          </div>
+          <p id="echo-explanations-notice" className="text-sm leading-relaxed text-muted-ink">
+            Open “Why this Echo?” to read a short AI explanation.
+            Turn this off to hide the link and stop generating explanations. Echo will still look for related passages.
+          </p>
+        </div>
+      )}
     </section>
   );
 }
@@ -82,7 +103,15 @@ export function EchoCard({card, act}: {card: Offer; act: (action: Action) => voi
     <section aria-label="Echo" className="my-7 border-t border-line pt-6">
       <time dateTime={card.date} className="text-[13px] text-muted-ink">{dateLabel(card)}</time>
       <blockquote dir="auto" className="my-3 border-s-2 border-line ps-4 text-ink whitespace-pre-wrap break-words">{card.quote}</blockquote>
-      <p className="text-sm text-muted-ink leading-relaxed">{card.observation}</p>
+      {card.observation && (
+        <details key={card.id} className="group text-sm text-muted-ink">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 hover:text-ink [&::-webkit-details-marker]:hidden">
+            Why this Echo?
+            <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
+          </summary>
+          <p dir="auto" className="break-words leading-relaxed">{card.observation}</p>
+        </details>
+      )}
       <div className="mt-2 flex flex-wrap gap-x-5 text-sm">
         <button className="min-h-11 text-brand-text" onClick={() => act('write')}>Write about this</button>
         <button className="min-h-11" onClick={() => act('chat')}>Explore in chat</button>

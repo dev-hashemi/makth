@@ -31,15 +31,48 @@ it('renders the exact passage and offers both dismissals', () => {
   fireEvent.click(screen.getByText('Not related'));
   expect(act).toHaveBeenCalledWith('not_related');
 });
+it('leaves the explanation closed until requested and resets it for a new Echo', () => {
+  const onAction = vi.fn();
+  const { rerender } = render(<EchoCard card={card} act={onAction} />);
+  const toggle = screen.getByText('Why this Echo?');
+  const observation = screen.getByText(card.observation);
+  expect(observation).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(observation).toBeVisible();
+  fireEvent.click(toggle);
+  expect(observation).not.toBeVisible();
+  fireEvent.click(toggle);
+  rerender(<EchoCard card={{ ...card, id: 'b' }} act={onAction} />);
+  expect(screen.getByText(card.observation)).not.toBeVisible();
+  expect(onAction).not.toHaveBeenCalled();
+});
 it('requires explicit consent before indexing history', async () => {
   vi.mocked(api.get).mockResolvedValue({ preferences: { echo: false } });
   vi.mocked(api.put).mockResolvedValue({ preferences: { echo: true } });
   render(<EchoSettings />);
   const button = await screen.findByRole('switch');
+  expect(screen.queryByRole('switch', { name: 'Echo explanations' })).toBeNull();
   expect(screen.getByText(/existing and future/)).toBeTruthy();
   expect(api.put).not.toHaveBeenCalled();
   fireEvent.click(button);
   await waitFor(() => expect(api.put).toHaveBeenCalledWith('/auth/me/preferences', { echo: true }));
+});
+it('updates explanations independently and keeps the saved choice on a failed update', async () => {
+  vi.resetAllMocks();
+  vi.mocked(api.get).mockResolvedValue({ preferences: { echo: true, echo_explanations: false } });
+  vi.mocked(api.put)
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce({ preferences: { echo: true, echo_explanations: true } });
+  render(<EchoSettings />);
+  const toggle = await screen.findByRole('switch', { name: 'Echo explanations' });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toBeEnabled());
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toBeChecked());
+  expect(api.put).toHaveBeenLastCalledWith('/auth/me/preferences', { echo_explanations: true });
+  expect(screen.getByRole('switch', { name: 'Echo' })).toBeChecked();
 });
 
 it.each([true, false])(
