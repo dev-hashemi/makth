@@ -3,6 +3,7 @@ import { z } from 'zod';
 const isoDatetime = z.string();
 
 export const journalResponseSchema = z.object({
+  revision: z.number().optional(),
   id: z.string(),
   title: z.string(),
   content_json: z.record(z.string(), z.unknown()).optional().default(() => ({ type: 'doc', content: [] })),

@@ -27,6 +27,8 @@ React 18 SPA with TypeScript, Vite, Tailwind CSS, TanStack Query, Playwright.
 - [G-20] `VITE_ECHO_ENABLED=true` exposes opt-in Echo. Evaluate after a confirmed save on leaving writing mode. Keep Groq and OpenRouter selector disclosures in sync between Settings and Privacy. Preserve the `echoSource` blockquote attribute on follow-ups. If an overlapping save changes the timestamp, only retry after verifying the identical document. The Echo workflow exercises all four card actions against `tests.echo_server` with synthetic model results.
 - **Hashtags** use `tagPrefix` for completion and `journalSearch` for exact AND filters in both local results and the API. Keep Markdown headings, code blocks, Unicode, and saved tags absent from prose intact.
 - **Chat edits** use the last writer index in the full conversation. Keep the previous messages until SSE completion so a failed attempt can be retried. A stale response requires reopening the thread. Retain ordinary messages acknowledged with `saved: true` and reuse the message ID when retrying.
+- Each account owns a separate React Query client. Pass the expected account on journal creation and a stable draft ID on retry. Send the original revision on edits. Keep newer queued snapshots when an older request finishes.
+- Password recovery is unavailable. Keep the login action hidden until a complete reset flow exists.
 - **Offline/Sync:** Keystrokes are instantly persisted locally to IndexedDB via Yjs + `y-indexeddb` per journal entry, making the local document the source of truth. Unsynced changes (including offline-created drafts starting with `draft-`) are written to `localStorage` and synced to the backend in the background via `useBackgroundSync` hook (online/focus listeners, 30s interval) which calls `syncService.syncUnsyncedEntries()` to map draft IDs to MongoDB ObjectIds.
 - Keep the editor mounted during first save and offline draft sync. `useJournalDoc` gates rendering only on initial hydration of the current Y.Doc. Changing its IndexedDB binding must preserve focus and selection.
 - Blank titles and bodies together must never overwrite an entry via autosave or offline sync. On leaving, silently discard only entries created in that editor session. Offer Keep entry or Delete for a cleared existing entry.
@@ -35,11 +37,11 @@ React 18 SPA with TypeScript, Vite, Tailwind CSS, TanStack Query, Playwright.
 
 ## Error monitoring (Sentry)
 - DSN configured via `VITE_SENTRY_DSN` env var (optional — if empty, Sentry is a no-op)
-- Initialized in `main.tsx` with `browserTracingIntegration` and `replayIntegration`
+- Replay and automatic browser instrumentation are disabled. Strip exception values, request metadata, breadcrumbs and extra fields before sending.
 - `Sentry.ErrorBoundary` wraps the app root with a fallback UI and automatic error reporting
 - `useBackendHealth` hook in `src/hooks/useBackendHealth.ts` — polls `/health` every 60s with exponential backoff, reports healthy→unhealthy/critical transitions to Sentry
 - `src/utils/api.ts` enhanced with Sentry event capture on:
-  - **Network errors** (`TypeError: Failed to fetch`) — tagged as `error_type: network` with full context
+  - **Network errors** (`TypeError: Failed to fetch`) — tagged as `error_type: network` with a coarse endpoint category
   - **5xx responses** — tagged with endpoint, status code, method
   - **3+ consecutive failures** — triggers a `backend_unreachable` event
   - **Slow responses** (>5s) — breadcrumb added

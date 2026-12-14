@@ -200,3 +200,26 @@ async def test_update_uses_shared_llm_dependency(app: FastAPI, authenticated_cli
     llm.generate.assert_awaited_once()
     model = await authenticated_client.get(f"{MEMORY_PREFIX}/user-model")
     assert model.json()["activeThemes"] == ["a theme from the injected client"]
+
+
+@pytest.mark.asyncio
+async def test_update_lease_and_recovery(test_user: dict):
+    from unittest.mock import AsyncMock
+    from app.memory.jobs import jobs, schedule_update, process_update
+
+    uid = test_user["user_id"]
+    updater = AsyncMock()
+    updater.needs_update.return_value = True
+    await schedule_update(uid)
+
+    async def concurrent_save(_):
+        await schedule_update(uid)
+        await process_update(updater, uid)
+
+    updater.update.side_effect = concurrent_save
+    await process_update(updater, uid)
+    updater.update.assert_awaited_once()
+    assert (await jobs().find_one({"_id": uid}))["due"] == 0
+    updater.needs_update.return_value = False
+    await process_update(updater, uid)
+    assert await jobs().find_one({"_id": uid}) is None

@@ -64,7 +64,4 @@ export const authService = {
     await api.post('/auth/resend-verification', { email });
   },
 
-  async resetPassword(email: string): Promise<void> {
-    await api.post('/auth/reset-password', { email });
-  },
 };

@@ -38,8 +38,6 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             "request_started",
             request_id=request_id,
             method=request.method,
-            path=request.url.path,
-            client=request.client.host if request.client else None
         )
         
         # Process request
@@ -55,7 +53,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 "request_completed",
                 request_id=request_id,
                 method=request.method,
-                path=request.url.path,
+                path=getattr(request.scope.get("route"), "path", "unknown"),
                 status_code=response.status_code,
                 duration_ms=duration_ms,
             )
@@ -65,13 +63,13 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 import sentry_sdk
                 sentry_sdk.set_context("slow_request", {
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": getattr(request.scope.get("route"), "path", "unknown"),
                     "duration_ms": duration_ms,
                     "status_code": response.status_code,
                     "request_id": request_id,
                 })
                 sentry_sdk.capture_message(
-                    f"Slow request: {request.method} {request.url.path} ({duration_ms}ms)",
+                    f"Slow request: {request.method} ({duration_ms}ms)",
                     level="warning",
                 )
             
@@ -88,8 +86,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 "request_failed",
                 request_id=request_id,
                 method=request.method,
-                path=request.url.path,
-                error=str(e),
+                path=getattr(request.scope.get("route"), "path", "unknown"),
+                error_type=type(e).__name__,
                 duration_ms=duration_ms,
             )
             raise

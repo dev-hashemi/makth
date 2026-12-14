@@ -1,4 +1,4 @@
-import { parseHashTags, journalSearch, tagSuggestions } from '@utils/tagUtils';
+import { journalSearch, tagSuggestions } from '@utils/tagUtils';
 import { EchoSlot, useEcho, quotedDraft } from './Echo';
 import React, { useState, useMemo, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
@@ -14,6 +14,9 @@ import {
   removeUnsyncedEntry,
   subscribeUnsyncedChanges,
 } from '@utils/offlineStorage';
+import { mapEntry } from '@hooks/useJournalEntries';
+import { api } from '@utils/api';
+import { journalResponseSchema } from '@/types/schemas';
 import { useAllTags } from '@hooks/useTags';
 
 type SortOption = 'date-desc' | 'date-asc';
@@ -26,8 +29,9 @@ interface JournalViewProps {
   hasMore: boolean;
   onLoadMore: () => void;
   onUpdateEntry: (id: number | string, updates: Partial<JournalEntry>) => Promise<void>;
-  onDeleteEntry: (id: number | string) => void;
-  onSaveNewEntry: (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => Promise<number | string>;
+  onDeleteEntry: (id: number | string) => void | Promise<boolean>;
+  onSaveTakeawayEntry?: (text: string, sourceTitle: string) => Promise<void>;
+  onSaveNewEntry: (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => Promise<number | string>;
   selectedEntryId: number | string | null;
   selectedChatId?: string | null;
   onSelectEntry: (id: number | string | null, action?: 'push' | 'replace') => void;
@@ -54,32 +58,6 @@ function makeDraftEntry(): JournalEntry {
   };
 }
 
-function isEntrySynced(local: JournalEntry, backend: JournalEntry): boolean {
-  const localTags = (local.tags || []).map(t => t.toLowerCase()).sort();
-  const backendTags = (backend.tags || []).map(t => t.toLowerCase()).sort();
-  const tagsMatch =
-    localTags.length === backendTags.length &&
-    localTags.every((t, i) => t === backendTags[i]);
-
-  // Compare created_at as parsed timestamps with a 1s tolerance: the local
-  // value comes from toISOString() (ms precision) while the backend may
-  // return second precision or a reformatted string, so a strict string
-  // compare would leave the "Unsynced" badge stuck forever.
-  const localTs = local.created_at ? new Date(local.created_at).getTime() : NaN;
-  const backendTs = backend.created_at ? new Date(backend.created_at).getTime() : NaN;
-  const datesMatch =
-    (Number.isNaN(localTs) && Number.isNaN(backendTs)) ||
-    (!Number.isNaN(localTs) && !Number.isNaN(backendTs) &&
-      Math.abs(localTs - backendTs) <= 1000);
-
-  return (
-    local.title.trim() === backend.title.trim() &&
-    local.content.trim() === backend.content.trim() &&
-    tagsMatch &&
-    datesMatch
-  );
-}
-
 export const JournalView: React.FC<JournalViewProps> = ({
   entries,
   cachedEntries,
@@ -90,6 +68,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onUpdateEntry,
   onDeleteEntry,
   onSaveNewEntry,
+  onSaveTakeawayEntry,
   selectedEntryId,
   selectedChatId = null,
   onSelectEntry,
@@ -150,18 +129,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
     getUnsyncedEntriesSnapshot,
   );
 
-  // Prune unsynced entries once the backend copy catches up.
-  useEffect(() => {
-    entries.forEach(backendEntry => {
-      const localEntry = unsyncedMap[backendEntry.id];
-      if (localEntry && isEntrySynced(localEntry, backendEntry)) {
-        removeUnsyncedEntry(backendEntry.id);
-      }
-    });
-  }, [entries, unsyncedMap]);
-
   const { data: serverTagResponses } = useAllTags();
-
   const suggestions = useMemo(() => {
     const loaded = [...(cachedEntries ?? []), ...entries, ...Object.values(unsyncedMap)];
     const unique = new Map(loaded.map(entry => [String(entry.id), entry]));
@@ -218,14 +186,24 @@ export const JournalView: React.FC<JournalViewProps> = ({
     return filtered;
   }, [entries, cachedEntries, unsyncedMap, searchQuery, sortBy]);
 
+  const [linkedEntry, setLinkedEntry] = useState<JournalEntry>();
   const currentEntry = useMemo(() => {
     if (selectedEntryId === null) return null;
     const fromLocal = unsyncedMap[selectedEntryId];
     if (fromLocal) return fromLocal;
     return entries.find(e => e.id === selectedEntryId)
       || cachedEntries?.find(e => e.id === selectedEntryId)
-      || null;
-  }, [entries, cachedEntries, unsyncedMap, selectedEntryId]);
+      || (linkedEntry?.id === selectedEntryId ? linkedEntry : null);
+  }, [entries, cachedEntries, unsyncedMap, selectedEntryId, linkedEntry]);
+
+  useEffect(() => {
+    if (currentEntry || !selectedEntryId || !/^[a-f0-9]{24}$/i.test(String(selectedEntryId))) return;
+    let active = true;
+    api.get('/journals/' + selectedEntryId, journalResponseSchema)
+      .then(data => { if (active) setLinkedEntry(mapEntry(data)); })
+      .catch(() => { if (active) toast.error('Could not open this entry.'); });
+    return () => { active = false; };
+  }, [selectedEntryId, currentEntry]);
 
   const handleSelectEntry = useCallback((id: number | string) => {
     navigatedAwayRef.current = false;
@@ -242,8 +220,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
     onSelectEntry(null);
   }, [onSelectEntry]);
 
-  const handleCreateEntry = useCallback(async (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => {
-    const id = await onSaveNewEntry(title, content, tags, created_at, content_json);
+  const handleCreateEntry = useCallback(async (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => {
+    const id = await onSaveNewEntry(title, content, tags, created_at, content_json, client_id);
     if (!navigatedAwayRef.current) {
       activeEditorIdRef.current = id;
       onSelectEntry(id, 'replace');
@@ -263,12 +241,9 @@ export const JournalView: React.FC<JournalViewProps> = ({
   }, [onUpdateEntry]);
 
   const removeEntry = useCallback(async (id: number | string) => {
+    if (!String(id).startsWith('draft-') && await onDeleteEntry(id) === false) return;
     removeUnsyncedEntry(id);
-    if (String(id).startsWith('draft-')) {
-      deleteJournalIndexedDb(getJournalDbName(id));
-    } else {
-      await onDeleteEntry(id);
-    }
+    deleteJournalIndexedDb(getJournalDbName(id));
   }, [onDeleteEntry]);
 
   const handleDeleteEntry = useCallback((id: number | string) => {
@@ -276,24 +251,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
     onSelectEntry(null);
   }, [removeEntry, onSelectEntry]);
 
-  const handleSaveTakeawayEntry = useCallback(
-    async (text: string, sourceTitle: string) => {
-      const firstLine = text.split('\n')[0].trim().slice(0, 80);
-      const takeawayTitle = firstLine || `Follow-up: ${sourceTitle}`;
-      await onSaveNewEntry(takeawayTitle, text, parseHashTags(text));
-      toast.success('Saved as a new entry');
-    },
-    [onSaveNewEntry],
-  );
-
   const echo = useEcho();
   const [draftEntry, setDraftEntry] = useState(makeDraftEntry);
   useEffect(() => {
     if (!isNewEntry) setDraftEntry(makeDraftEntry());
   }, [isNewEntry]);
-  const slot = features.echo && <EchoSlot echo={echo} dark={!!isDark}
+  const slot = features.echo && onSaveTakeawayEntry && <EchoSlot echo={echo} dark={!!isDark}
     entryId={selectedEntryId === null ? undefined : String(selectedEntryId)}
-    save={text => handleSaveTakeawayEntry(text, 'Echo')}
+    save={text => onSaveTakeawayEntry(text, 'Echo')}
     write={(doc: ReturnType<typeof quotedDraft>) => {
       setDraftEntry({...makeDraftEntry(), content_json: doc});
       handleNewEntry();
@@ -318,7 +283,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
             onDraftCreated={isNewEntry ? handleDraftCreated : undefined}
             onRemoveEntry={removeEntry}
             onDelete={() => handleDeleteEntry(displayEntry.id)}
-            onSaveTakeawayEntry={handleSaveTakeawayEntry}
+            onSaveTakeawayEntry={onSaveTakeawayEntry}
             onBack={handleBackToTimeline}
           />
       </div>

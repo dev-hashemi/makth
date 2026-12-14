@@ -52,7 +52,7 @@ export function getUnsyncedEntries(): Record<string | number, JournalEntry> {
   }
 }
 
-export function saveUnsyncedEntry(entry: JournalEntry): void {
+export function saveUnsyncedEntry(entry: JournalEntry): boolean {
   try {
     const current = getUnsyncedEntries();
     current[entry.id] = {
@@ -61,8 +61,9 @@ export function saveUnsyncedEntry(entry: JournalEntry): void {
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     notifyListeners();
-  } catch (e) {
-    console.error('Failed to save unsynced journal:', e);
+    return true;
+  } catch {
+    return false;
   }
 }
 

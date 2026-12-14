@@ -1,6 +1,5 @@
 import pytest
 from app.memory.user_model_updater import (
-    normalize_for_matching,
     verify_quote_in_text,
     UserModelUpdater,
 )
@@ -8,10 +7,9 @@ from app.memory.db.models import UserModel, UserModelStats
 from app.journals.db.models import Journal
 
 
-def test_normalize_for_matching():
-    text = "Hello, World! This is a... test—indeed."
-    norm = normalize_for_matching(text)
-    assert norm == "hello world this is a test indeed"
+def test_reject_partial_words():
+    assert not verify_quote_in_text("safe", "unsafe")
+    assert verify_quote_in_text("safe", "unsafe yesterday, safe now.")
 
 
 def test_verify_quote_in_text_exact():
@@ -20,11 +18,10 @@ def test_verify_quote_in_text_exact():
     assert verify_quote_in_text(quote, source) is True
 
 
-def test_verify_quote_in_text_fuzzy():
+def test_reject_fuzzy_matches():
     source = "I keep telling myself I don't need anyone's help, but when I got the job offer I wanted to call her."
-    # Minor punctuation or small typo differences
-    quote = "I keep telling myself I dont need anyone's help..."
-    assert verify_quote_in_text(quote, source) is True
+    assert not verify_quote_in_text("I keep telling myself I dont need anyone's help...", source)
+    assert not verify_quote_in_text("I felt safe going home.", "I felt unsafe going home.")
 
 
 def test_verify_quote_in_text_hallucination():

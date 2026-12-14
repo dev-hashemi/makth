@@ -7,7 +7,7 @@ import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/quicksand/700.css';
 import App from './App';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import './index.css';
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
@@ -19,59 +19,60 @@ if (SENTRY_DSN) {
     dsn: SENTRY_DSN,
     environment: ENV,
     release: APP_VERSION,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        maskAllText: true,
-        blockAllMedia: true,
-      }),
-    ],
-    tracesSampleRate: 0.1,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
+    defaultIntegrations: false,
+    beforeSend(event) {
+      delete event.request;
+      delete event.breadcrumbs;
+      delete event.extra;
+      for (const exception of event.exception?.values ?? []) delete exception.value;
+      return event;
+    },
     attachStacktrace: true,
     sendDefaultPii: false,
   });
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
+function SessionApp() {
+  const { user } = useAuth();
+  return <SessionCache key={user?.id ?? 'guest'} />;
+}
+
+function SessionCache() {
+  const [client] = React.useState(() => new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
     },
-  },
-});
+  }));
+  React.useEffect(() => () => client.clear(), [client]);
+  return <QueryClientProvider client={client}><App /></QueryClientProvider>;
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Sentry.ErrorBoundary
-          fallback={() => (
-            <div className="min-h-screen bg-paper flex items-center justify-center p-8">
-              <div className="text-center max-w-md">
-                <div className="w-16 h-16 mx-auto mb-4 text-danger">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                  </svg>
-                </div>
-                <h1 className="text-xl font-semibold text-ink mb-2">Something went wrong</h1>
-                <p className="text-muted-ink mb-4">Our team has been notified. Please try refreshing the page.</p>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="px-4 py-2 btn-primary font-medium"
-                >
-                  Refresh page
-                </button>
+    <AuthProvider>
+      <Sentry.ErrorBoundary
+        fallback={() => (
+          <div className="min-h-screen bg-paper flex items-center justify-center p-8">
+            <div className="text-center max-w-md">
+              <div className="w-16 h-16 mx-auto mb-4 text-danger">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
               </div>
+              <h1 className="text-xl font-semibold text-ink mb-2">Something went wrong</h1>
+              <p className="text-muted-ink mb-4">Our team has been notified. Please try refreshing the page.</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 btn-primary font-medium"
+              >
+                Refresh page
+              </button>
             </div>
-          )}
-        >
-          <App />
-        </Sentry.ErrorBoundary>
-      </AuthProvider>
-    </QueryClientProvider>
+          </div>
+        )}
+      >
+        <SessionApp />
+      </Sentry.ErrorBoundary>
+    </AuthProvider>
   </React.StrictMode>
 );

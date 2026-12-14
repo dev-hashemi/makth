@@ -82,3 +82,7 @@ async def test_get_discoveries_active_state(
     assert data["patterns"][0]["description"] == "In your writing, you often explore quiet sensory moments."
     assert len(data["patterns"][0]["excerpts"]) == 1
     assert data["patterns"][0]["excerpts"][0]["entryId"] == str(journal_id)
+
+    url = f"{JOURNALS_PREFIX}{JournalRoutes.ROOT}/{journal_id}"
+    assert (await authenticated_client.put(url, json={"content_json": make_tiptap_json("Changed")})).is_success
+    assert (await authenticated_client.get("/api/v0/discoveries")).json()["patterns"] == []

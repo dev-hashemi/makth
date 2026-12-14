@@ -27,10 +27,7 @@ Tests for JWT token verification:
 - **test_verify_token_malformed**: Verifies 401 response when a malformed token is provided
 
 ### `test_reset_password.py`
-Tests for password reset:
-- **test_reset_password_existing_user**: Requests password reset for an existing user
-- **test_reset_password_non_existing_user**: Verifies the endpoint returns success even for non-existing emails (prevents email enumeration)
-- **test_reset_password_email_normalization**: Verifies email normalization works in password reset requests
+The recovery endpoint returns the same unavailable response for known and unknown addresses.
 
 ### `test_preferences.py`
 Tests for user preferences:
@@ -91,7 +88,7 @@ Each test follows the Arrange-Act-Assert pattern:
 - `GET /api/v0/auth/me` - Get current user information (includes preferences)
 - `PUT /api/v0/auth/me/preferences` - Update user preferences (partial update)
 - `GET /api/v0/auth/verify` - Verify JWT token
-- `POST /api/v0/auth/reset-password` - Request password reset
+- `POST /api/v0/auth/reset-password` - Recovery unavailable (501)
 
 ## Notes
 

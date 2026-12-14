@@ -20,7 +20,6 @@ export interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, confirmPassword: string) => Promise<void>;
   logout: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
   verifyEmail: (token: string) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
 }
@@ -47,6 +46,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const owner = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const authCheckVersionRef = useRef(0);
 
@@ -61,6 +61,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     const handleAuthExpired = () => {
+      authCheckVersionRef.current++;
       clearSessionData();
       emitAuthSessionChanged(false);
       setUser(null);
@@ -85,8 +86,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (!mountedRef.current) return;
       const userData = await authService.checkStatus();
 
+      if (!mountedRef.current || requestVersion !== authCheckVersionRef.current) return;
       if (userData) {
-        if (!mountedRef.current || requestVersion !== authCheckVersionRef.current) return;
+        if (owner.current !== userData.id) emitAuthSessionChanged(true);
+        owner.current = userData.id;
         ensureOfflineOwner(userData.id);
         setUser(mapUser(userData));
         setIsAuthenticated(true);
@@ -107,6 +110,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     authCheckVersionRef.current += 1;
     const data = await authService.login(email, password);
 
+    owner.current = data.user.id;
     ensureOfflineOwner(data.user.id);
     emitAuthSessionChanged(true);
     setUser(mapUser(data.user));
@@ -125,12 +129,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await authService.resendVerification(email);
   }, []);
 
-  const resetPassword = useCallback(async (email: string): Promise<void> => {
-    await authService.resetPassword(email);
-  }, []);
-
   const logout = useCallback(async (): Promise<void> => {
+    authCheckVersionRef.current++;
     await authService.logout();
+    authCheckVersionRef.current++;
     clearSessionData();
     clearUnsyncedEntries();
     emitAuthSessionChanged(false);
@@ -145,10 +147,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     login,
     register,
     logout,
-    resetPassword,
     verifyEmail,
     resendVerification,
-  }), [user, isAuthenticated, isLoading, login, register, logout, resetPassword, verifyEmail, resendVerification]);
+  }), [user, isAuthenticated, isLoading, login, register, logout, verifyEmail, resendVerification]);
 
   return (
     <AuthContext.Provider value={value}>

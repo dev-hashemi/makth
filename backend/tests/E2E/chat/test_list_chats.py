@@ -182,3 +182,12 @@ async def test_list_chats_filtered_by_linked_entry_id(
     assert data["items"][0]["source_date"] == "October 14"
 
 
+
+
+@pytest.mark.asyncio
+async def test_search_before_pagination(authenticated_client: AsyncClient, test_user: dict):
+    for title in ("ABC.1", "ABC.2", "ABCx3", "other"):
+        await Chat(user_id=test_user["user_id"], title=title).insert()
+    response = await authenticated_client.get(CHAT_PREFIX, params={"q": "abc.", "page_size": 1, "page": 2})
+    assert response.json()["total"] == 2
+    assert response.json()["items"][0]["title"] == "ABC.1"

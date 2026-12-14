@@ -65,6 +65,13 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Check types, lint and unit tests
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
       - name: Install Playwright browsers
         working-directory: frontend
         run: npx playwright install --with-deps chrome

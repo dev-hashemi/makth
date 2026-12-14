@@ -1,55 +1,73 @@
-import { api } from '@utils/api';
+import { toast } from 'sonner';
+import { api, ApiError } from '@utils/api';
 import { journalResponseSchema } from '@/types/schemas';
-import { JOURNAL_TITLE_MAX_LENGTH } from '@/types';
-import { deleteJournalIndexedDb, getJournalDbName, getUnsyncedEntries, removeUnsyncedEntry } from '@utils/offlineStorage';
+import { JOURNAL_TITLE_MAX_LENGTH, type JournalEntry } from '@/types';
+import { deleteJournalIndexedDb, getJournalDbName, getOfflineOwner, getUnsyncedEntries, removeUnsyncedEntry, saveUnsyncedEntry } from '@utils/offlineStorage';
 import { getAuthSession, isCurrentAuthSession } from '@utils/authSession';
+
+export function journalPayload(entry: Partial<JournalEntry>) {
+  return {
+    title: entry.title?.trim().replace(/[\r\n]+/g, ' ').slice(0, JOURNAL_TITLE_MAX_LENGTH),
+    content_json: entry.content_json ?? (entry.content === undefined ? undefined : {
+      type: 'doc',
+      content: entry.content ? [{ type: 'paragraph', content: [{ type: 'text', text: entry.content }] }] : [],
+    }),
+    tags: entry.tags,
+    created_at: entry.created_at,
+  };
+}
 
 const globalInFlight = new Set<string>();
 
 export async function syncUnsyncedEntries(
   onIdMigrate?: (oldId: string | number, newId: string | number) => void,
   onSyncComplete?: () => void,
+  owner = getOfflineOwner(),
 ): Promise<void> {
-  let session = getAuthSession();
+  const session = getAuthSession();
   if (session.generation === 0 && !document.cookie.includes('session_exists=true')) return;
-  session = getAuthSession();
 
   const unsynced = getUnsyncedEntries();
   const ids = Object.keys(unsynced);
   if (ids.length === 0) return;
 
   for (const id of ids) {
-    if (session.generation > 0 && !isCurrentAuthSession(session)) break;
+    if (!isCurrentAuthSession(session) || owner !== getOfflineOwner()) return;
     if (globalInFlight.has(id.toString())) continue;
-    const entry = unsynced[id];
+    const entry = getUnsyncedEntries()[id];
+    if (!entry) continue;
     globalInFlight.add(id.toString());
-    const sanitizedTitle = (entry.title || '').trim().replace(/[\r\n]+/g, ' ').slice(0, JOURNAL_TITLE_MAX_LENGTH);
     try {
-      if (id.toString().startsWith('draft-')) {
-        const created = await api.post('/journals', {
-          title: sanitizedTitle,
-          content_json: entry.content_json || { type: 'doc', content: entry.content ? [{ type: 'paragraph', content: [{ type: 'text', text: entry.content }] }] : [] },
-          tags: entry.tags,
-          created_at: entry.created_at,
-        }, journalResponseSchema);
-
-        if (!isCurrentAuthSession(session)) break;
-        removeUnsyncedEntry(id);
-        deleteJournalIndexedDb(getJournalDbName(id));
-        if (onIdMigrate && isCurrentAuthSession(session)) {
-          onIdMigrate(id, created.id);
-        }
-      } else {
-        await api.put(`/journals/${id}`, {
-          title: sanitizedTitle,
-          content_json: entry.content_json || { type: 'doc', content: entry.content ? [{ type: 'paragraph', content: [{ type: 'text', text: entry.content }] }] : [] },
-          tags: entry.tags,
-          created_at: entry.created_at,
-        });
-        if (isCurrentAuthSession(session)) removeUnsyncedEntry(id);
+      const draft = id.startsWith('draft-');
+      const payload = journalPayload(entry);
+      let result = draft
+        ? await api.post('/journals', { ...payload, client_id: id, expected_owner: owner }, journalResponseSchema)
+        : await api.put('/journals/' + id, { ...payload, revision: entry.revision ?? 0 }, journalResponseSchema);
+      if (!isCurrentAuthSession(session) || owner !== getOfflineOwner()) return;
+      // The first POST may have succeeded before an offline writer revised the draft.
+      if (draft && result.revision !== undefined && (
+        result.title !== payload.title?.replace(/\s+/g, ' ') ||
+        JSON.stringify(result.content_json) !== JSON.stringify(payload.content_json) ||
+        JSON.stringify(result.tags) !== JSON.stringify(payload.tags)
+      )) {
+        result = await api.put('/journals/' + result.id, { ...payload, revision: 0 }, journalResponseSchema);
+        if (!isCurrentAuthSession(session) || owner !== getOfflineOwner()) return;
       }
+      const latest = getUnsyncedEntries()[id];
+      if (!latest) continue;
+      const changed = JSON.stringify(latest) !== JSON.stringify(entry);
+      if (changed && !saveUnsyncedEntry({ ...latest, id: result.id, revision: result.revision })) continue;
+      if (draft || !changed) removeUnsyncedEntry(id);
+      if (draft) {
+        deleteJournalIndexedDb(getJournalDbName(id));
+        onIdMigrate?.(id, result.id);
+      }
+      window.dispatchEvent(new CustomEvent('journal:synced', { detail: result }));
     } catch (error) {
-      console.error(`Failed to sync entry ${id}:`, error);
+      if (error instanceof ApiError && error.status === 409 && isCurrentAuthSession(session)) {
+        toast.error('Entry changed elsewhere. Your local draft is still on this device.', { id: 'journal-conflict-' + id });
+      }
+      console.warn('Journal sync deferred');
     } finally {
       globalInFlight.delete(id.toString());
     }

@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any
+from pymongo import IndexModel
 from beanie import Document
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
@@ -30,6 +31,8 @@ class Journal(Document):
         description="Real-time rumination signal (0-1). >= 0.70 triggers grounding in chat."
     )
 
+    revision: int = 0
+    client_id: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -69,6 +72,8 @@ class Journal(Document):
     class Settings:
         name = "journals"
         indexes = [
+            IndexModel([("user_id", 1), ("client_id", 1)], unique=True,
+                       partialFilterExpression={"client_id": {"$type": "string"}}),
             "user_id",
             "created_at",
             "tags",

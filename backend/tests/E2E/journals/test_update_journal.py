@@ -205,3 +205,19 @@ async def test_persian_hashtags_survive_create_update_and_search(authenticated_c
     found = await authenticated_client.get(url, params={"tags": tags, "tag_mode": "and"})
     assert found.status_code == 200
     assert [item["id"] for item in found.json()["items"]] == [entry_id]
+
+
+@pytest.mark.asyncio
+async def test_replay_and_stale_edit(authenticated_client: AsyncClient):
+    root = f"{JOURNALS_PREFIX}{JournalRoutes.ROOT}"
+    payload = {"client_id": "draft-1", "content_json": make_tiptap_json("original")}
+    wrong_owner = await authenticated_client.post(root, json={**payload, "expected_owner": "another"})
+    assert wrong_owner.status_code == 409
+    original = (await authenticated_client.post(root, json=payload)).json()
+    replay = (await authenticated_client.post(root, json=payload)).json()
+    assert original["id"] == replay["id"]
+    url = f"{root}/{original['id']}"
+    edit = {"title": "first", "revision": original["revision"]}
+    assert (await authenticated_client.put(url, json=edit)).json()["revision"] == 1
+    assert (await authenticated_client.put(url, json={**edit, "title": "stale"})).status_code == 409
+    assert (await authenticated_client.get(url)).json()["title"] == "first"

@@ -271,6 +271,7 @@ class AdminStatsFacade:
             Chat.find(Chat.user_id == uid_str).delete(),
             Tag.find(Tag.user_id == uid_str).delete(),
             UserModel.find(UserModel.user_id == uid_str).delete(),
+            UserModel.get_motor_collection().database.memory_jobs.delete_one({"_id": uid_str}),
             Feedback.find(Feedback.user_id == uid_str).delete(),
         )
 

@@ -9,8 +9,10 @@ from app.journals.api.schemas.response import (
 )
 from app.journals.facade.journal_facade import JournalFacade
 from app.journals.deps import get_journal_facade
+from app.journals.db.repository import StaleJournal, DuplicateCreate
 from app.memory.deps import get_user_model_updater
-from app.memory.user_model_updater import UserModelUpdater, trigger_update_if_needed
+from app.memory.user_model_updater import UserModelUpdater
+from app.memory.jobs import schedule_update, process_update
 from app.auth.deps import get_current_user
 from app.auth.db.models import User
 from app.journals.api.config import JournalRoutes
@@ -40,16 +42,22 @@ async def create_journal(
     - **content_json**: Journal Tiptap JSON document AST
     - **tags**: Optional list of tags for categorization
     """
+    if request.expected_owner is not None and request.expected_owner != str(current_user.id):
+        raise HTTPException(status_code=409, detail="Account changed. Reopen the journal.")
     try:
         journal = await facade.create_journal(
+            client_id=request.client_id,
             user_id=str(current_user.id),
             title=request.title,
             content_json=request.content_json,
             tags=request.tags,
             created_at=request.created_at,
         )
-        background_tasks.add_task(trigger_update_if_needed, updater, str(current_user.id))
+        if await schedule_update(str(current_user.id)):
+            background_tasks.add_task(process_update, updater, str(current_user.id))
         return JournalResponse.from_document(journal)
+    except DuplicateCreate as replay:
+        return JournalResponse.from_document(replay.journal)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -145,6 +153,7 @@ async def update_journal(
     """
     try:
         journal = await facade.update_journal(
+            revision=request.revision,
             journal_id=journal_id,
             user_id=str(current_user.id),
             title=request.title,
@@ -160,6 +169,8 @@ async def update_journal(
             )
         
         return JournalResponse.from_document(journal)
+    except StaleJournal:
+        raise HTTPException(status_code=409, detail="Entry changed elsewhere. Check your local draft before retrying.")
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

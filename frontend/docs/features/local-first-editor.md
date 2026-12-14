@@ -30,7 +30,8 @@ User types
 | File | Role |
 |------|------|
 | `src/hooks/useJournalDoc.ts` | Manages `Y.Doc` lifecycle + `IndexeddbPersistence` per entry |
-| `src/components/journal/JournalPage.tsx` | Tiptap editor + autocomplete + save orchestration |
+| `src/components/journal/JournalPage.tsx` | Navigation, save orchestration and linked conversations |
+| `src/hooks/useJournalEditor.ts` | Editor hydration, tags and autocomplete |
 | `src/hooks/useJournalAutosave.ts` | Schedules creates and updates, tracks pending creation and skips blank writes |
 | `src/components/journal/JournalView.tsx` | Keeps the editor session stable during ID changes and removes discarded entries |
 | `src/hooks/useJournalEntries.ts` | CRUD API calls + delegates sync to `syncService.ts` |
@@ -44,6 +45,12 @@ User types
 2. Typing updates Yjs locally. `useJournalAutosave` schedules the initial POST after 600 ms of inactivity and subsequent updates after 1200 ms. Leaving a nonempty title field or using in-app navigation can trigger an earlier save.
 3. The first save replaces `?entry=new` with the assigned ID. `JournalView` retains the editor session key. `useJournalDoc` binds the existing Y.Doc to the new IndexedDB database. Resetting `isLoaded` here would replace `EditorContent` with the loading indicator and lose focus.
 4. The editor seeds content once per editor instance. Applying the first server response to the live editor could restore text that the writer has already erased.
+
+## Write coordination
+
+Opening a saved entry leaves its timestamp and revision alone. The editor serializes saves and sends the last acknowledged revision. A conflict leaves a local draft and surfaces a warning. Automatic merging across devices is unsupported.
+
+A new entry has a stable client ID before its first request. Retrying a timed-out request reuses that ID. An account mismatch stops creation. Acknowledging an older snapshot must preserve later edits, including during draft ID migration.
 
 ## Empty entries
 

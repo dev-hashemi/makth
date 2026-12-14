@@ -22,6 +22,7 @@ router = APIRouter(prefix="/chats", tags=["chats"])
     summary="List all chats for the user",
 )
 async def list_chats(
+    q: Annotated[str, Query(max_length=200)] = "",
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 50,
     linked_entry_id: Annotated[Optional[str], Query(description="Filter by linked journal entry ID")] = None,
@@ -30,6 +31,7 @@ async def list_chats(
 ) -> ChatListResponse:
     chats, total = await chat_persistence.list_chats(
         user_id=str(current_user.id),
+        q=q.strip(),
         page=page,
         page_size=page_size,
         linked_entry_id=linked_entry_id,

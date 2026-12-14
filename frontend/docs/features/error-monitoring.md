@@ -16,13 +16,7 @@ Sentry error monitoring for real-time crash reporting, performance tracing, and 
 
 ### Initialization
 
-Sentry is initialized in `src/main.tsx` with:
-
-- **Browser Tracing** — Performance traces for page loads and navigation
-- **Session Replay** — Captures user interactions for debugging; masked by default (all text/media blocked)
-- **Traces sample rate**: 0.1
-- **Replays session sample rate**: 0.1
-- **Replays on error sample rate**: 1.0 (always record a replay when an error occurs)
+The frontend uses explicit events and a React error boundary. Automatic browser integrations and session replay are disabled. The send hook drops request metadata, breadcrumbs, extras and exception values. API events use the top-level endpoint category so journal searches and verification tokens stay out of messages and tags.
 
 ### What Gets Captured
 
@@ -32,10 +26,8 @@ Sentry is initialized in `src/main.tsx` with:
 | Network errors (`TypeError: Failed to fetch`) | `api.ts` `request()` | `error` |
 | Backend 5xx responses | `api.ts` `request()` | `error` |
 | 3+ consecutive failures (any endpoint) | `api.ts` — triggers `backend_unreachable` | `fatal` |
-| Slow responses (>5s) | `api.ts` — breadcrumb | `warning` |
 | Backend health degraded | `useBackendHealth` hook | `warning` |
 | Backend persistently unreachable | `useBackendHealth` hook (5+ failures) | `fatal` |
-| SSE stream errors | `useChatStream` | `error` |
 
 ### Health Monitor
 
@@ -50,7 +42,7 @@ The `useBackendHealth` hook (invoked from `App.tsx`) polls `/health` every 60 se
 ### Event Tags
 
 All API error events carry:
-- `endpoint` — The API path
+- `endpoint` — The top-level API category
 - `method` — HTTP method
 - `status_code` — HTTP status (when available)
 - `consecutive_failures` — Running count

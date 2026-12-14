@@ -84,15 +84,16 @@ export async function refreshSessionSingleFlight(): Promise<LoginResponse> {
 }
 
 export async function fetchWithAuth(
-    endpoint: string,
+    path: string,
     options: RequestInit = {},
     config: RequestConfig = {},
     isRetry = false,
 ): Promise<Response> {
+    const endpoint = '/' + path.split(/[/?]/)[1];
     const startTime = performance.now();
 
     try {
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        const response = await fetch(`${API_BASE_URL}${path}`, {
             ...options,
             credentials: 'include',
             headers: {
@@ -105,14 +106,14 @@ export async function fetchWithAuth(
 
         if (!response.ok) {
             const isAuthEndpoint =
-                endpoint.includes('/auth/refresh') ||
-                endpoint.includes('/auth/login') ||
-                endpoint.includes('/auth/register');
+                path.includes('/auth/refresh') ||
+                path.includes('/auth/login') ||
+                path.includes('/auth/register');
 
             if (response.status === 401 && !isAuthEndpoint && !isRetry && !config.skipAuthRetry) {
                 try {
                     await refreshSessionSingleFlight();
-                    return fetchWithAuth(endpoint, options, config, true);
+                    return fetchWithAuth(path, options, config, true);
                 } catch {
                     // Refresh failed — fall through to error handling and auth:expired
                 }
@@ -152,7 +153,6 @@ export async function fetchWithAuth(
                         status_code: String(response.status),
                     },
                     extra: {
-                        detail: detailMessage,
                         duration_ms: Math.round(duration),
                         consecutive_failures: consecutiveFailures,
                     },

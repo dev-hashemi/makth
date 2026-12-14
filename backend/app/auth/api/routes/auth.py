@@ -282,26 +282,11 @@ async def resend_verification(
 @router.post(
     AuthRoutes.RESET_PASSWORD,
     response_model=MessageResponse,
-    summary="Request password reset"
+    summary="Password recovery unavailable",
 )
 @limiter.limit("5/minute")
-async def reset_password(
-    request: Request,
-    reset_request: ResetPasswordRequest,
-    facade: AuthFacade = Depends(get_auth_facade)
-) -> MessageResponse:
-    """
-    Request password reset email.
-
-    - **email**: User email address
-
-    Note: Always returns success to prevent email enumeration.
-    """
-    await facade.reset_password(reset_request.email)
-
-    return MessageResponse(
-        message="If an account with this email exists, a password reset link has been sent."
-    )
+async def reset_password(request: Request, reset_request: ResetPasswordRequest) -> MessageResponse:
+    raise HTTPException(status_code=501, detail="Password recovery is unavailable.")
 
 
 @router.post(

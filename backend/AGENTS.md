@@ -21,6 +21,8 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - [G-20] Run `uv run python -m scripts.echo_quality --suite recognition` offline on development scenarios. Keep the held-out topics frozen until the finalist is fixed. Use only synthetic histories, separate provider failures from abstentions and never log secrets. See `docs/features/echo-evaluation.md` for paired comparisons, blind review and `scripts.echo_performance`.
 - [G-20] Use `--selector-model` for development comparisons. The free Muse Ember route requires `OPENROUTER_API_KEY` and preserves Echo's provider constraints. Keep the held-out comparison on Groq.
 - [G-20] When `preferences.echo_explanations` is false, select passages with the quote-only prompt and schema. Omit observations from current cards while preserving passage matching and all card actions.
+- Journal creates accept expected_owner and a stable client_id. The unique index is per writer. Updates use the revision returned by the server. A stale revision produces HTTP 409. Reconcile tag counts from journals after changes.
+- Memory jobs use one MongoDB lease per writer. Validate excerpts verbatim at generation and again when serving Patterns. Never return an unsupported pattern.
 - **Domain modules:** `auth/`, `journals/`, `chat/`, `ai/` (streaming chat and LLM provider management), `memory/`
 - **Shared infra:** `core/` (config, logging, middleware, rate-limit, cache, deps)
 - **Layer pattern per module:** `api/routes/` → `facade/` → `services/` → `db/repository.py`
@@ -35,7 +37,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - Initialized in `app/main.py` via `app/core/error_monitoring.py`
 - `init_sentry()` with FastAPI/Starlette integrations, configurable `traces_sample_rate` and `profiles_sample_rate`
 - Tags every event with `container_id` (for blue/green debugging) and `hostname`
-- Global 5xx exception handler in `main.py` captures request context (method, URL, client IP, query string) to Sentry
+- Redact monitoring payloads before transmission. Omit URL parameters, request bodies, stack locals, raw model output and quoted writing from diagnostics.
 - MongoDB connection retry exhaustion sends a Sentry event before raising
 - Slow requests (>5s) are reported as Sentry warnings from `RequestLoggingMiddleware`
 - `capture_exception()` utility in `error_monitoring.py` for manual reporting of handled-but-worthy errors

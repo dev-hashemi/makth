@@ -4,7 +4,7 @@ import { api } from '@utils/api';
 import { journalListResponseSchema, journalResponseSchema, type JournalListResponse } from '@/types/schemas';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCallback, useMemo } from 'react';
-import { syncUnsyncedEntries as syncService } from '@/services/syncService';
+import { journalPayload, syncUnsyncedEntries as syncService } from '@/services/syncService';
 import type { z } from 'zod';
 
 const QUERY_KEY = ['journals'] as const;
@@ -18,11 +18,13 @@ export interface JournalQueryFilters {
   sortBy?: 'date-desc' | 'date-asc';
 }
 
-function mapEntry(item: z.infer<typeof journalResponseSchema>): JournalEntry {
+export function mapEntry(item: z.infer<typeof journalResponseSchema>): JournalEntry {
   return {
     id: item.id,
+    revision: item.revision,
+    updated_at: item.updated_at,
     title: item.title,
-    content_json: item.content_json as any,
+    content_json: item.content_json as JournalEntry['content_json'],
     content_text: item.content_text,
     content: item.content_text || '',
     tags: item.tags,
@@ -39,7 +41,7 @@ function mapEntry(item: z.infer<typeof journalResponseSchema>): JournalEntry {
 
 export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
   const queryClient = useQueryClient();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const normalizedFilters = useMemo(
     () => ({
@@ -84,16 +86,21 @@ export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
   const entries: JournalEntry[] = (query.data?.pages ?? [])
     .flatMap(page => page.items.map(mapEntry));
 
+  // Read previously loaded date matches from the query cache without copying them into App state.
+  const unfilteredEntries = queryClient.getQueryData<InfiniteData<JournalListResponse>>([
+    ...QUERY_KEY, { ...normalizedFilters, tags: [], search: '' },
+  ])?.pages.flatMap(page => page.items.map(mapEntry));
+
+  const invalidate = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY });
+  }, [queryClient]);
+
   const createMutation = useMutation({
     mutationFn: (entry: Omit<JournalEntry, 'id'>) =>
       api.post(
         '/journals',
-        {
-          title: entry.title,
-          content_json: entry.content_json || { type: 'doc', content: entry.content ? [{ type: 'paragraph', content: [{ type: 'text', text: entry.content }] }] : [] },
-          tags: entry.tags,
-          created_at: entry.created_at,
-        },
+        { ...journalPayload(entry), client_id: entry.client_id, expected_owner: user?.id },
         journalResponseSchema
       ),
     onSuccess: (created) => {
@@ -110,64 +117,13 @@ export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
         }
       );
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }).catch(() => {});
-    },
+    onSettled: invalidate,
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, title, content_json, content, tags, created_at }: Partial<JournalEntry> & { id: number | string }) =>
-      api.put(
-        `/journals/${id}`,
-        {
-          title,
-          content_json: content_json || (content ? { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: content }] }] } : undefined),
-          tags,
-          created_at,
-        },
-        journalResponseSchema
-      ),
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey: QUERY_KEY });
-      const previous = queryClient.getQueriesData<InfiniteData<JournalListResponse>>({ queryKey: QUERY_KEY });
-      queryClient.setQueriesData<InfiniteData<JournalListResponse>>(
-        { queryKey: QUERY_KEY },
-        (old) => {
-          if (!old) return old;
-          return {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) =>
-                item.id === String(variables.id)
-                  ? {
-                      ...item,
-                      title: variables.title ?? item.title,
-                      content_text: variables.content ?? item.content_text,
-                      content_json: (variables.content_json as Record<string, unknown>) ?? item.content_json,
-                      tags: variables.tags ?? item.tags,
-                      created_at: variables.created_at ?? item.created_at,
-                    }
-                  : item
-              ),
-            })),
-          };
-        }
-      );
-      return { previous };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previous) {
-        context.previous.forEach(([key, data]) => {
-          queryClient.setQueryData(key, data);
-        });
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }).catch(() => {});
-    },
+    mutationFn: (entry: Partial<JournalEntry> & { id: number | string }) =>
+      api.put('/journals/' + entry.id, { ...journalPayload(entry), revision: entry.revision }, journalResponseSchema),
+    onSettled: invalidate,
   });
 
   const deleteMutation = useMutation({
@@ -197,10 +153,7 @@ export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
         });
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }).catch(() => {});
-    },
+    onSettled: invalidate,
   });
 
   const addEntry = async (entry: Omit<JournalEntry, 'id'>) => {
@@ -217,14 +170,12 @@ export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
   };
 
   const syncUnsyncedEntries = useCallback(async (onIdMigrate?: (oldId: string | number, newId: string | number) => void) => {
-    await syncService(onIdMigrate, () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }).catch(() => {});
-    });
-  }, [queryClient]);
+    await syncService(onIdMigrate, invalidate, user?.id);
+  }, [invalidate, user?.id]);
 
   return {
     entries,
+    unfilteredEntries,
     loading: query.isLoading,
     isLoadingMore: query.isFetchingNextPage,
     hasMore: query.hasNextPage,
@@ -233,9 +184,6 @@ export const useJournalEntries = (filters: JournalQueryFilters = {}) => {
     updateEntry,
     deleteEntry,
     syncUnsyncedEntries,
-    refreshEntries: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY }).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: TAGS_QUERY_KEY }).catch(() => {});
-    },
+    refreshEntries: invalidate,
   };
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronLeft, Search, Trash2, X } from 'lucide-react';
 import { useChatStream } from '@hooks/useChatStream';
 import { api } from '@utils/api';
@@ -66,26 +66,28 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
   const activeChatId = selectedChatId && selectedChatId !== 'new' ? selectedChatId : null;
   const isLoadingHistory = activeChatId !== null && chatId !== activeChatId;
 
-  const loadChatList = useCallback(async () => {
-    try {
-      setLoadingList(true);
-      const data = await api.get('/chats', chatListResponseSchema);
-      if (data?.items) {
-        setChatList(data.items);
-      }
-      setListError(null);
-    } catch {
-      setListError('Failed to load past conversations');
-    } finally {
-      setLoadingList(false);
-    }
-  }, []);
-
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(0);
   useEffect(() => {
-    if (isActive) {
-      loadChatList();
-    }
-  }, [isActive, loadChatList]);
+    if (!isActive) return;
+    let active = true;
+    setLoadingList(true);
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ page: String(page), q: searchQuery.trim() });
+        const data = await api.get('/chats?' + params, chatListResponseSchema);
+        if (!active) return;
+        setChatList(data.items);
+        setPages(data.total_pages);
+        setListError(null);
+      } catch {
+        if (active) setListError('Failed to load past conversations');
+      } finally {
+        if (active) setLoadingList(false);
+      }
+    }, searchQuery ? 250 : 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [isActive, page, searchQuery]);
 
   useEffect(() => {
     setIsClosingFlow(false);
@@ -108,17 +110,9 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
       await api.delete(`/chats/${id}`);
     } catch {
       setChatList(previous);
+      setListError("Could not delete conversation");
     }
   };
-
-  const filteredChats = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return chatList;
-    return chatList.filter((chat) => {
-      const hay = `${chat.title} ${chat.source_title || ''} ${chat.source_date || ''}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [chatList, searchQuery]);
 
   const activeSummary = useMemo(
     () => (activeChatId ? chatList.find((c) => c.id === activeChatId) ?? null : null),
@@ -250,7 +244,7 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
           </h1>
         </header>
 
-        {chatList.length > 0 && (
+        {(chatList.length > 0 || searchQuery || page > 1) && (
           <div className="relative mb-6">
             <Search
               className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-ink pointer-events-none"
@@ -259,7 +253,8 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              maxLength={200}
+              onChange={(e) => { setPage(1); setSearchQuery(e.target.value); }}
               placeholder="Search conversations..."
               aria-label="Search past conversations"
               className="input-field w-full min-h-[44px] ps-9 pe-9 text-[15px]"
@@ -267,7 +262,7 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => { setPage(1); setSearchQuery(''); }}
                 aria-label="Clear search"
                 className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer"
               >
@@ -287,7 +282,7 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
           <div className="py-12">
             <WaitMark size={24} label="Loading conversations..." />
           </div>
-        ) : chatList.length === 0 ? (
+        ) : chatList.length === 0 && !searchQuery && page === 1 ? (
           <div className="py-4 space-y-4">
             <p className="text-[15px] text-ink m-0">No conversations yet.</p>
             <p className="text-[14px] text-muted-ink m-0 leading-[1.6]">
@@ -303,13 +298,13 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
               </button>
             )}
           </div>
-        ) : filteredChats.length === 0 ? (
+        ) : chatList.length === 0 ? (
           <p role="status" className="text-[14px] text-muted-ink py-6">
             No conversations match your search.
           </p>
         ) : (
           <div>
-            {filteredChats.map((chat) => (
+            {chatList.map((chat) => (
               <div
                 key={chat.id}
                 className="group border-t border-line py-4 flex items-center justify-between gap-4"
@@ -339,6 +334,12 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
               </div>
             ))}
           </div>
+        )}
+        {(pages > 1 || page > 1) && (
+          <nav aria-label="Conversation pages" className="flex justify-between mt-4">
+            <button disabled={loadingList || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button disabled={loadingList || page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+          </nav>
         )}
       </div>
 

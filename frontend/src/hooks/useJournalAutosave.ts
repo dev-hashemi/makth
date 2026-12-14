@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { JournalEntry, JOURNAL_TITLE_MAX_LENGTH } from '@/types';
-import { isEntryUnsynced, saveUnsyncedEntry, removeUnsyncedEntry } from '@utils/offlineStorage';
+import type { Editor } from '@tiptap/core';
+import { getOfflineOwner, getUnsyncedEntries, isEntryUnsynced, saveUnsyncedEntry, removeUnsyncedEntry } from '@utils/offlineStorage';
+import { getAuthSession, isCurrentAuthSession } from '@utils/authSession';
 import { ApiError } from '@utils/api';
 import { toast } from 'sonner';
 
@@ -11,18 +13,19 @@ interface UseJournalAutosaveParams {
   isNew: boolean;
   title: string;
   content: string;
-  contentJson: unknown;
-  editor: any;
+  edits: number;
+  contentJson: JournalEntry['content_json'];
+  editor: Editor | null;
   allTags: string[];
   entryDate: string;
-  onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: unknown) => Promise<number | string>;
+  onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => Promise<number | string>;
   onDraftCreated?: (draftId: string) => void;
   onUpdate?: (updates: Partial<JournalEntry>) => void;
   onUpdateById?: (id: string | number, updates: Partial<JournalEntry>) => Promise<void>;
 }
 
 function isRealId(v: string | number | null): boolean {
-  return v !== null && v !== 'pending' && !v.toString().startsWith('draft-');
+  return v !== null && !v.toString().startsWith('draft-');
 }
 
 function sanitizeTitle(val: string): string {
@@ -31,6 +34,7 @@ function sanitizeTitle(val: string): string {
 
 export function useJournalAutosave({
   entry,
+  edits,
   isNew,
   title,
   content,
@@ -51,213 +55,129 @@ export function useJournalAutosave({
   const startedNew = useRef(isNew).current;
   const isBlank = !title.trim() && !content.trim();
   const entryIdRef = useRef<string | number | null>(isNew ? null : entry.id);
-  const creationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const creationPromiseRef = useRef<Promise<any> | null>(null);
+  const [draftId] = useState(() => 'draft-' + crypto.randomUUID());
+  const [session] = useState(getAuthSession);
+  const [owner] = useState(getOfflineOwner);
+  const active = useCallback(() => isCurrentAuthSession(session) && owner === getOfflineOwner(), [owner, session]);
+  const revision = useRef(entry.revision ?? 0);
+  const saved = useRef(0);
+  const pending = useRef<Promise<string | undefined>>(Promise.resolve(undefined));
 
   useEffect(() => {
-    const handleIdMigrated = (e: Event) => {
-      const { oldId, newId } = (e as CustomEvent).detail;
-      const currentActiveId = isNew ? entryIdRef.current : entry.id;
-      if (currentActiveId === oldId) {
-        entryIdRef.current = newId;
-      }
+    const migrated = (event: Event) => {
+      const { oldId, newId } = (event as CustomEvent).detail;
+      if (entryIdRef.current === oldId) entryIdRef.current = newId;
     };
-    window.addEventListener('journal:id-migrated', handleIdMigrated);
-    return () => window.removeEventListener('journal:id-migrated', handleIdMigrated);
-  }, [entry.id, isNew]);
-
-  useEffect(() => {
-    if (saveStatus === 'unsynced' && !isEntryUnsynced(entry.id)) {
-      setSaveStatus(null);
-    }
-  }, [entry.id, saveStatus]);
+    const synced = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail.id !== entryIdRef.current) return;
+      revision.current = detail.revision;
+      if (!isEntryUnsynced(detail.id)) setSaveStatus(null);
+    };
+    window.addEventListener('journal:id-migrated', migrated);
+    window.addEventListener('journal:synced', synced);
+    return () => {
+      window.removeEventListener('journal:id-migrated', migrated);
+      window.removeEventListener('journal:synced', synced);
+    };
+  }, []);
 
   const getCreatedId = useCallback(async () => {
-    await creationPromiseRef.current;
+    await pending.current;
     return entryIdRef.current;
   }, []);
 
-  const save = useCallback(async (customTags?: string[]) => {
-    if (isBlank) return;
-    if (creationPromiseRef.current) {
-      try {
-        await creationPromiseRef.current;
-      } catch {}
-    }
+  const snapshot = useCallback((): JournalEntry => ({
+    id: entryIdRef.current ?? draftId,
+    title: sanitizeTitle(title),
+    content: content.trim(),
+    content_json: editor?.getJSON() ?? contentJson,
+    tags: allTags,
+    created_at: entryDate ? new Date(entryDate).toISOString() : undefined,
+    date: entryDate,
+    revision: revision.current,
+  }), [title, content, contentJson, editor, allTags, entryDate, draftId]);
 
-    const isoDate = entryDate ? new Date(entryDate).toISOString() : undefined;
-    const currentJson = editor ? editor.getJSON() : contentJson;
-    const draftCheckId = entryIdRef.current;
-    const targetTags = customTags || allTags;
-    const trimmedTitle = sanitizeTitle(title);
-    const trimmedContent = content.trim();
-
-    if (isNew && (draftCheckId === null || draftCheckId === undefined)) {
-      entryIdRef.current = 'pending';
-
-      creationPromiseRef.current = (async () => {
-        try {
-          const id = await onCreate!(trimmedTitle, trimmedContent, targetTags, isoDate, currentJson);
-          entryIdRef.current = id;
-          setSaveStatus(null);
-          return id;
-        } catch (err) {
-          if (err instanceof ApiError && (err.status === 422 || err.status === 400)) {
-            entryIdRef.current = null;
-            setSaveStatus('error');
-            toast.error(err.message || 'Validation error while saving entry');
-            return null;
-          }
-
-          const tempId = `draft-${Date.now()}`;
-          entryIdRef.current = tempId;
-          const updatedEntry: JournalEntry = {
-            id: tempId,
-            title: trimmedTitle,
-            content: trimmedContent,
-            content_json: currentJson,
-            tags: targetTags,
-            created_at: isoDate,
-            date: entryDate || new Date().toLocaleString(),
-          };
-          saveUnsyncedEntry(updatedEntry);
-          setSaveStatus('unsynced');
-          onDraftCreated?.(tempId);
-          return tempId;
-        } finally {
-          creationPromiseRef.current = null;
-        }
-      })();
-
-      const created = await creationPromiseRef.current;
-      return isRealId(created) ? String(created) : undefined;
-    }
-
-    if (draftCheckId === 'pending') {
-      return;
-    }
-
-    if (draftCheckId && draftCheckId.toString().startsWith('draft-')) {
-      const updatedEntry: JournalEntry = {
-        id: draftCheckId,
-        title: trimmedTitle,
-        content: trimmedContent,
-        content_json: currentJson,
-        tags: targetTags,
-        created_at: isoDate,
-        date: entryDate || new Date().toLocaleString(),
-      };
-      saveUnsyncedEntry(updatedEntry);
+  const queue = useCallback((value: JournalEntry) => {
+    if (!active()) return;
+    if (saveUnsyncedEntry(value)) {
       setSaveStatus('unsynced');
-      return;
+    } else {
+      setSaveStatus('error');
+      toast.error('Could not store this edit locally. Keep this page open and retry.');
     }
+  }, [active]);
 
-    const currentActiveId = isNew ? entryIdRef.current : entry.id;
-    if (isRealId(currentActiveId)) {
-      const realId = currentActiveId as string | number;
-
+  const save = useCallback(() => {
+    if (isBlank || edits <= saved.current) return pending.current;
+    const value = snapshot();
+    const write = async () => {
+      if (!active() || edits <= saved.current) return;
+      const id = entryIdRef.current;
+      value.revision = revision.current;
+      value.id = id ?? draftId;
+      const prior = getUnsyncedEntries()[value.id];
       try {
-        if (onUpdateById) {
-          await onUpdateById(realId, {
-            title: trimmedTitle,
-            content_json: currentJson,
-            content: trimmedContent,
-            tags: targetTags,
-            created_at: isoDate
-          });
-        } else if (onUpdate) {
-          await onUpdate({
-            title: trimmedTitle,
-            content_json: currentJson,
-            content: trimmedContent,
-            tags: targetTags,
-            created_at: isoDate
-          });
-        }
-        removeUnsyncedEntry(realId);
-        setSaveStatus(null);
-        return String(realId);
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 422 || err.status === 400)) {
-          setSaveStatus('error');
-          toast.error(err.message || 'Validation error while updating entry');
+        if (id === null && onCreate) {
+          entryIdRef.current = await onCreate(value.title, value.content, value.tags, value.created_at, value.content_json, draftId);
+        } else if (id !== null && isRealId(id)) {
+          if (onUpdateById) await onUpdateById(id, value);
+          else if (onUpdate) await onUpdate(value);
+          else return;
+          revision.current++;
+        } else {
+          queue(value);
           return;
         }
-
-        const updatedEntry: JournalEntry = {
-          id: realId,
-          title: trimmedTitle,
-          content: trimmedContent,
-          content_json: currentJson,
-          tags: targetTags,
-          created_at: isoDate,
-          date: entryDate || new Date().toLocaleString(),
-        };
-        saveUnsyncedEntry(updatedEntry);
-        setSaveStatus('unsynced');
+        if (!active()) return;
+        saved.current = edits;
+        const latest = getUnsyncedEntries()[value.id];
+        if (latest && JSON.stringify(latest) !== JSON.stringify(prior)) {
+          const nextId = entryIdRef.current ?? value.id;
+          queue({ ...latest, id: nextId, revision: revision.current });
+          if (nextId !== value.id && isEntryUnsynced(nextId)) removeUnsyncedEntry(value.id);
+        } else {
+          if (latest) removeUnsyncedEntry(value.id);
+          setSaveStatus(null);
+        }
+        return String(entryIdRef.current);
+      } catch (err) {
+        if (!active()) return;
+        const latest = getUnsyncedEntries()[value.id];
+        if (!latest || JSON.stringify(latest) === JSON.stringify(prior)) queue(value);
+        if (id === null) {
+          entryIdRef.current = draftId;
+          onDraftCreated?.(draftId);
+        }
+        if (err instanceof ApiError && [400, 409, 422].includes(err.status)) {
+          setSaveStatus('error');
+          toast.error(err.message);
+        }
       }
-      return;
-    }
-  }, [isBlank, isNew, title, content, contentJson, editor, allTags, entryDate, entry, onCreate, onDraftCreated, onUpdate, onUpdateById]);
+    };
+    pending.current = pending.current.then(write, write);
+    return pending.current;
+  }, [edits, isBlank, snapshot, active, draftId, queue, onCreate, onUpdateById, onUpdate, onDraftCreated]);
 
   const handleRetry = useCallback(async () => {
-    if (isNew && entryIdRef.current?.toString().startsWith('draft-')) {
-      entryIdRef.current = null;
+    if (String(entryIdRef.current).startsWith('draft-')) {
+      window.dispatchEvent(new Event('online'));
+    } else {
+      await save();
     }
-    await save();
-  }, [isNew, save]);
-
-  const persistLocally = useCallback(() => {
-    if (isBlank) return;
-    const id = isNew ? entryIdRef.current : entry.id;
-    if (!id || id === 'pending') return;
-
-    const isoDate = entryDate ? new Date(entryDate).toISOString() : undefined;
-    const trimmedTitle = sanitizeTitle(title);
-    const trimmedContent = content.trim();
-    const currentJson = editor ? editor.getJSON() : contentJson;
-    const dateChanged = !isNew && isoDate
-      ? !entry.created_at || Math.abs(new Date(isoDate).getTime() - new Date(entry.created_at).getTime()) > 1000
-      : false;
-    const hasChanges = isNew
-      ? trimmedTitle !== '' || trimmedContent !== '' || allTags.length > 0
-      : trimmedTitle !== entry.title ||
-        trimmedContent !== entry.content ||
-        JSON.stringify(allTags) !== JSON.stringify(entry.tags) ||
-        dateChanged;
-    if (!hasChanges) return;
-
-    saveUnsyncedEntry({
-      ...(isNew ? {} : entry),
-      id,
-      title: trimmedTitle,
-      content: trimmedContent,
-      content_json: currentJson,
-      tags: allTags,
-      created_at: isoDate || entry.created_at,
-      date: entryDate || entry.date,
-    });
-  }, [isBlank, isNew, title, content, contentJson, editor, allTags, entryDate, entry]);
-
-  const saveRef = useRef(save);
-  useEffect(() => {
-    saveRef.current = save;
   }, [save]);
 
-  useEffect(() => {
-    if (isNew && entryIdRef.current === null) {
-      if (title.trim() || content.trim()) {
-        if (creationTimerRef.current) clearTimeout(creationTimerRef.current);
-        creationTimerRef.current = setTimeout(() => saveRef.current(), 600);
-      }
-      return () => {
-        if (creationTimerRef.current) clearTimeout(creationTimerRef.current);
-      };
-    }
+  const persistLocally = useCallback(() => {
+    if (!isBlank && edits > saved.current) queue(snapshot());
+  }, [edits, isBlank, queue, snapshot]);
 
-    const timer = setTimeout(() => saveRef.current(), 1200);
+  const saveRef = useRef(save);
+  useEffect(() => { saveRef.current = save; }, [save]);
+  useEffect(() => {
+    if (!edits) return;
+    const timer = setTimeout(() => void saveRef.current(), isNew ? 600 : 1200);
     return () => clearTimeout(timer);
-  }, [title, content, contentJson, isNew]);
+  }, [edits, isNew]);
 
   useEffect(() => {
     const handleBeforeUnload = () => { persistLocally(); };
@@ -273,12 +193,6 @@ export function useJournalAutosave({
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [persistLocally]);
-
-  useEffect(() => {
-    return () => {
-      if (creationTimerRef.current) clearTimeout(creationTimerRef.current);
-    };
-  }, []);
 
   return {
     saveStatus,

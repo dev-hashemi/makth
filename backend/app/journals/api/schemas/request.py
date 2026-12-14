@@ -24,6 +24,8 @@ class CreateJournalRequest(BaseModel):
     title: Optional[str] = Field(default=None, max_length=200, description="Journal title")
     content_json: Dict[str, Any] = Field(..., description="Journal Tiptap JSON document AST")
     tags: Optional[list[str]] = Field(default=None, description="Optional tags for categorization (max 20, max 50 chars each)")
+    expected_owner: Optional[str] = None
+    client_id: Optional[str] = Field(default=None, min_length=1, max_length=100)
     created_at: Optional[datetime] = Field(default=None, description="Override creation date")
     
     @field_validator("title", mode="before")
@@ -39,6 +41,8 @@ class CreateJournalRequest(BaseModel):
 
 class UpdateJournalRequest(BaseModel):
     """Request schema for updating a journal entry."""
+
+    revision: Optional[int] = Field(default=None, ge=0)
     
     model_config = ConfigDict(
         json_schema_extra={

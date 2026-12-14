@@ -74,6 +74,7 @@ class ChatPersistenceFacade:
     async def list_chats(
         self,
         user_id: str,
+        q: str = "",
         page: int = 1,
         page_size: int = 50,
         linked_entry_id: Optional[str] = None,
@@ -84,10 +85,12 @@ class ChatPersistenceFacade:
             skip=skip,
             limit=page_size,
             linked_entry_id=linked_entry_id,
+            q=q,
         )
         total = await self.repository.count_by_user(
             user_id,
             linked_entry_id=linked_entry_id,
+            q=q,
         )
         return chats, total
 

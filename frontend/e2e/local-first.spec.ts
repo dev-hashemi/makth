@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { dismissAlphaModal, createJournalEntry, goToSettings, JOURNAL_HEADING } from './fixtures';
+import { createUser, dismissAlphaModal, createJournalEntry, goToSettings, JOURNAL_HEADING } from './fixtures';
 
 test.describe('Local-first editor regressions', () => {
   test.beforeEach(async ({ page, request }) => {
@@ -20,6 +20,32 @@ test.describe('Local-first editor regressions', () => {
     await page.goto('/');
     await dismissAlphaModal(page);
     await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
+  });
+
+  test('drops the previous journal cache on an account change without reloading', async ({ page }) => {
+    await createJournalEntry(page, 'First private title', 'First account #private');
+    const second = await createUser(page);
+    const auth = await page.request.post('/api/v0/auth/login', { data: second });
+    const { access_token } = await auth.json();
+    await page.context().addCookies([{ name: 'access_token', value: access_token, path: '/', domain: 'localhost' }]);
+    const loaded = page.waitForResponse(r => r.url().includes('/journals?') && r.ok());
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await loaded;
+    await expect(page.getByText('First private title')).toHaveCount(0);
+  });
+
+  test('reading an entry leaves the document and timestamp untouched', async ({ page }) => {
+    await createJournalEntry(page, 'Read only', 'Leave me alone.');
+    const updates: string[] = [];
+    page.on('request', req => {
+      if (req.method() === 'PUT' && req.url().includes('/journals/')) updates.push(req.url());
+    });
+    await page.getByRole('heading', { name: 'Read only' }).click();
+    await expect(page.locator('.ProseMirror')).toHaveText('Leave me alone.');
+    await page.waitForTimeout(1400);
+    await page.getByRole('button', { name: 'Back to journal' }).click();
+    await expect(page.getByRole('heading', { name: 'Read only' })).toBeVisible();
+    expect(updates).toEqual([]);
   });
 
   for (const { position, start, moveLeft, continuation } of [

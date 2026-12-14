@@ -7,14 +7,12 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v0';
 export interface LoginPageProps {
   onLogin: (email: string, password: string) => Promise<void>;
   onNavigateToRegister: () => void;
-  onForgotPassword: () => void;
   onBack?: () => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   onLogin,
   onNavigateToRegister,
-  onForgotPassword,
   onBack,
 }) => {
   const [email, setEmail] = useState('');
@@ -131,14 +129,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <span>Continue with Google</span>
         </button>
       </form>
-
-      <button
-        type="button"
-        onClick={onForgotPassword}
-        className="self-start bg-transparent border-0 p-0 text-[14px] text-brand-text hover:underline cursor-pointer"
-      >
-        Forgot password?
-      </button>
 
       <div className="text-[14px] text-ink">
         New here?{' '}

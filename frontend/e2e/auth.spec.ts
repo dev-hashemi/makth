@@ -101,13 +101,13 @@ test.describe('Auth flow', () => {
     await expect(googleButton).toBeVisible();
   });
 
-  test('shows Forgot Password link', async ({ page }) => {
+  test('hides unavailable password recovery', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
     await expect(
       page.getByText('Forgot password?')
-    ).toBeVisible();
+    ).toHaveCount(0);
   });
 
   test('shows empty field validation error on login', async ({ page }) => {

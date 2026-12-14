@@ -1,12 +1,6 @@
-import { Extension, type Editor } from '@tiptap/core';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import { StarterKit } from '@tiptap/starter-kit';
-import { Collaboration } from '@tiptap/extension-collaboration';
-import { Placeholder } from '@tiptap/extension-placeholder';
-import Link from '@tiptap/extension-link';
-
-import { parseHashTags, tagPrefix } from '@utils/tagUtils';
+import { EditorContent } from '@tiptap/react';
+import { useJournalEditor } from '@hooks/useJournalEditor';
 import { api } from '@utils/api';
 import {
   JournalEntry,
@@ -21,20 +15,12 @@ import { AnchoredChatPanel } from '@components/chat';
 import { detectRTL } from '@utils/textDirection';
 import { ConfirmModal } from './ConfirmModal';
 import { EditorBubbleMenu } from './EditorBubbleMenu';
-import { useJournalDoc } from '@hooks/useJournalDoc';
 import { useJournalAutosave } from '@hooks/useJournalAutosave';
 import { useChatStream } from '@hooks/useChatStream';
 import { JournalHeader } from './JournalHeader';
 import { JournalMetaBar } from './JournalMetaBar';
 import { JournalAutoTagDropdown } from './JournalAutoTagDropdown';
 import { Trash2 } from 'lucide-react';
-
-const EchoSource = Extension.create({
-  name: 'echoSource',
-  addGlobalAttributes() {
-    return [{ types: ['blockquote'], attributes: { echoSource: { default: null, rendered: false } } }];
-  },
-});
 
 interface JournalPageProps {
   echo?: React.ReactNode;
@@ -46,7 +32,7 @@ interface JournalPageProps {
   allAppTags?: string[];
   onUpdate?: (updates: Partial<JournalEntry>) => void;
   onUpdateById?: (id: string | number, updates: Partial<JournalEntry>) => Promise<void>;
-  onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => Promise<number | string>;
+  onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => Promise<number | string>;
   onDraftCreated?: (draftId: string) => void;
   onRemoveEntry?: (id: string | number) => Promise<void>;
   onDelete: () => void;
@@ -70,12 +56,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   onSaveTakeawayEntry,
   onBack,
 }) => {
-  const [title, setTitle] = useState(entry.title);
-  const [content, setContent] = useState(entry.content);
-  const [explicitTags, setExplicitTags] = useState<string[]>([]);
   const [emptyDecision, setEmptyDecision] = useState<((remove: boolean) => void) | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  const [edits, markEdited] = React.useReducer(n => n + 1, 0);
   const [entryDate, setEntryDate] = useState(() => {
     if (entry.created_at) {
       const d = new Date(entry.created_at);
@@ -95,6 +79,12 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     return `${y}-${m}-${String(day).padStart(2, '0')}T${hours}:${mins}`;
   });
 
+  const originalDate = useRef(entryDate);
+  const originalTimestamp = useRef(entry.created_at);
+  const changeDate = (value: string) => {
+    markEdited();
+    setEntryDate(value);
+  };
   const formattedDate = useMemo(() => {
     const d = new Date(entryDate);
     if (Number.isNaN(d.getTime())) return entryDate;
@@ -135,129 +125,11 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   const resolvedIsDark =
     isDarkProp ?? (typeof document !== 'undefined' && document.documentElement.dataset.mode === 'dark');
 
-  const [showAuto, setShowAuto] = useState(false);
-  const [autoQuery, setAutoQuery] = useState('');
-  const [autoPos, setAutoPos] = useState({ top: 0, left: 0 });
-  const autoTriggerPosRef = useRef(0);
-  const [autoActiveIndex, setAutoActiveIndex] = useState(-1);
   const isNavigatingBackRef = useRef(false);
-
-  const docEntryId = useMemo(() => entry.id, [entry.id]);
-  const { ydoc, isLoaded } = useJournalDoc(docEntryId, entry.title);
-
-  const checkAutocomplete = useCallback((ed: Editor) => {
-    const { from, $from, empty } = ed.state.selection;
-    const prefix = tagPrefix($from.parent.textBetween(0, $from.parentOffset));
-    if (ed.isFocused && empty && prefix !== null && !ed.isActive('codeBlock') && !ed.isActive('code')
-      && !/^[\p{L}\p{M}\p{N}\u200c_-]/u.test($from.nodeAfter?.text ?? '')) {
-      setAutoQuery(prefix);
-      setShowAuto(true);
-      autoTriggerPosRef.current = from - prefix.length - 1;
-      const coords = ed.view.coordsAtPos(from);
-      setAutoPos({
-        top: coords.bottom + 4,
-        left: coords.left,
-      });
-    } else {
-      setShowAuto(false);
-    }
-  }, []);
-
-  const [contentJson, setContentJson] = useState<any>(entry.content_json);
-
-  const extensions = useMemo(() => [
-    EchoSource,
-    StarterKit.configure({
-      heading: { levels: [1, 2, 3] },
-    }),
-    Link.configure({
-      openOnClick: false,
-      autolink: true,
-      defaultProtocol: 'https',
-      HTMLAttributes: {
-        class: 'text-accent underline underline-offset-2 hover:opacity-80 transition-opacity cursor-pointer',
-        target: '_blank',
-        rel: 'noopener noreferrer',
-      },
-    }),
-    Collaboration.configure({
-      document: ydoc,
-      field: 'content',
-    }),
-    Placeholder.configure({
-      placeholder: "Write what's on your mind.",
-    }),
-  ], [ydoc]);
-
-  const echoEdit = useRef(0);
-  const handleEditorUpdate = useCallback(({ editor: ed }: { editor: Editor }) => {
-    if (ed.isFocused) echoEdit.current++;
-    const json = ed.getJSON();
-    setContentJson(json);
-    setContent(ed.getText());
-    checkAutocomplete(ed);
-  }, [checkAutocomplete]);
-
-  const editor = useEditor({
-    extensions,
-    autofocus: isNew ? 'end' : false,
-    editorProps: {
-      attributes: {
-        class: 'focus:outline-none min-h-[12rem] leading-[1.7] text-ink max-w-none',
-        style: 'unicode-bidi: plaintext;',
-      },
-    },
-    onUpdate: handleEditorUpdate,
-    onSelectionUpdate: ({ editor: ed }) => {
-      checkAutocomplete(ed);
-    },
-  }, [ydoc]);
-
-  const hydratedEditor = useRef<typeof editor | null>(null);
-  useEffect(() => {
-    if (editor && !editor.isDestroyed && isLoaded && hydratedEditor.current !== editor) {
-      hydratedEditor.current = editor;
-      const contentFragment = ydoc.getXmlFragment('content');
-      // A reload can interrupt an unconfirmed clear. Recover the saved body
-      // once on open, without restoring erased text on subsequent autosaves.
-      if (contentFragment.length === 0 || (!editor.getText().trim() && !ydoc.getText('title').toString().trim())) {
-        if (entry.content_json) {
-          editor.commands.setContent(entry.content_json);
-        } else if (entry.content) {
-          editor.commands.setContent(entry.content);
-        }
-      }
-    }
-  }, [editor, isLoaded, entry.content_json, entry.content, ydoc]);
-
-  useEffect(() => {
-    if (isLoaded) {
-      const localTitle = ydoc.getText('title').toString();
-      if (localTitle) {
-        setTitle(localTitle);
-      }
-    }
-  }, [isLoaded, ydoc]);
-
-  const entryTagsKey = (entry.tags || []).join(',');
-  useEffect(() => {
-    const fromContent = parseHashTags(entry.content || '');
-    const orphaned = (entry.tags || []).filter(t => !fromContent.includes(t));
-    setExplicitTags(prev => {
-      if (prev.length === orphaned.length && prev.every((t, i) => t === orphaned[i])) {
-        return prev;
-      }
-      return orphaned;
-    });
-  }, [entry.id, entryTagsKey, entry.content, entry.tags]);
-
-  const allTags = useMemo(() => parseHashTags(content, explicitTags), [content, explicitTags]);
-
-  const filteredAutoTags = useMemo(() => {
-    if (!showAuto) return [];
-    const prefix = autoQuery.toLowerCase();
-    return allAppTags.filter(tag => tag.length > prefix.length && tag.toLowerCase().startsWith(prefix)).slice(0, 5);
-  }, [showAuto, autoQuery, allAppTags]);
+  const {
+    title, setTitle, content, contentJson, ydoc, isLoaded, editor, echoEdit, allTags,
+    showAuto, setShowAuto, autoPos, autoActiveIndex, setAutoActiveIndex, filteredAutoTags, selectAutoTag,
+  } = useJournalEditor(entry, isNew, allAppTags, markEdited);
 
   const { saveStatus, save, handleRetry, startedNew, isBlank, getCreatedId } = useJournalAutosave({
     entry,
@@ -267,16 +139,17 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     contentJson,
     editor,
     allTags,
-    entryDate,
+    edits,
+    entryDate: entryDate === originalDate.current ? originalTimestamp.current ?? entryDate : entryDate,
     onCreate,
     onDraftCreated,
     onUpdate,
     onUpdateById,
   });
 
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value;
+  const updateTitle = (rawVal: string) => {
     const val = rawVal.replace(/[\r\n]+/g, ' ').slice(0, JOURNAL_TITLE_MAX_LENGTH);
+    markEdited();
     setTitle(val);
     if (isLoaded) {
       ydoc.transact(() => {
@@ -297,14 +170,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
       const end = input.selectionEnd ?? 0;
       const current = title;
       const next = (current.slice(0, start) + sanitized + current.slice(end)).slice(0, JOURNAL_TITLE_MAX_LENGTH);
-      setTitle(next);
-      if (isLoaded) {
-        ydoc.transact(() => {
-          const titleText = ydoc.getText('title');
-          titleText.delete(0, titleText.length);
-          titleText.insert(0, next);
-        });
-      }
+      updateTitle(next);
     }
   };
 
@@ -312,7 +178,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     try {
       const edit = echoEdit.current;
       const json = editor?.getJSON();
-      const savedId = await save(allTags);
+      const savedId = await save();
       if (onEvaluate && savedId && edit && edit === echoEdit.current) {
         echoEdit.current = 0;
         void onEvaluate(savedId, json);
@@ -320,7 +186,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     } catch (err) {
       console.error('Save on navigation failed:', err);
     }
-  }, [allTags, save, editor, onEvaluate]);
+  }, [save, editor, onEvaluate, echoEdit]);
 
   // Resolve blank entries only on navigation, never on blur or an autosave tick.
   const beforeLeave = useCallback(async (reason?: 'history') => {
@@ -361,7 +227,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
       void flushAndSave();
     }
     wasWriting.current = writingActive;
-  }, [writingActive, flushAndSave, onEvaluate]);
+  }, [writingActive, flushAndSave, onEvaluate, echoEdit]);
 
   const handleBack = useCallback(async () => {
     if (isNavigatingBackRef.current) return;
@@ -533,49 +399,6 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     [panelChatId, resetPanelChat, fetchLinkedChats],
   );
 
-  const selectAutoTag = useCallback((tag: string) => {
-    if (!editor) return;
-    const from = autoTriggerPosRef.current;
-    const to = editor.state.selection.from;
-    editor.view.dispatch(editor.state.tr.insertText('#' + tag + ' ', from, to).scrollIntoView());
-    editor.view.focus();
-    setShowAuto(false);
-  }, [editor]);
-
-  useEffect(() => {
-    if (!editor || editor.isDestroyed || !editor.view) return;
-    const el = editor.view.dom;
-    if (!el) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!showAuto || !filteredAutoTags.length || e.isComposing) return;
-      if (e.key === 'Escape') {
-        setShowAuto(false);
-        e.preventDefault();
-        e.stopPropagation();
-      } else if (e.key === 'Enter' && autoActiveIndex >= 0 && filteredAutoTags[autoActiveIndex]) {
-        selectAutoTag(filteredAutoTags[autoActiveIndex]);
-        e.preventDefault();
-        e.stopPropagation();
-      } else if (e.key === 'ArrowDown') {
-        setAutoActiveIndex(i => Math.min(i + 1, filteredAutoTags.length - 1));
-        e.preventDefault();
-        e.stopPropagation();
-      } else if (e.key === 'ArrowUp') {
-        setAutoActiveIndex(i => Math.max(i - 1, 0));
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-
-    el.addEventListener('keydown', handleKeyDown, true);
-    return () => el.removeEventListener('keydown', handleKeyDown, true);
-  }, [editor, showAuto, filteredAutoTags, autoActiveIndex, autoQuery, selectAutoTag]);
-
-  useEffect(() => {
-    setAutoActiveIndex(-1);
-  }, [showAuto, autoQuery]);
-
   const copyToClipboard = async () => {
     const plainText = `${title.trim()}\n\n${editor ? editor.getText() : content}`;
     const htmlText = `<h1>${title.trim()}</h1>${editor ? editor.getHTML() : `<p>${content}</p>`}`;
@@ -628,7 +451,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
               entryDate={entryDate}
               formattedDate={formattedDate}
               saveStatus={saveStatus}
-              onEntryDateChange={setEntryDate}
+              onEntryDateChange={changeDate}
               onRetrySave={handleRetry}
             />
           }
@@ -640,7 +463,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
             entryDate={entryDate}
             formattedDate={formattedDate}
             saveStatus={saveStatus}
-            onEntryDateChange={setEntryDate}
+            onEntryDateChange={changeDate}
             onRetrySave={handleRetry}
           />
 
@@ -649,7 +472,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
             type="text"
             value={title}
             maxLength={JOURNAL_TITLE_MAX_LENGTH}
-            onChange={handleTitleChange}
+            onChange={e => updateTitle(e.target.value)}
             onPaste={handleTitlePaste}
             onBlur={() => { if (title.trim()) void save(); }}
             placeholder="Title..."

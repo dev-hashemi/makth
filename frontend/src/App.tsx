@@ -59,7 +59,7 @@ const AppInner: React.FC = () => {
   const { shortSurveyTrigger, setShortSurveyTrigger } = useFeedbackTriggers();
   const sessionEntryCount = useRef(0);
   const isDark = resolvedMode === 'dark';
-  const wasAuthenticated = useRef(isAuthenticated);
+  const wasAuthenticated = useRef(false);
   const hasEditedEntry = useRef(false);
   const [showAlphaWarning, setShowAlphaWarning] = useState(false);
 
@@ -128,32 +128,10 @@ const AppInner: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const { entries, loading, isLoadingMore, hasMore, loadMore, addEntry, updateEntry, deleteEntry, syncUnsyncedEntries } = useJournalEntries({
+  const { entries, unfilteredEntries, loading, isLoadingMore, hasMore, loadMore, addEntry, updateEntry, deleteEntry, syncUnsyncedEntries } = useJournalEntries({
     ...journalSearch(debouncedSearchQuery),
     sortBy,
   });
-  const [unfilteredEntries, setUnfilteredEntries] = useState<JournalEntry[]>([]);
-
-  useEffect(() => {
-    if (!debouncedSearchQuery.trim() && !loading) {
-      setUnfilteredEntries(prev => {
-        if (
-          prev.length === entries.length &&
-          prev.every((p, i) =>
-            p.id === entries[i].id &&
-            p.title === entries[i].title &&
-            p.content === entries[i].content &&
-            p.updated_at === entries[i].updated_at &&
-            p.created_at === entries[i].created_at
-          )
-        ) {
-          return prev;
-        }
-        return entries;
-      });
-    }
-  }, [entries, debouncedSearchQuery, loading]);
-
   useBackgroundSync({
     isAuthenticated,
     syncUnsyncedEntries,
@@ -162,7 +140,7 @@ const AppInner: React.FC = () => {
 
 
 
-  const handleSaveNewEntry = async (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => {
+  const handleSaveNewEntry = async (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => {
     hasEditedEntry.current = true;
     sessionEntryCount.current += 1;
     const created = await addEntry({
@@ -173,41 +151,26 @@ const AppInner: React.FC = () => {
       tags,
       content,
       content_json,
+      client_id,
       created_at,
     });
     return created.id;
   };
 
-  const handleSaveTakeawayEntry = useCallback(
-    async (text: string, sourceTitle: string) => {
-      const firstLine = text.split('\n')[0].trim().slice(0, 80);
-      const takeawayTitle = firstLine || `Follow-up: ${sourceTitle}`;
-      await addEntry({
-        date: new Date().toLocaleString('en-US', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-        }),
-        title: takeawayTitle,
-        tags: parseHashTags(text),
-        content: text,
-      });
-      hasEditedEntry.current = true;
-      sessionEntryCount.current += 1;
-      toast.success('Saved as a new entry');
-    },
-    [addEntry],
-  );
+  const handleSaveTakeawayEntry = async (text: string, sourceTitle: string) => {
+    const title = text.split('\n')[0].trim().slice(0, 80) || 'Follow-up: ' + sourceTitle;
+    await handleSaveNewEntry(title, text, parseHashTags(text));
+    toast.success('Saved as a new entry');
+  };
 
   const handleDeleteEntry = async (id: number | string) => {
     try {
       await deleteEntry(id);
-      setUnfilteredEntries(prev => prev.filter(e => e.id !== id));
+      return true;
     } catch (error) {
       console.error('Failed to delete entry:', error);
       setDeleteError('Failed to delete journal entry. Please try again.');
+      return false;
     }
   };
 
@@ -299,6 +262,7 @@ const AppInner: React.FC = () => {
                   onUpdateEntry={(...args) => { hasEditedEntry.current = true; sessionEntryCount.current += 1; return updateEntry(...args); }}
                   onDeleteEntry={handleDeleteEntry}
                   onSaveNewEntry={handleSaveNewEntry}
+                  onSaveTakeawayEntry={handleSaveTakeawayEntry}
                   selectedEntryId={selectedEntryId}
                   selectedChatId={activeView === 'journal' ? selectedChatId : null}
                   onSelectEntry={(id, action) => {

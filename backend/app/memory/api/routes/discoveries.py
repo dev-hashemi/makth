@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from app.auth.deps import get_current_user
 from app.auth.db.models import User
+from app.memory.user_model_updater import verify_quote_in_text
 from app.memory.deps import get_user_model_repository
 from app.memory.db.repository import UserModelRepository
 from app.journals.deps import get_journal_repository
@@ -41,6 +42,9 @@ async def get_discoveries(
     model_version = user_model.version if user_model else 0
     patterns_response: list[PatternCardResponse] = []
     if user_model:
+        sources = await journal_repo.excerpt_sources(
+            user_id, {e.entry_id for pattern in user_model.patterns for e in pattern.source_excerpts}
+        )
         for idx, p in enumerate(user_model.patterns):
             if not p.source_excerpts:
                 continue
@@ -48,10 +52,13 @@ async def get_discoveries(
                 PatternExcerptResponse(
                     entryId=exc.entry_id,
                     quote=exc.quote,
-                    entryDate=exc.entry_date,
+                    entryDate=sources[exc.entry_id]["created_at"].date().isoformat(),
                 )
                 for exc in p.source_excerpts
+                if verify_quote_in_text(exc.quote, sources.get(exc.entry_id, {}).get("content_text", ""))
             ]
+            if len(excerpts_resp) != len(p.source_excerpts):
+                continue
             patterns_response.append(
                 PatternCardResponse(
                     id=f"pattern_{idx}_{model_version}",

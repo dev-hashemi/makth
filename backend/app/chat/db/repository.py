@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 from typing import Optional
 from beanie import PydanticObjectId
@@ -54,20 +55,29 @@ class ChatRepository:
                 {"_id": chat_id, "user_id": user_id}
             )
 
+    @staticmethod
+    def _filter(user_id: str, linked_entry_id: Optional[str], q: str) -> dict:
+        query: dict = {"user_id": user_id}
+        if linked_entry_id is not None:
+            query["linked_entry_id"] = linked_entry_id
+        if q:
+            query["$or"] = [{key: {"$regex": re.escape(q), "$options": "i"}}
+                            for key in ("title", "source_title", "source_date")]
+        return query
+
     async def find_all_by_user(
         self,
         user_id: str,
         skip: int = 0,
         limit: int = 50,
         linked_entry_id: Optional[str] = None,
+        q: str = "",
     ) -> list[Chat]:
         with repository_errors(logger, "chat_list_failed", "list chats", user_id=user_id):
-            query: dict[str, object] = {"user_id": user_id}
-            if linked_entry_id is not None:
-                query["linked_entry_id"] = linked_entry_id
+            query = self._filter(user_id, linked_entry_id, q)
             collection = self.model.get_motor_collection()
             cursor = collection.find(query).sort(
-                "updated_at", -1
+                [("updated_at", -1), ("_id", -1)]
             ).skip(skip).limit(limit)
             raw_docs = await cursor.to_list()
 
@@ -88,11 +98,10 @@ class ChatRepository:
         self,
         user_id: str,
         linked_entry_id: Optional[str] = None,
+        q: str = "",
     ) -> int:
         with repository_errors(logger, "chat_count_failed", "count chats", user_id=user_id):
-            query: dict[str, object] = {"user_id": user_id}
-            if linked_entry_id is not None:
-                query["linked_entry_id"] = linked_entry_id
+            query = self._filter(user_id, linked_entry_id, q)
             return await self.model.find(query).count()
 
     async def append_message(

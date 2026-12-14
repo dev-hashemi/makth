@@ -25,6 +25,7 @@ from app.journals.api.routes import journals as journals_router
 from app.journals.api.routes import tags as tags_router
 from app.echo import routes as echo_routes
 from app.echo.engine import enabled, worker
+from app.memory.jobs import recover_updates
 from app.feedback.api.routes import feedback as feedback_router
 from app.admin.api.routes import stats as admin_stats_router
 from app.memory.api.routes import discoveries as discoveries_router
@@ -66,12 +67,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[dict[str, AsyncIOMotorClient]]
         resources.push_async_callback(close_google_oauth_services)
         resources.push_async_callback(close_token_blacklists)
         logger.info("application_started", environment=settings.environment)
-        task = asyncio.create_task(worker()) if enabled() else None
+        tasks = [asyncio.create_task(recover_updates())]
+        if enabled():
+            tasks.append(asyncio.create_task(worker()))
         try:
             yield {"mongo_client": client}
         finally:
-            if task:
+            for task in tasks:
                 task.cancel()
+            for task in tasks:
                 with suppress(asyncio.CancelledError):
                     await task
             sentry_sdk.add_breadcrumb(
@@ -177,15 +181,8 @@ def create_app() -> FastAPI:
     async def global_exception_handler(request, exc):
         if isinstance(exc, StarletteHTTPException):
             raise exc
-        logger.error("unhandled_exception", error=str(exc), error_type=type(exc).__name__)
+        logger.error("unhandled_exception", error_type=type(exc).__name__)
         import sentry_sdk
-        sentry_sdk.set_context("request", {
-            "method": request.method,
-            "url": str(request.url),
-            "path": request.url.path,
-            "query": str(request.url.query),
-            "client_ip": request.client.host if request.client else None,
-        })
         sentry_sdk.capture_exception(exc)
         return JSONResponse(
             status_code=500,

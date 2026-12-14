@@ -34,6 +34,7 @@ class JournalFacade:
         content_json: Dict[str, Any],
         tags: Optional[list[str]] = None,
         created_at: Optional[datetime] = None,
+        client_id: Optional[str] = None,
     ) -> Journal:
         title = self._normalize_title(title)
 
@@ -41,6 +42,7 @@ class JournalFacade:
         normalized_tags = self._normalize_tags(tags or [])
 
         journal = await self.repository.create(
+            client_id=client_id,
             user_id=user_id,
             title=title,
             content_json=content_json,
@@ -52,7 +54,7 @@ class JournalFacade:
         )
 
         if normalized_tags:
-            await self.tag_repository.upsert_tags(user_id, normalized_tags)
+            await self.tag_repository.reconcile(user_id, set(normalized_tags))
 
         return journal
 
@@ -91,6 +93,7 @@ class JournalFacade:
         content_json: Optional[Dict[str, Any]] = None,
         tags: Optional[list[str]] = None,
         created_at: Optional[datetime] = None,
+        revision: Optional[int] = None,
     ) -> Optional[Journal]:
         obj_id = validate_object_id(journal_id, "journal_id")
 
@@ -109,6 +112,7 @@ class JournalFacade:
                 old_tags = list(existing.tags)
 
         journal = await self.repository.update(
+            revision=revision,
             journal_id=obj_id,
             user_id=user_id,
             title=title,
@@ -121,7 +125,7 @@ class JournalFacade:
         )
 
         if tags is not None and journal is not None:
-            await self.tag_repository.replace_tags(user_id, old_tags, tags)
+            await self.tag_repository.reconcile(user_id, set(old_tags) ^ set(tags))
 
         return journal
 
@@ -134,7 +138,7 @@ class JournalFacade:
             from app.echo.engine import purge
             await purge(user_id,str(obj_id))
         if deleted and journal and journal.tags:
-            await self.tag_repository.remove_tags(user_id, journal.tags)
+            await self.tag_repository.reconcile(user_id, set(journal.tags))
         return deleted
 
     def _normalize_title(self, title: Optional[str]) -> Optional[str]:

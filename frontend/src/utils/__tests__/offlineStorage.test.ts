@@ -131,13 +131,12 @@ describe('offlineStorage', () => {
       vi.useRealTimers();
     });
 
-    it('logs error when localStorage.setItem throws and does not crash', () => {
+    it('reports a failed local write to the editor', () => {
       localStorageMock.setItem.mockImplementationOnce(() => {
         throw new Error('Storage full');
       });
 
-      expect(() => saveUnsyncedEntry(mockEntry)).not.toThrow();
-      expect(console.error).toHaveBeenCalledWith('Failed to save unsynced journal:', expect.any(Error));
+      expect(saveUnsyncedEntry(mockEntry)).toBe(false);
     });
   });
 

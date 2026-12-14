@@ -31,13 +31,6 @@ export interface ChatSummary {
 
 export type ConnectionState = 'connected' | 'disconnected' | 'failed';
 
-export type SSEServerEvent =
-  | { type: 'context_loaded'; chat_id: string }
-  | { type: 'token'; content: string }
-  | { type: 'done'; chat_id?: string; is_first?: boolean }
-  | { type: 'error'; content: string; retry_after_seconds?: number }
-  | { type: 'ack'; message_id: string };
-
 export interface ChatState {
   chatId: string | null;
   messages: ChatMessage[];

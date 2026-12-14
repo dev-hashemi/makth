@@ -33,7 +33,7 @@ Tags applied to every event:
 | Event | Source | Level |
 |---|---|---|
 | Unhandled 5xx exceptions | `global_exception_handler` in `main.py` | `error` |
-| Request context on 5xx | Same handler — method, URL, client IP, query string | — |
+| Reporting safeguards | Strip request data, exception values, breadcrumbs and span details before sending. Disable local variables and request bodies. | — |
 | MongoDB connection retry exhaustion | `lifespan` startup | `error` |
 | Slow requests (>5s) | `RequestLoggingMiddleware` | `warning` |
 | Rate limit exceeded | slowapi exception handler | — |

@@ -113,7 +113,7 @@ describe('Chat v2 components and flows', () => {
   });
 
   it('renders Past conversations list with linked and standalone labels and supports filtering', async () => {
-    (api.get as any).mockResolvedValueOnce({
+    const firstPage = {
       items: [
         {
           id: 'c1',
@@ -142,7 +142,9 @@ describe('Chat v2 components and flows', () => {
       page: 1,
       page_size: 50,
       total_pages: 1,
-    });
+    };
+    vi.mocked(api.get).mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce({ ...firstPage, items: firstPage.items.slice(0, 1), total: 1 });
 
     const onSelectChat = vi.fn();
 
@@ -163,7 +165,8 @@ describe('Chat v2 components and flows', () => {
 
     fireEvent.change(screen.getByLabelText('Search past conversations'), { target: { value: 'wait' } });
     expect(screen.getByText('Why did I wait?')).toBeInTheDocument();
-    expect(screen.queryByText('Earlier chat')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Earlier chat')).not.toBeInTheDocument());
+    expect(api.get).toHaveBeenLastCalledWith('/chats?page=1&q=wait', expect.anything());
 
     fireEvent.click(screen.getByText('Why did I wait?'));
     expect(onSelectChat).toHaveBeenCalledWith('c1');

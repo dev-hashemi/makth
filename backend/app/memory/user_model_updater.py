@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 import json
 import re
-import difflib
 from typing import Optional
 
 from app.ai.integrations.base import LLMClient
@@ -19,46 +18,13 @@ from app.memory.prompts.update_prompt import (
 logger = get_logger(__name__)
 
 
-def normalize_for_matching(text: str) -> str:
-    if not text:
-        return ""
-    cleaned = re.sub(r'[^\w\s]', ' ', text.lower())
-    return re.sub(r'\s+', ' ', cleaned).strip()
-
-
-def verify_quote_in_text(quote: str, source_text: str, min_similarity: float = 0.8) -> bool:
-    norm_quote = normalize_for_matching(quote)
-    norm_source = normalize_for_matching(source_text)
-    if not norm_quote or not norm_source:
+def verify_quote_in_text(quote: str, source_text: str) -> bool:
+    """Keep verbatim excerpts and reject partial words such as 'safe' in 'unsafe'."""
+    if not quote.strip() or quote not in source_text:
         return False
-    if norm_quote in norm_source:
-        return True
-    words_quote = norm_quote.split()
-    words_source = norm_source.split()
-    len_quote = len(words_quote)
-    if len_quote == 0 or len_quote > len(words_source):
-        return False
-    for i in range(max(1, len(words_source) - len_quote + 1)):
-        window = " ".join(words_source[i : i + len_quote])
-        ratio = difflib.SequenceMatcher(None, norm_quote, window).ratio()
-        if ratio >= min_similarity:
-            return True
-    return False
-
-
-async def trigger_update_if_needed(updater: "UserModelUpdater", user_id: str) -> None:
-    try:
-        if await updater.needs_update(user_id):
-            logger.info("background_update_triggered", user_id=user_id)
-            await updater.update(user_id)
-    except Exception as e:
-        logger.error(
-            "background_update_failed",
-            user_id=user_id,
-            error=str(e),
-            error_type=type(e).__name__,
-        )
-
+    start = r"(?<!\w)" if quote[0].isalnum() else ""
+    end = r"(?!\w)" if quote[-1].isalnum() else ""
+    return re.search(start + re.escape(quote) + end, source_text) is not None
 
 
 class UserModelUpdater:
@@ -121,6 +87,8 @@ class UserModelUpdater:
             user_model = UserModel(user_id=user_id)
             logger.info("user_model_created_new", user_id=user_id)
 
+        total_entries = await self.journal_repository.count_by_user(user_id)
+        total_words = await self.journal_repository.sum_words_by_user(user_id)
         journals, _ = await self.journal_repository.find_all_by_user(
             user_id=user_id,
             limit=self.config.max_journals_for_updater,
@@ -149,10 +117,15 @@ class UserModelUpdater:
             updated = self._parse_and_merge(user_model, response, journals, is_valence_safe=is_valence_safe)
             updated.version += 1
             updated.updatedAt = datetime.now(timezone.utc)
-            updated.stats.totalEntries = await self.journal_repository.count_by_user(user_id)
-            updated.stats.totalWords = await self.journal_repository.sum_words_by_user(user_id)
+            updated.stats.totalEntries = total_entries
+            updated.stats.totalWords = total_words
             updated.stats.lastUpdatedEntryCount = updated.stats.totalEntries
 
+            current, _ = await self.journal_repository.find_all_by_user(
+                user_id=user_id, limit=self.config.max_journals_for_updater
+            )
+            if [(j.id, j.revision) for j in current] != [(j.id, j.revision) for j in journals]:
+                raise RuntimeError("Journal sources changed during model update")
             await self.user_model_repository.upsert(updated)
             logger.info("user_model_updated_successfully", user_id=user_id)
             return updated
@@ -211,7 +184,7 @@ class UserModelUpdater:
                             )
                         )
                     else:
-                        logger.info("quote_verification_dropped_excerpt", entry_id=entry_id, quote_preview=quote[:50])
+                        logger.info("quote_verification_dropped_excerpt", entry_id=entry_id)
 
             if verified_excerpts:
                 verified_patterns.append(
@@ -243,7 +216,7 @@ class UserModelUpdater:
         try:
             data = json.loads(llm_response)
         except json.JSONDecodeError as e:
-            logger.error("user_model_parse_failed", error=str(e), response_preview=llm_response[:200])
+            logger.error("user_model_parse_failed", error_type=type(e).__name__)
             raise ValueError(f"LLM returned invalid JSON: {e}")
 
         if "baseline" in data and isinstance(data["baseline"], dict):

@@ -3,6 +3,8 @@ import type { JSONContent } from '@tiptap/core';
 export const JOURNAL_TITLE_MAX_LENGTH = 200;
 
 export interface JournalEntry {
+  revision?: number;
+  client_id?: string;
   id: number | string;
   date: string;
   title: string;

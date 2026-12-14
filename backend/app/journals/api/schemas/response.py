@@ -21,6 +21,7 @@ class JournalResponse(BaseModel):
         }
     )
     
+    revision: int
     id: str = Field(..., description="Journal ID")
     title: str = Field(default="", description="Journal title")
     content_json: Dict[str, Any] = Field(default_factory=lambda: {"type": "doc", "content": []}, description="Tiptap JSON document AST")
@@ -43,6 +44,7 @@ class JournalResponse(BaseModel):
     def from_document(cls, journal) -> "JournalResponse":
         """Create response from Journal document."""
         return cls(
+            revision=journal.revision,
             id=str(journal.id),
             title=journal.title or "",
             content_json=journal.content_json,

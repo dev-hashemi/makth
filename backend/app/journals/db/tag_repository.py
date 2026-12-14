@@ -2,7 +2,8 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 
-from pymongo import UpdateOne
+from pymongo import DeleteMany, UpdateOne
+from pymongo.errors import PyMongoError
 
 from app.core.logging import get_logger
 from app.core.repository import repository_errors
@@ -21,54 +22,37 @@ class TagRepository:
     def __init__(self):
         self.model = Tag
 
-    async def upsert_tags(self, user_id: str, tags: list[str]) -> None:
-        if not tags:
+    async def reconcile(self, user_id: str, names: set[str] | None = None) -> None:
+        """Refresh changed counts from journals. Pass None to rebuild a user's registry."""
+        if names == set():
             return
-        with repository_errors(logger, "tag_upsert_failed", "upsert tags", user_id=user_id):
-            now = datetime.now(timezone.utc)
-            ops = [
-                UpdateOne(
-                    {"user_id": user_id, "name": name},
-                    {
-                        "$inc": {"usage_count": 1},
-                        "$setOnInsert": {"color": None, "created_at": now},
-                    },
-                    upsert=True,
-                )
-                for name in tags
-            ]
-            await self.model.get_motor_collection().bulk_write(ops, ordered=False)
-
-    async def remove_tags(self, user_id: str, tags: list[str]) -> None:
-        if not tags:
-            return
-        with repository_errors(logger, "tag_remove_failed", "remove tags", user_id=user_id):
+        try:
+            match: dict = {"user_id": user_id}
+            if names is not None:
+                match["tags"] = {"$in": list(names)}
+            cursor = Journal.get_motor_collection().aggregate([
+                {"$match": match}, {"$unwind": "$tags"},
+                {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+            ])
+            counts = {row["_id"]: row["count"] async for row in cursor}
             collection = self.model.get_motor_collection()
-            ops = [
-                UpdateOne(
-                    {"user_id": user_id, "name": name},
-                    {"$inc": {"usage_count": -1}},
-                )
-                for name in tags
-            ]
-            await collection.bulk_write(ops, ordered=False)
-            await collection.delete_many(
-                {"user_id": user_id, "name": {"$in": tags}, "usage_count": {"$lte": 0}}
-            )
-
-    async def replace_tags(
-        self, user_id: str, old_tags: list[str], new_tags: list[str]
-    ) -> None:
-        old_set = set(old_tags)
-        new_set = set(new_tags)
-
-        removed = list(old_set - new_set)
-        added = list(new_set - old_set)
-
-        if removed:
-            await self.remove_tags(user_id, removed)
-        if added:
-            await self.upsert_tags(user_id, added)
+            if names is None:
+                names = set(counts) | set(await collection.distinct("name", {"user_id": user_id}))
+            ops = []
+            for name in names:
+                key = {"user_id": user_id, "name": name}
+                if name in counts:
+                    ops.append(UpdateOne(key, {
+                        "$set": {"usage_count": counts[name]},
+                        "$setOnInsert": {"created_at": datetime.now(timezone.utc)},
+                    }, upsert=True))
+                else:
+                    ops.append(DeleteMany(key))
+            if ops:
+                await collection.bulk_write(ops, ordered=False)
+        except PyMongoError as exc:
+            # A journal write has already succeeded. Never ask the writer to submit it twice.
+            logger.warning("tag_reconciliation_failed", user_id=user_id, error_type=type(exc).__name__)
 
     async def list_tags(
         self,
@@ -186,4 +170,5 @@ class TagRepository:
                 journal.content_text = content_text
                 journal.word_count = len(content_text.split())
             if has_tag or content_text is not None:
+                journal.revision += 1
                 await journal.save()

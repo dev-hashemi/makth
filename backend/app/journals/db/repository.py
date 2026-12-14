@@ -6,13 +6,22 @@ from typing import Optional, Dict, Any
 from bson import ObjectId
 from beanie import PydanticObjectId
 from beanie.odm.queries.update import UpdateResponse
-from pymongo.errors import PyMongoError
+from pymongo.errors import PyMongoError, DuplicateKeyError
 
 from app.journals.db.models import Journal
 from app.core.logging import get_logger
 from app.core.repository import repository_errors
 
 logger = get_logger(__name__)
+
+
+class DuplicateCreate(Exception):
+    def __init__(self, journal: Journal):
+        self.journal = journal
+
+
+class StaleJournal(Exception):
+    pass
 
 
 class JournalRepository:
@@ -31,9 +40,11 @@ class JournalRepository:
         tags: Optional[list[str]] = None,
         rumination_index: Optional[float] = None,
         created_at: Optional[datetime] = None,
+        client_id: Optional[str] = None,
     ) -> Journal:
         with repository_errors(logger, "journal_create_failed", "create journal", user_id=user_id):
             journal = Journal(
+                client_id=client_id,
                 user_id=user_id,
                 title=title,
                 content_json=content_json,
@@ -44,9 +55,26 @@ class JournalRepository:
             )
             if created_at is not None:
                 journal.created_at = created_at
-            await journal.insert()
+            try:
+                await journal.insert()
+            except DuplicateKeyError:
+                if client_id is None:
+                    raise
+                existing = await self.model.find_one({"user_id": user_id, "client_id": client_id})
+                if not existing:
+                    raise
+                raise DuplicateCreate(existing) from None
             logger.info("journal_created", journal_id=str(journal.id), user_id=user_id)
             return journal
+
+    async def excerpt_sources(self, user_id: str, ids: set[str]) -> dict[str, dict]:
+        keys = [ObjectId(key) for key in ids if ObjectId.is_valid(key)]
+        if not keys:
+            return {}
+        rows = self.model.get_motor_collection().find(
+            {"_id": {"$in": keys}, "user_id": user_id}, {"content_text": 1, "created_at": 1}
+        )
+        return {str(row["_id"]): row async for row in rows}
 
     async def find_by_id(
         self,
@@ -187,6 +215,7 @@ class JournalRepository:
         tags: Optional[list[str]] = None,
         rumination_index: Optional[float] = None,
         created_at: Optional[datetime] = None,
+        revision: Optional[int] = None,
     ) -> Optional[Journal]:
         with repository_errors(
             logger, "journal_update_failed", "update journal", journal_id=str(journal_id)
@@ -208,10 +237,15 @@ class JournalRepository:
             if created_at is not None:
                 update_data["created_at"] = created_at
 
-            journal = await self.model.find_one({"_id": journal_id, "user_id": user_id}).update(
-                {"$set": update_data},
+            query = {"_id": journal_id, "user_id": user_id}
+            if revision is not None:
+                query["revision"] = revision if revision else {"$in": [0, None]}
+            journal = await self.model.find_one(query).update(
+                {"$set": update_data, "$inc": {"revision": 1}},
                 response_type=UpdateResponse.NEW_DOCUMENT,
             )
+            if journal is None and revision is not None and await self.find_by_id(journal_id, user_id):
+                raise StaleJournal
             if journal:
                 logger.info("journal_updated", journal_id=str(journal_id), user_id=user_id)
             return journal

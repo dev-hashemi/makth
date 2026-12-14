@@ -34,6 +34,14 @@ def get_container_id() -> Optional[str]:
     return None
 
 
+def redact_event(event: dict, hint: dict) -> dict:
+    for field in ("request", "breadcrumbs", "extra", "user", "logentry", "spans"):
+        event.pop(field, None)
+    for exc in event.get("exception", {}).get("values", []):
+        exc.pop("value", None)
+    return event
+
+
 def init_sentry(
     dsn: Optional[str],
     environment: str,
@@ -67,7 +75,10 @@ def init_sentry(
             FastApiIntegration(transaction_style="url"),
         ],
         send_default_pii=False,
-        max_request_body_size="medium",
+        max_request_body_size="never",
+        include_local_variables=False,
+        before_send=redact_event,
+        before_send_transaction=redact_event,
         attach_stacktrace=True,
     )
 
