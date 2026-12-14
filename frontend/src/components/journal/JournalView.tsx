@@ -330,15 +330,19 @@ export const JournalView: React.FC<JournalViewProps> = ({
     await onUpdateEntry(id, updates);
   }, [onUpdateEntry]);
 
-  const handleDeleteEntry = useCallback((id: number | string) => {
+  const removeEntry = useCallback(async (id: number | string) => {
     removeUnsyncedEntry(id);
     if (String(id).startsWith('draft-')) {
       deleteJournalIndexedDb(getJournalDbName(id));
     } else {
-      onDeleteEntry(id);
+      await onDeleteEntry(id);
     }
+  }, [onDeleteEntry]);
+
+  const handleDeleteEntry = useCallback((id: number | string) => {
+    void removeEntry(id);
     onSelectEntry(null);
-  }, [onDeleteEntry, onSelectEntry]);
+  }, [removeEntry, onSelectEntry]);
 
   const handleClearFilters = useCallback(() => {
     setSearchQuery('');
@@ -388,6 +392,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
             onUpdate={(updates) => handleUpdateEntry(displayEntry.id, updates)}
             onCreate={isNewEntry ? handleCreateEntry : undefined}
             onDraftCreated={isNewEntry ? handleDraftCreated : undefined}
+            onRemoveEntry={removeEntry}
             onDelete={() => handleDeleteEntry(displayEntry.id)}
             onChat={() => onStartChat(displayEntry)}
             onSaveTakeawayEntry={handleSaveTakeawayEntry}

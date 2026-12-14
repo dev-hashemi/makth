@@ -1,16 +1,21 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ViewType, isValidView } from '@/types';
 
-export function useRouter() {
+export function useRouter(beforeHistoryLeave: () => Promise<void>) {
   const [params, setParams] = useState(() => new URLSearchParams(window.location.search));
 
   useEffect(() => {
-    const handlePopState = () => {
-      setParams(new URLSearchParams(window.location.search));
+    const handlePopState = async (event: PopStateEvent) => {
+      if (!event.state?.isApp || event.state.index === 0) return;
+      const next = new URLSearchParams(window.location.search);
+      if (params.has('entry') && params.get('entry') !== next.get('entry')) {
+        await beforeHistoryLeave();
+      }
+      setParams(next);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [params, beforeHistoryLeave]);
 
   const navigate = useCallback((
     nextState: Partial<{

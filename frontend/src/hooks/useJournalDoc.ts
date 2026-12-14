@@ -28,8 +28,8 @@ export function useJournalDoc(
   const ydoc = useMemo(() => new Y.Doc(), []);
 
   useEffect(() => {
-    setIsLoaded(false);
-
+    // A new ID rebinds persistence for the same live document. Resetting
+    // readiness here would unmount EditorContent and discard the selection.
     const dbName = getJournalDbName(entryId, userId);
     const persistence = new IndexeddbPersistence(dbName, ydoc);
 

@@ -28,6 +28,94 @@ test.describe('Journal CRUD', () => {
     await createJournalEntry(page, 'E2E Test Entry', 'Created by e2e test.');
   });
 
+  test('skips untouched and whitespace drafts but saves a title alone', async ({ page }) => {
+    const creates: string[] = [];
+    page.on('request', req => {
+      if (req.method() === 'POST' && req.url().endsWith('/journals')) creates.push(req.postDataJSON().title);
+    });
+    for (const title of ['', '  ', 'A thought']) {
+      await page.getByRole('button', { name: 'Write', exact: true }).click();
+      await page.getByPlaceholder('Title...').fill(title);
+      await page.locator('.ProseMirror').fill('   ');
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Back to journal' }).click();
+      await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    }
+    await expect(page.locator('h2').filter({ hasText: 'A thought' })).toBeVisible();
+    expect(creates).toEqual(['A thought']);
+  });
+
+  test('silently discards a cleared new entry after the first autosave', async ({ page }) => {
+    await page.getByRole('button', { name: 'Write', exact: true }).click();
+    const editor = page.locator('.ProseMirror');
+    await editor.click();
+    await page.keyboard.type('x');
+    await page.waitForURL(/entry=[a-f0-9]{24}/);
+    await page.keyboard.press('Backspace');
+    await expect(editor).toHaveText('');
+    // Let the normal 1200ms update debounce expire while the editor is blank.
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('Escape');
+    const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().includes('/journals/'));
+    await page.getByRole('button', { name: 'Back to journal' }).click();
+    expect((await deleted).ok()).toBeTruthy();
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    await expect(page.locator('h2')).toHaveCount(0);
+  });
+
+  test('discards text erased while the create request is in flight', async ({ page }) => {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/v0/journals', async route => {
+      if (route.request().method() === 'POST') await pending;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Write', exact: true }).click();
+    const editor = page.locator('.ProseMirror');
+    const creating = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/journals'));
+    await editor.click();
+    await page.keyboard.type('abcd');
+    await creating;
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Backspace');
+    await expect(editor).toHaveText('');
+    await page.keyboard.press('Escape');
+    const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().includes('/journals/'));
+    await page.goBack();
+    release();
+    expect((await deleted).ok()).toBeTruthy();
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    await expect(page).not.toHaveURL(/entry=/);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    await expect(page.locator('h2')).toHaveCount(0);
+  });
+
+  test('protects a cleared existing entry until deletion is confirmed', async ({ page }) => {
+    await createJournalEntry(page, 'Old note', 'Keep this');
+    const row = page.locator('h2').filter({ hasText: 'Old note' }).first();
+    const editor = page.locator('.ProseMirror');
+    const title = page.getByPlaceholder('Title...');
+    for (const action of ['Keep entry', 'Delete']) {
+      await row.click();
+      await expect(editor).toHaveText('Keep this');
+      await expect(title).toHaveValue('Old note');
+      await title.fill('');
+      await editor.fill('');
+      await page.keyboard.press('Escape');
+      if (action === 'Keep entry') {
+        await page.goBack();
+      } else {
+        await page.getByRole('button', { name: 'Back to journal' }).click();
+      }
+      await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click();
+      await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible();
+    }
+    await expect(row).toHaveCount(0);
+  });
+
   test('edits an existing journal entry', async ({ page }) => {
     await createJournalEntry(page, 'Entry to Edit', 'Original content.');
 

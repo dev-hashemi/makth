@@ -4,7 +4,7 @@
 
 The journal editor uses a **local-first architecture**: every keystroke is immediately persisted to IndexedDB via [Yjs](https://yjs.dev) shared data types and [y-indexeddb](https://github.com/yjs/y-indexeddb). Backend synchronization is an asynchronous background process independent of the editing lifecycle.
 
-This eliminates save races, lost keystrokes, and focus loss caused by the previous debounced-autosave architecture.
+The editor keeps a single live document through the first autosave. Changing the storage key must preserve the DOM selection, including a cursor in the middle of a word.
 
 ## Architecture
 
@@ -31,58 +31,50 @@ User types
 |------|------|
 | `src/hooks/useJournalDoc.ts` | Manages `Y.Doc` lifecycle + `IndexeddbPersistence` per entry |
 | `src/components/journal/JournalPage.tsx` | Tiptap editor + autocomplete + save orchestration |
+| `src/hooks/useJournalAutosave.ts` | Schedules creates and updates, tracks pending creation and skips blank writes |
+| `src/components/journal/JournalView.tsx` | Keeps the editor session stable during ID changes and removes discarded entries |
 | `src/hooks/useJournalEntries.ts` | CRUD API calls + delegates sync to `syncService.ts` |
 | `src/hooks/useBackgroundSync.ts` | Background sync (online/focus listeners, 30s interval) |
 | `src/services/syncService.ts` | Offline→online entry sync, draft ID migration |
 | `src/utils/offlineStorage.ts` | LocalStorage queue for unsynced backend operations |
 
-## Initialization Flow
+## Opening and saving an entry
 
-1. **Mount**: `useJournalDoc(entryId, title)` creates a stable `Y.Doc` (`useMemo([], [])`) and connects `IndexeddbPersistence` to a database named `my-inner-pages-journal-${entryId}`.
-2. **Sync**: The hook waits for IndexedDB to sync. If the local `Y.Doc` has no title and a server title exists, it seeds the local document. Content is seeded on first load by `editor.commands.setContent(entry.content)` when the Y.XmlFragment is empty.
-3. **Ready**: `isLoaded` becomes `true` → loading spinner is hidden → editor is interactive.
-4. **Editing**: Every change flows through `@tiptap/extension-collaboration` → `Y.Doc` → `y-indexeddb` (instant). React state mirrors content for tag autocomplete.
+1. **Write** opens a new editor session. `useJournalDoc` creates a Y.Doc and waits for its first IndexedDB sync before showing the editor. On opening a saved entry, `JournalPage` can seed missing content from the saved JSON or plain text.
+2. Typing updates Yjs locally. `useJournalAutosave` schedules the initial POST after 600 ms of inactivity and subsequent updates after 1200 ms. Leaving a nonempty title field or using in-app navigation can trigger an earlier save.
+3. The first save replaces `?entry=new` with the assigned ID. `JournalView` retains the editor session key. `useJournalDoc` binds the existing Y.Doc to the new IndexedDB database. Resetting `isLoaded` here would replace `EditorContent` with the loading indicator and lose focus.
+4. The editor seeds content once per editor instance. Applying the first server response to the live editor could restore text that the writer has already erased.
 
-## Save Flow (Backend Sync)
+## Empty entries
 
-Saving to the backend is a **non-blocking, best-effort** operation:
+An entry is blank when both the title and body contain only whitespace or are empty. A title alone or a single character in the body is enough to save. Blank edits stay local while the writer is editing. Autosave and page-hide handlers skip blank writes to the API and offline queue.
 
-```
-Debounce (1500ms) or Back button or Title blur
-     │
-     ▼
-  Compare local state with last-known server state
-     │
-     ├── No changes → skip
-     │
-     └── Has changes → PUT /journals/{id}
-              │
-              ├── Success → remove from localStorage unsynced queue
-              │
-              └── Failure → save to localStorage unsynced queue
-                               │
-                               ▼
-                         Background sync (App.tsx)
-                         • On window focus
-                         • On navigator.onLine event
-                         • Every 30 seconds
-```
+When leaving through **Back to journal**, shell navigation, or browser history, the editor uses the session origin to decide what to do.
+
+| State when leaving | Behavior |
+| --- | --- |
+| Blank new entry without an ID | Leave silently. If creation is pending, wait for its result. |
+| Cleared entry created in this session | Remove the local draft or delete the newly created server entry silently. A late create response must preserve the browser Back destination. |
+| Cleared entry opened from the journal | Ask before deleting. **Keep entry** restores the last saved title and body locally. **Delete** removes the entry. |
+
+Losing focus or pressing Escape alone does not delete anything. Closing or reloading the tab can bypass the navigation prompt. The last saved version remains available if the clear was unconfirmed.
 
 ## Offline Draft Lifecycle
 
-Creating a journal entry while offline generates a `draft-` prefixed ID:
+When creation fails because the network is unavailable, the editor assigns a `draft-` ID and queues a snapshot in localStorage. Background sync retries on window focus, the online event and a 30-second interval. After creation succeeds, `journal:id-migrated` updates the tracked ID. An open draft switches storage using the same editor session as an online first save.
 
-1. User clicks "New Entry", types content, clicks Back.
-2. `onCreate` (API POST) fails → `draft-${Date.now()}` is generated locally.
-3. Entry is saved to IndexedDB (via Y.Doc) + localStorage (via `saveUnsyncedEntry`).
-4. Background sync in `App.tsx` picks up the `draft-` entry → `POST /journals` on backend → receives real MongoDB ObjectId.
-5. `onIdMigrate(oldId, newId)` dispatches `journal:id-migrated` custom event → `JournalPage` updates `entryIdRef.current`.
-6. `router.navigate` replaces URL param with new ID → `JournalPage` remounts with the real ID → new Y.Doc database is created for the real ID.
-7. Content is restored from React Query cache (which was invalidated after the POST).
+`getJournalDbName` scopes IndexedDB databases to the offline owner and entry ID when the owner is available. The temporary `new` database is removed when its binding is released.
 
-## Database Naming
+## Regression tests
 
-IndexedDB databases are named `my-inner-pages-journal-${entryId}` where `entryId` is the numeric MongoDB ObjectId or a `draft-` string. Each journal entry gets its own Y.Doc and IndexedDB database. This isolation prevents sync conflicts between entries.
+With the local backend and MongoDB running, run the following from `frontend/`.
+
+```sh
+npm run test:e2e -- local-first.spec.ts journals.spec.ts
+```
+
+- [Local-first tests](../../e2e/local-first.spec.ts) continue typing without clicking again after ID assignment. They check focus, insertion position and the text returned by the server.
+- [Journal tests](../../e2e/journals.spec.ts) cover whitespace, title-only entries, clearing after autosave, browser Back during a delayed POST, reload and both choices for a cleared existing entry.
 
 ## Dual Persistence Considerations
 

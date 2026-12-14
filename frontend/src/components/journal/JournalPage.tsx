@@ -55,6 +55,7 @@ interface JournalPageProps {
   onUpdateById?: (id: string | number, updates: Partial<JournalEntry>) => Promise<void>;
   onCreate?: (title: string, content: string, tags: string[], created_at?: string, content_json?: any) => Promise<number | string>;
   onDraftCreated?: (draftId: string) => void;
+  onRemoveEntry?: (id: string | number) => Promise<void>;
   onDelete: () => void;
   onChat?: () => void;
   onSaveTakeawayEntry?: (text: string, sourceTitle: string) => Promise<void>;
@@ -76,6 +77,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   onUpdateById,
   onCreate,
   onDraftCreated,
+  onRemoveEntry,
   onDelete,
   onChat,
   onSaveTakeawayEntry,
@@ -85,6 +87,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   const [title, setTitle] = useState(entry.title);
   const [content, setContent] = useState(entry.content);
   const [explicitTags, setExplicitTags] = useState<string[]>([]);
+  const [emptyDecision, setEmptyDecision] = useState<((remove: boolean) => void) | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showTagInput, setShowTagInput] = useState(false);
   const [tagInputValue, setTagInputValue] = useState('');
@@ -238,10 +241,14 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     },
   }, [ydoc]);
 
+  const hydratedEditor = useRef<typeof editor | null>(null);
   useEffect(() => {
-    if (editor && !editor.isDestroyed && isLoaded) {
+    if (editor && !editor.isDestroyed && isLoaded && hydratedEditor.current !== editor) {
+      hydratedEditor.current = editor;
       const contentFragment = ydoc.getXmlFragment('content');
-      if (contentFragment.length === 0) {
+      // A reload can interrupt an unconfirmed clear. Recover the saved body
+      // once on open, without restoring erased text on subsequent autosaves.
+      if (contentFragment.length === 0 || (!editor.getText().trim() && !ydoc.getText('title').toString().trim())) {
         if (entry.content_json) {
           editor.commands.setContent(entry.content_json);
         } else if (entry.content) {
@@ -318,7 +325,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     );
   }, [showTagInput, tagInputValue, allAppTags, allTags]);
 
-  const { saveStatus, save, handleRetry } = useJournalAutosave({
+  const { saveStatus, save, handleRetry, startedNew, isBlank, getCreatedId } = useJournalAutosave({
     entry,
     isNew,
     title,
@@ -393,10 +400,38 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     }
   }, [showTagInput, tagInputValue, explicitTags, parsedTags, allTags, save, editor, onEvaluate]);
 
+  // Resolve blank entries only on navigation, never on blur or an autosave tick.
+  const beforeLeave = useCallback(async (reason?: 'history') => {
+    if (!isBlank || !isLoaded || !onRemoveEntry) {
+      if (reason !== 'history') await flushAndSave();
+      return;
+    }
+    if (startedNew) {
+      const id = await getCreatedId();
+      if (id !== null) await onRemoveEntry(id);
+      return;
+    }
+    if (!entry.title.trim() && !entry.content.trim()) return;
+
+    const remove = await new Promise<boolean>(resolve => setEmptyDecision(() => resolve));
+    setEmptyDecision(null);
+    if (remove) {
+      await onRemoveEntry(entry.id);
+    } else {
+      // Undo the clear in local persistence too, so reopening shows the saved text.
+      const localTitle = ydoc.getText('title');
+      ydoc.transact(() => {
+        localTitle.delete(0, localTitle.length);
+        localTitle.insert(0, entry.title);
+      });
+      editor?.commands.setContent(entry.content_json || entry.content);
+    }
+  }, [isBlank, isLoaded, onRemoveEntry, flushAndSave, startedNew, getCreatedId, entry, ydoc, editor]);
+
   useEffect(() => {
-    registerBeforeLeave(flushAndSave);
+    registerBeforeLeave(beforeLeave);
     return () => registerBeforeLeave(null);
-  }, [registerBeforeLeave, flushAndSave]);
+  }, [registerBeforeLeave, beforeLeave]);
 
   const wasWriting = useRef(writingActive);
   useEffect(() => {
@@ -411,11 +446,11 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     isNavigatingBackRef.current = true;
 
     try {
-      await flushAndSave();
+      await beforeLeave();
     } finally {
       onBack();
     }
-  }, [flushAndSave, onBack]);
+  }, [beforeLeave, onBack]);
 
   useEffect(() => {
     setIsWriting(writingActive);
@@ -720,7 +755,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
             maxLength={JOURNAL_TITLE_MAX_LENGTH}
             onChange={handleTitleChange}
             onPaste={handleTitlePaste}
-            onBlur={() => save()}
+            onBlur={() => { if (title.trim()) void save(); }}
             placeholder="Title..."
             aria-label="Title"
             className="w-full text-[24px] leading-[1.3] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words placeholder:text-muted-ink placeholder:opacity-55"
@@ -845,6 +880,17 @@ export const JournalPage: React.FC<JournalPageProps> = ({
             ? (text) => onSaveTakeawayEntry(text, title.trim() || 'Entry reflection')
             : undefined
         }
+      />
+
+      <ConfirmModal
+        isOpen={!!emptyDecision}
+        title="Delete this entry?"
+        message="You cleared the title and text. Keep the last saved version or delete the entry permanently."
+        confirmLabel="Delete"
+        cancelLabel="Keep entry"
+        variant="danger"
+        onConfirm={() => emptyDecision?.(true)}
+        onCancel={() => emptyDecision?.(false)}
       />
 
       <ConfirmModal

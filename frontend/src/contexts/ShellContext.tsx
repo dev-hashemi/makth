@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useState, useRef, useCallback, useMemo } from 'react';
 
-type BeforeLeaveFn = () => Promise<void>;
+type BeforeLeaveFn = (reason?: 'history') => Promise<void>;
 
 interface ShellContextValue {
   isWriting: boolean;
   setIsWriting: (writing: boolean) => void;
   registerBeforeLeave: (fn: BeforeLeaveFn | null) => void;
-  runBeforeLeave: () => Promise<void>;
+  runBeforeLeave: BeforeLeaveFn;
 }
 
 const ShellContext = createContext<ShellContextValue>({
@@ -24,9 +24,9 @@ export const ShellProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     beforeLeaveRef.current = fn;
   }, []);
 
-  const runBeforeLeave = useCallback(async () => {
+  const runBeforeLeave = useCallback<BeforeLeaveFn>(async (reason) => {
     if (beforeLeaveRef.current) {
-      await beforeLeaveRef.current();
+      await beforeLeaveRef.current(reason);
     }
   }, []);
 

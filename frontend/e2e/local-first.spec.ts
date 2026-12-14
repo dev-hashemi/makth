@@ -22,6 +22,32 @@ test.describe('Local-first editor regressions', () => {
     await expect(page.getByRole('heading', { name: JOURNAL_HEADING, level: 1 })).toBeVisible({ timeout: 10000 });
   });
 
+  for (const { position, start, moveLeft, continuation } of [
+    { position: 'end', start: 'Hel', moveLeft: 0, continuation: 'lo' },
+    { position: 'middle', start: 'Hlo', moveLeft: 2, continuation: 'el' },
+  ]) {
+    test(`preserves the cursor through the first autosave (${position} of word)`, async ({ page }) => {
+      await page.getByRole('button', { name: 'Write', exact: true }).click();
+      const editor = page.locator('.ProseMirror');
+      await editor.click();
+      await page.keyboard.type(start);
+      for (let i = 0; i < moveLeft; i++) await page.keyboard.press('ArrowLeft');
+
+      await page.waitForURL(url => {
+        const id = url.searchParams.get('entry');
+        return !!id && id !== 'new' && !id.startsWith('draft-');
+      }, { timeout: 10000 });
+      await expect(editor).toBeFocused();
+      const saved = page.waitForResponse(response =>
+        response.request().method() === 'PUT' && response.url().includes('/journals/')
+      );
+      await page.keyboard.type(continuation);
+      await expect(editor).toHaveText('Hello');
+      expect(await (await saved).json()).toMatchObject({ content_text: 'Hello' });
+      await expect(editor).toBeFocused();
+    });
+  }
+
   test('does not create duplicate entries from rapid save', async ({ page }) => {
     // Regression: the old autosave architecture could create duplicate
     // journal entries (one without title, one with) due to race conditions

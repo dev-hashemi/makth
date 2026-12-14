@@ -29,7 +29,8 @@ const AppInner: React.FC = () => {
     setMode, setFontSize, syncFromRemote } = useTheme();
   const { runBeforeLeave } = useShell();
   
-  const router = useRouter();
+  const beforeHistoryLeave = useCallback(() => runBeforeLeave('history'), [runBeforeLeave]);
+  const router = useRouter(beforeHistoryLeave);
   const { showAuth, activeView, selectedEntryId, selectedChatId, navigate: updateNavigationState } = router;
 
   const [pendingVerification] = useState<string | null>(() => {
@@ -306,7 +307,11 @@ const AppInner: React.FC = () => {
                   onStartChat={() => {}}
                   selectedEntryId={selectedEntryId}
                   selectedChatId={activeView === 'journal' ? selectedChatId : null}
-                  onSelectEntry={(id, action) => updateNavigationState({ selectedEntryId: id, selectedChatId: null }, action)}
+                  onSelectEntry={(id, action) => {
+                    // A late create response must not overwrite the destination of browser Back.
+                    if (action === 'replace' && new URLSearchParams(window.location.search).get('entry') !== 'new') return;
+                    updateNavigationState({ selectedEntryId: id, selectedChatId: null }, action);
+                  }}
                   searchQuery={searchQuery}
                   selectedTags={selectedTags}
                   tagMode={tagMode}

@@ -47,6 +47,9 @@ export function useJournalAutosave({
     return isEntryUnsynced(entry.id) ? 'unsynced' : null;
   });
 
+  // Only IDs created by this editor session can be discarded without confirmation.
+  const startedNew = useRef(isNew).current;
+  const isBlank = !title.trim() && !content.trim();
   const entryIdRef = useRef<string | number | null>(isNew ? null : entry.id);
   const creationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const creationPromiseRef = useRef<Promise<any> | null>(null);
@@ -69,7 +72,13 @@ export function useJournalAutosave({
     }
   }, [entry.id, saveStatus]);
 
+  const getCreatedId = useCallback(async () => {
+    await creationPromiseRef.current;
+    return entryIdRef.current;
+  }, []);
+
   const save = useCallback(async (customTags?: string[]) => {
+    if (isBlank) return;
     if (creationPromiseRef.current) {
       try {
         await creationPromiseRef.current;
@@ -84,9 +93,6 @@ export function useJournalAutosave({
     const trimmedContent = content.trim();
 
     if (isNew && (draftCheckId === null || draftCheckId === undefined)) {
-      const hasContentToSave = trimmedTitle !== '' || trimmedContent !== '' || targetTags.length > 0;
-      if (!hasContentToSave) return;
-
       entryIdRef.current = 'pending';
 
       creationPromiseRef.current = (async () => {
@@ -192,7 +198,7 @@ export function useJournalAutosave({
       }
       return;
     }
-  }, [isNew, title, content, contentJson, editor, allTags, entryDate, entry, onCreate, onDraftCreated, onUpdate, onUpdateById]);
+  }, [isBlank, isNew, title, content, contentJson, editor, allTags, entryDate, entry, onCreate, onDraftCreated, onUpdate, onUpdateById]);
 
   const handleRetry = useCallback(async () => {
     if (isNew && entryIdRef.current?.toString().startsWith('draft-')) {
@@ -202,6 +208,7 @@ export function useJournalAutosave({
   }, [isNew, save]);
 
   const persistLocally = useCallback(() => {
+    if (isBlank) return;
     const id = isNew ? entryIdRef.current : entry.id;
     if (!id || id === 'pending') return;
 
@@ -230,7 +237,7 @@ export function useJournalAutosave({
       created_at: isoDate || entry.created_at,
       date: entryDate || entry.date,
     });
-  }, [isNew, title, content, contentJson, editor, allTags, entryDate, entry]);
+  }, [isBlank, isNew, title, content, contentJson, editor, allTags, entryDate, entry]);
 
   const saveRef = useRef(save);
   useEffect(() => {
@@ -275,6 +282,9 @@ export function useJournalAutosave({
 
   return {
     saveStatus,
+    startedNew,
+    isBlank,
+    getCreatedId,
     save,
     handleRetry,
     persistLocally,

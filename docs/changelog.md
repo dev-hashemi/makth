@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Gated legacy/deferred surfaces behind `frontend/src/config/features.ts` (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`, `echo`, `noteImport`, `dataExport`, `accountDeletion`), removed journal Share buttons and unused mood-dot UI, and retired `.landing-*` stylesheet classes and legacy v1 color/font pickers.
 
 ### Fixed
+- The first autosave now preserves focus and cursor position so writers can keep typing without clicking again.
+- Leaving a blank new entry discards it even after autosave. Clearing a previously saved entry offers **Keep entry** or **Delete**. See [empty entry behavior](../frontend/docs/features/local-first-editor.md#empty-entries).
 - Fixed Groq provider preset identifier in `useLlmProviders.ts` (`groq/openai/gpt-oss-120` → `groq/openai/gpt-oss-120b`).
 - Guarded `scrollIntoView` in `useChatScroll.ts` for jsdom test environments and shared responsive `useIsDesktop` hook between `AppShell` and `AnchoredChatPanel`.
 
