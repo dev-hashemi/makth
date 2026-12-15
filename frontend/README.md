@@ -20,16 +20,17 @@ src/
 │   ├── journal/       # JournalView, JournalPage (quiet mode), JournalTimeline, EditorBubbleMenu
 │   ├── discoveries/   # DiscoveriesView ("Patterns"), JourneySection, EmergingSection
 │   ├── chat/          # AnchoredChatPanel, ConversationThread, PastConversationsView, MarkdownRenderer
-│   ├── settings/      # SettingsView, ActiveSessionsCard
+│   ├── settings/      # SettingsView, ActiveSessionsCard, ImportModal
 │   ├── admin/         # AdminView (lazy-loaded)
 │   ├── layout/        # AppShell (left rail / bottom bar), AlphaWarningModal
 │   └── common/        # Mark, Lockup, WaitMark, ConfirmModal, PrivacyModal, CopyButton
 ├── config/            # Feature flags (features.ts)
 ├── contexts/          # AuthContext, ThemeContext, ShellContext
 ├── hooks/             # useChatStream, useJournalEntries, useJournalAutosave, useRouter, useIsDesktop, etc.
+├── services/          # authService, syncService, portabilityService
 ├── styles/            # Design tokens (tokens.css)
 ├── types/             # TypeScript interfaces + Zod response schemas
-└── utils/             # Helpers (api, themeTokens, offlineStorage, fonts, textDirection, errorHandler)
+└── utils/             # Helpers (api, zipReader, themeTokens, offlineStorage, fonts, textDirection, errorHandler)
 ```
 
 ## Configuration (Environment Variables)
@@ -59,7 +60,8 @@ To add a new variable in production (e.g. `VITE_SENTRY_DSN`), you must also crea
 - **Quiet Writing & Journal (`JournalPage`, `JournalTimeline`)** - Local-first Tiptap + Yjs editing with chrome that fades in place on focus (`Escape` or outside pointerdown reveals), calm month-grouped one-line rows with faint trailing dates, client/server search across titles/text/dates/`#tags`, and date sorting
 - **Anchored Conversations (`AnchoredChatPanel`, `PastConversationsView`)** - Opens beside an entry (380px right pane) or below on mobile (78dvh sheet) with pinned source passage (`You wrote, ...`), SSE streaming via `POST /api/v0/chat/stream` (`open_anchored=True` for opening reflections), gentle `>= 6` message boundary notice, and `"Anything you want to keep?"` takeaway entry creation on close. Past threads are listed under each entry and in **Settings > Past conversations**.
 - **Patterns (`DiscoveriesView`)** - Recurring-theme observations paired with verbatim clickable entry excerpts and inline `"Explore in chat"`
-- **Settings (`SettingsView`)** - Light / Dark / System mode, S / M / L / XL writing size preview, Past conversations, Active Devices & Sessions, About, and Feedback
+- **Settings (`SettingsView`)** - Light / Dark / System mode, S / M / L / XL writing size preview, Past conversations, Import notes, Export your data (Markdown `.zip` & JSON `.json`), Active Devices & Sessions, About, and Feedback
+- **First-Run & Portability (`ImportModal`, `portabilityService`, `zipReader`)** - Empty timeline offers **Start writing** and **Bring your notes**; browser-side `DecompressionStream` filtering strips binary media from Notion/Keep/Day One `.zip` files before batched preview and import, and export flushes unsynced local entries before downloading
 
 See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, logo geometry, `-v2` static icon cache rules, and feature flags.
 

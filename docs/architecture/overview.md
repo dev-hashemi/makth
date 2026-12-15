@@ -86,13 +86,13 @@ App (root)
     ├── ShellProvider (quiet writing chrome state + before-leave save flush)
     └── AppShell (220px left rail >=900px, bottom bar <900px via useIsDesktop)
         ├── JournalView (activeView === 'journal')
-        │   ├── JournalTimeline (month-grouped one-line rows, faint dates, icon search + sort)
+        │   ├── JournalTimeline (month-grouped one-line rows, faint dates, icon search + sort, first-run Bring your notes)
         │   └── JournalPage (Tiptap + Yjs quiet editor, Conversations about this entry, AnchoredChatPanel)
         ├── DiscoveriesView (activeView === 'discoveries', labeled "Patterns")
         │   ├── JourneySection
         │   └── EmergingSection (clickable excerpts + inline AnchoredChatPanel)
         ├── PastConversationsView (activeView === 'chat', always mounted, hidden when inactive; Settings > Past conversations archive + thread reader)
-        ├── SettingsView (activeView === 'settings': Appearance, Your writing > Past conversations, ActiveSessionsCard, About, Logout)
+        ├── SettingsView (activeView === 'settings': Appearance, Your writing > Past conversations / Import notes / Export your data, ActiveSessionsCard, About, Logout)
         ├── AdminView (activeView === 'admin', lazy-loaded; Overview, Users, LLM Providers, Feedback)
         └── FullSurvey (activeView === 'feedback') + ShortSurvey (contextual modal)
 ```
@@ -102,7 +102,7 @@ App (root)
 - **Feature State**: TanStack React Query (`useJournalEntries`, `useAllTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
   - `useChatStream` manages SSE streaming state (`openAnchoredChat()` + `sendMessage()`), `AbortController` cancellation, `ChatAnchor` metadata, and chat message state
 - **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`my-inner-pages-theme`) and the user-scoped offline sync queue (`my-inner-pages-unsynced-journals`)
-- **Feature flags** in `src/config/features.ts` control opt-in Echo and pending backend capabilities (`noteImport`, `dataExport`, `accountDeletion`).
+- **Feature flags** in `src/config/features.ts` enable `noteImport` and `dataExport` and gate opt-in `echo` and pending `accountDeletion`.
 - **Editor State**: `Y.Doc` per journal entry, persisted to IndexedDB via `y-indexeddb` (local source of truth)
 
 ## Data Flow
@@ -128,6 +128,11 @@ Leaving writing mode after a confirmed edit can trigger a search of earlier
 entries. The journal polls for a single optional card below the entry or above
 the timeline. See the [writer experience and backend flow](../../backend/docs/features/echo.md)
 and [evaluation results and next steps](../../backend/docs/features/echo-evaluation.md).
+
+### Import & Export [G-20] [G-21]
+
+1. **Import (`POST /api/v0/journals/import`):** `zipReader.ts` unpacks `.zip` archives in-browser using `DecompressionStream('deflate-raw')`, skips binary media, and sends `<= 4 MB` batches for `dry_run` preview and commit. `app/portability/adapters.py` parses Markdown/TXT, Notion, Google Keep Takeout JSON, Day One JSON, and makth JSON into `StarterKit`-safe Tiptap ASTs, extracts dates deterministically, splits entries exceeding 50,000 characters, deduplicates via `client_id`, reconciles tags once, and avoids queueing `echo_jobs`.
+2. **Export (`GET /api/v0/export?format=markdown|json`):** Flushes unsynced local drafts when online, then downloads either a readable Markdown `.zip` (`entries/` + `conversations/`) or a lossless `.json` bundle (`entries`, `chats`, `patterns`, safe account metadata). See [Import & Export](../../backend/docs/features/import-export.md).
 
 ### Background Sync Flow
 ```

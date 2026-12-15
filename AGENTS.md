@@ -85,6 +85,7 @@ Single instance via `docker compose up -d mongodb --no-build` (network: `my-inne
 - Keep `AGENTS.md` files updated alongside code changes in the same PR
 
 ## Reference docs
+- [G-20] [G-21] Note import (Markdown/TXT, Notion, Google Keep, Day One, makth JSON) and Markdown/JSON archive export are documented in `backend/docs/features/import-export.md`.
 - [G-20] The recognition suite, blind comparison and local load tests are documented in `backend/docs/features/echo-evaluation.md`.
 - [G-20] Echo rollout, synthetic tests and provider migration are documented in `backend/docs/features/echo.md`.
 - `DESIGN.md` — makth v2 design system, brand identity, logo geometry, CSS tokens (`tokens.css`), Staircase grammar, motion, and feature flags

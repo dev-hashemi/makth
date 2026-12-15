@@ -35,6 +35,7 @@ app/
 │   ├── db/            # UserModel document + repository
 │   ├── prompts/       # Update + context injection prompts
 │   └── user_model_updater.py  # Background updates
+├── portability/       # Note import adapters + Markdown/JSON archive export
 └── core/              # Shared (DB, settings, JWT, rate-limit)
 ```
 
@@ -79,6 +80,9 @@ Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and
 - **Auth** (`/api/v0/auth`) — register, login, me, verify, verify-email, resend-verification
 - **Journals** (`/api/v0/journals`) — CRUD (JWT required)
   - `GET /journals?tags=growth&tags=personal&tag_mode=and` — filter by tags (OR/AND)
+  - `POST /journals/import` — import Markdown/TXT, Notion, Google Keep, Day One, or makth JSON (`dry_run` preview + idempotent commit)
+- **Export** (`/api/v0/export`) — `GET /export?format=markdown|json` — download full Markdown `.zip` or lossless `.json` archive (JWT required)
+- **Feature docs:** see `docs/features/import-export.md`, `docs/features/echo.md`, `docs/features/chat.md`, and `docs/features/authentication.md`.
 - **Tags** (`/api/v0/tags`) — tag registry management (JWT required)
   - `GET /tags?q=gro&limit=10` — prefix search for autocomplete
   - `GET /tags/all` — all tags with usage counts and colors
