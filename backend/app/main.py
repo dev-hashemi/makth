@@ -23,6 +23,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from app.journals.api.routes import journals as journals_router
 from app.journals.api.routes import tags as tags_router
+from app.portability import routes as portability_router
 from app.echo import routes as echo_routes
 from app.echo.engine import enabled, worker
 from app.memory.jobs import recover_updates
@@ -112,6 +113,7 @@ def create_app() -> FastAPI:
         allow_credentials=settings.cors_allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
     )
 
     # Rate limiting — slowapi
@@ -189,10 +191,11 @@ def create_app() -> FastAPI:
             content={"detail": "Internal server error"},
         )
 
-    # Register routers
+    # Register routers (register static /journals/import before parameterized /journals/{journal_id})
     app.include_router(echo_routes.router, prefix="/api/v0")
     app.include_router(auth_router.router, prefix="/api/v0")
     app.include_router(google_router.router, prefix="/api/v0")
+    app.include_router(portability_router.router, prefix="/api/v0")
     app.include_router(journals_router.router, prefix="/api/v0")
     app.include_router(llm_admin_router.router, prefix="/api/v0")
     app.include_router(chat_router.router, prefix="/api/v0")

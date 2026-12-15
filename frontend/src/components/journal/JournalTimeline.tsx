@@ -2,6 +2,7 @@ import { tagPrefix } from '@utils/tagUtils';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Search, CloudOff } from 'lucide-react';
 import { JournalEntry } from '@/types';
+import { features } from '@/config/features';
 import { Mark, WaitMark } from '@components/common';
 import { getUnsyncedEntriesSnapshot, subscribeUnsyncedChanges } from '@utils/offlineStorage';
 import { detectRTL, detectLineDirection } from '@utils/textDirection';
@@ -19,6 +20,7 @@ interface JournalTimelineProps {
   onSortByChange: (sort: SortOption) => void;
   onSelectEntry: (id: number | string) => void;
   onNewEntry: () => void;
+  onImportNotes?: () => void;
   isLoadingMore: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
@@ -59,6 +61,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   onSortByChange,
   onSelectEntry,
   onNewEntry,
+  onImportNotes,
   isLoadingMore,
   hasMore,
   onLoadMore,
@@ -236,15 +239,31 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             No journals match your search.
           </p>
         ) : (
-          <div className="py-8">
-            <p className="text-ink mb-4">Nothing here yet.</p>
-            <button
-              type="button"
-              onClick={onNewEntry}
-              className="btn-primary min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
-            >
-              Start Writing
-            </button>
+          <div className="py-8 max-w-[460px]">
+            <p className="text-[17px] text-ink mb-2 mt-0">Nothing here yet.</p>
+            {features.noteImport && onImportNotes && (
+              <p className="text-[14px] text-muted-ink leading-relaxed mb-5 mt-0">
+                Begin with a single sentence, or bring your existing notes.{features.echo ? ' Resurfacing needs a little history before anything can appear.' : ''}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onNewEntry}
+                className="btn-primary min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
+              >
+                Start writing
+              </button>
+              {features.noteImport && onImportNotes && (
+                <button
+                  type="button"
+                  onClick={onImportNotes}
+                  className="min-h-[44px] px-5 rounded-control bg-transparent border border-control text-[15px] text-ink hover:bg-panel transition-colors cursor-pointer"
+                >
+                  Bring your notes
+                </button>
+              )}
+            </div>
           </div>
         )
       ) : (

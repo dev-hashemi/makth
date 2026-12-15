@@ -159,6 +159,6 @@ Fonts are bundled locally via `@fontsource/instrument-sans` (`400`, `500`, `600`
 | Flag | Controls |
 |---|---|
 | `echo` | Opt-in Echo, gated by `VITE_ECHO_ENABLED` and server configuration |
-| `noteImport` | Markdown/text backlog import & first-run onboarding *(backend pending)* |
-| `dataExport` | User-facing JSON/Markdown export *(backend pending)* |
+| `noteImport` | Markdown/TXT, Notion, Google Keep, Day One & makth JSON backlog import + first-run onboarding |
+| `dataExport` | User-facing Markdown `.zip` & lossless JSON `.json` archive export |
 | `accountDeletion` | User-facing self-delete account endpoint *(backend pending; admin deletion exists)* |

@@ -828,6 +828,7 @@ dependencies = [
     { name = "httpx" },
     { name = "limits" },
     { name = "litellm" },
+    { name = "markdown-it-py" },
     { name = "motor" },
     { name = "numpy" },
     { name = "pydantic" },
@@ -836,6 +837,8 @@ dependencies = [
     { name = "pymongo" },
     { name = "pysbd" },
     { name = "python-dotenv" },
+    { name = "python-multipart" },
+    { name = "pyyaml" },
     { name = "redis", extra = ["hiredis"] },
     { name = "resend" },
     { name = "sentry-sdk", extra = ["fastapi"] },
@@ -862,6 +865,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
     { name = "limits", specifier = ">=3.13.0,<4.0.0" },
     { name = "litellm", specifier = "==1.91.1" },
+    { name = "markdown-it-py", specifier = ">=4.2.0" },
     { name = "motor", specifier = ">=3.4.0,<4.0.0" },
     { name = "numpy", specifier = ">=2.2,<2.4" },
     { name = "pydantic", specifier = ">=2.5.0,<3.0.0" },
@@ -870,6 +874,8 @@ requires-dist = [
     { name = "pymongo", specifier = ">=4.6.3,<5.0.0" },
     { name = "pysbd", specifier = ">=0.3.4" },
     { name = "python-dotenv", specifier = ">=1.0.0,<2.0.0" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "redis", extras = ["hiredis"], specifier = ">=5.0.0,<6.0.0" },
     { name = "resend", specifier = ">=2.0.0,<3.0.0" },
     { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.0.0,<3.0.0" },
@@ -1773,6 +1779,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f0/26/19cadc79a718c5edbec86fd4919a6b6d3f681039a2f6d66d14be94e75fb9/python_dotenv-1.2.1.tar.gz", hash = "sha256:42667e897e16ab0d66954af0e60a9caa94f0fd4ecf3aaf6d2d260eec1aa36ad6", size = 44221, upload-time = "2025-10-26T15:12:10.434Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/14/1b/a298b06749107c305e1fe0f814c6c74aea7b2f1e10989cb30f544a1b3253/python_dotenv-1.2.1-py3-none-any.whl", hash = "sha256:b81ee9561e9ca4004139c6cbba3a238c32b03e4894671e181b671e8cb8425d61", size = 21230, upload-time = "2025-10-26T15:12:09.109Z" },
+]
+
+[[package]]
+name = "python-multipart"
+version = "0.0.34"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/c0/c753d487a83d873f6946cee6cbc26cea3fe59a476ad0de99a14938a2fbd8/python_multipart-0.0.34.tar.gz", hash = "sha256:b998ae90ca6e1e363261ce2e0e230281b8af53867b757970abd69ee9edcd843a", size = 52456, upload-time = "2026-11-16T10:40:38.261Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f5/0e/090c52b122d8ec5fa37942c1410fea9cf04ce98bca0c84dde7f0aa11594d/python_multipart-0.0.34-py3-none-any.whl", hash = "sha256:ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91", size = 32585, upload-time = "2026-11-16T10:40:37.119Z" },
 ]
 
 [[package]]

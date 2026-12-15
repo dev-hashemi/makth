@@ -6,6 +6,7 @@ import { JournalEntry } from '@/types';
 import { features } from '@/config/features';
 import { JournalTimeline } from './JournalTimeline';
 import { JournalPage } from './JournalPage';
+import { ImportModal } from '@components/settings';
 import { getEntryDateParts } from './dateUtils';
 import {
   deleteJournalIndexedDb,
@@ -39,6 +40,7 @@ interface JournalViewProps {
   sortBy?: SortOption;
   onSearchChange?: (query: string) => void;
   onSortByChange?: (sort: SortOption) => void;
+  onImportComplete?: () => void;
 }
 
 function makeDraftEntry(): JournalEntry {
@@ -76,7 +78,9 @@ export const JournalView: React.FC<JournalViewProps> = ({
   sortBy: controlledSortBy,
   onSearchChange: onControlledSearchChange,
   onSortByChange: onControlledSortByChange,
+  onImportComplete,
 }) => {
+  const [showImportModal, setShowImportModal] = useState(false);
   const isNewEntry = selectedEntryId === 'new';
   const [editorSessionKey, setEditorSessionKey] = useState<string>('');
   const activeEditorIdRef = useRef<string | number | null>(null);
@@ -302,9 +306,15 @@ export const JournalView: React.FC<JournalViewProps> = ({
         onSortByChange={setSortBy}
         onSelectEntry={handleSelectEntry}
         onNewEntry={handleNewEntry}
+        onImportNotes={features.noteImport ? () => setShowImportModal(true) : undefined}
         isLoadingMore={isLoadingMore}
         hasMore={hasMore}
         onLoadMore={onLoadMore}
+      />
+      <ImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onImported={onImportComplete}
       />
     </div>
   );

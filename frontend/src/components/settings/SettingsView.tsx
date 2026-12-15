@@ -1,12 +1,16 @@
 import { EchoSettings } from '../journal/Echo';
 import { features } from '@/config/features';
 import React, { useState, useRef, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
 import { Mode, ContentFontSize } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { PrivacyModal } from '@components/common';
+import { PrivacyModal, WaitMark } from '@components/common';
 import { ConfirmModal } from '@components/journal';
 import { ActiveSessionsCard } from './ActiveSessionsCard';
+import { ImportModal } from './ImportModal';
+import { exportArchive } from '@/services/portabilityService';
 
 interface SettingsViewProps {
   mode: Mode;
@@ -41,8 +45,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenAdmin,
 }) => {
   const { logout, user } = useAuth();
+  const queryClient = useQueryClient();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'markdown' | 'json' | null>(null);
   const [showSaved, setShowSaved] = useState(false);
   const prevSettings = useRef({ mode, fontSize });
 
@@ -60,6 +67,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setShowLogoutModal(false);
     await logout();
   };
+
+  const handleExport = async (format: 'markdown' | 'json') => {
+    if (exportingFormat) return;
+    setExportingFormat(format);
+    try {
+      const result = await exportArchive(format);
+      if (result.unsyncedRemaining > 0) {
+        toast.warning(
+          `Downloaded server backup. ${result.unsyncedRemaining} unsynced local ${
+            result.unsyncedRemaining === 1 ? 'draft stays' : 'drafts stay'
+          } on this device.`
+        );
+      } else {
+        toast.success(`Downloaded ${result.filename}`);
+      }
+    } catch {
+      toast.error('Could not export your data. Please try again.');
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const handleImportCompleted = () => {
+    void queryClient.invalidateQueries({ queryKey: ['journals'] });
+    void queryClient.invalidateQueries({ queryKey: ['tags'] });
+  };
+
+  const showWritingSection = Boolean(onOpenPastConversations) || features.noteImport || features.dataExport;
 
   return (
     <>
@@ -164,17 +199,60 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
         </section>
 
-        {onOpenPastConversations && (
+        {showWritingSection && (
           <section className="border-t border-line py-7">
             <h2 className="text-[16px] font-medium text-ink mb-3 mt-0">Your writing</h2>
-            <button
-              type="button"
-              onClick={onOpenPastConversations}
-              className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
-            >
-              <span>Past conversations</span>
-              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
-            </button>
+            {onOpenPastConversations && (
+              <button
+                type="button"
+                onClick={onOpenPastConversations}
+                className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
+              >
+                <span>Past conversations</span>
+                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            {features.noteImport && (
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
+              >
+                <span>Import notes</span>
+                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            {features.dataExport && (
+              <div className="pt-3 mt-2 border-t border-line/60">
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <span className="text-[15px] text-ink">Export your data</span>
+                  {exportingFormat && <WaitMark size={16} label="Preparing export..." />}
+                </div>
+                <p className="text-[13px] text-muted-ink mt-0 mb-3 leading-relaxed">
+                  Download all entries, tags, and conversations in a readable Markdown archive or lossless JSON backup.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => void handleExport('markdown')}
+                    className="min-h-[44px] px-4 rounded-control bg-transparent border border-control text-[14px] text-ink hover:bg-panel transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Markdown archive (.zip)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => void handleExport('json')}
+                    className="min-h-[44px] px-4 rounded-control bg-transparent border border-control text-[14px] text-ink hover:bg-panel transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    JSON backup (.json)
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -235,6 +313,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <PrivacyModal
         isOpen={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
+      />
+
+      <ImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onImported={handleImportCompleted}
       />
 
       <ConfirmModal

@@ -92,3 +92,26 @@ export const tagListResponseSchema = z.object({
 });
 
 export type TagListResponse = z.infer<typeof tagListResponseSchema>;
+
+export const importItemResultSchema = z.object({
+  filename: z.string(),
+  status: z.enum(['created', 'skipped_duplicate', 'skipped_empty', 'failed']),
+  title: z.string().optional().default(''),
+  created_at: z.string().nullable().optional(),
+  date_source: z.string().nullable().optional(),
+  warnings: z.array(z.string()).optional().default([]),
+  error: z.string().nullable().optional(),
+});
+
+export const importResponseSchema = z.object({
+  dry_run: z.boolean(),
+  detected_sources: z.array(z.string()),
+  total_files: z.number(),
+  created_count: z.number(),
+  skipped_duplicate_count: z.number(),
+  skipped_empty_count: z.number(),
+  failed_count: z.number(),
+  items: z.array(importItemResultSchema),
+});
+
+export type ImportResponse = z.infer<typeof importResponseSchema>;

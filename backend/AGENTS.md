@@ -23,7 +23,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - [G-20] When `preferences.echo_explanations` is false, select passages with the quote-only prompt and schema. Omit observations from current cards while preserving passage matching and all card actions.
 - Journal creates accept expected_owner and a stable client_id. The unique index is per writer. Updates use the revision returned by the server. A stale revision produces HTTP 409. Reconcile tag counts from journals after changes.
 - Memory jobs use one MongoDB lease per writer. Validate excerpts verbatim at generation and again when serving Patterns. Never return an unsupported pattern.
-- **Domain modules:** `auth/`, `journals/`, `chat/`, `ai/` (streaming chat and LLM provider management), `memory/`
+- **Domain modules:** `auth/`, `journals/`, `chat/`, `ai/` (streaming chat and LLM provider management), `memory/`, `portability/` (note import adapters for Markdown/TXT/Notion/Google Keep/Day One/makth JSON and Markdown/JSON archive export)
 - **Shared infra:** `core/` (config, logging, middleware, rate-limit, cache, deps)
 - **Layer pattern per module:** `api/routes/` → `facade/` → `services/` → `db/repository.py`
 - **Auth module sub-services:** `TokenService` (JWT + hashing), `SessionService` (session lifecycle + RTR + Redis blacklisting), `SessionRepository` (RefreshToken persistence), `UserAgentService` (UA parsing), `CookieService`, `TokenBlacklistService`

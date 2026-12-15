@@ -93,13 +93,15 @@ export async function fetchWithAuth(
     const startTime = performance.now();
 
     try {
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+        const headers: Record<string, string> = isFormData
+            ? { ...(options.headers as Record<string, string>) }
+            : { 'Content-Type': 'application/json', ...(options.headers as Record<string, string>) };
+
         const response = await fetch(`${API_BASE_URL}${path}`, {
             ...options,
             credentials: 'include',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(options.headers as Record<string, string>),
-            },
+            headers,
         });
 
         const duration = performance.now() - startTime;
@@ -266,5 +268,18 @@ export const api = {
 
     patch<T>(endpoint: string, data: unknown, schema?: z.ZodType<T>, config?: RequestConfig): Promise<T> {
         return request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(data) }, schema, config);
+    },
+
+    postFormData<T>(endpoint: string, formData: FormData, schema?: z.ZodType<T>, config?: RequestConfig): Promise<T> {
+        return request<T>(endpoint, { method: 'POST', body: formData }, schema, config);
+    },
+
+    async downloadBlob(endpoint: string, config?: RequestConfig): Promise<{ blob: Blob; filename: string | null }> {
+        const response = await fetchWithAuth(endpoint, { method: 'GET' }, config);
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+        const filename = match ? decodeURIComponent(match[1]) : null;
+        const blob = await response.blob();
+        return { blob, filename };
     },
 };

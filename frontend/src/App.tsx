@@ -128,7 +128,7 @@ const AppInner: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const { entries, unfilteredEntries, loading, isLoadingMore, hasMore, loadMore, addEntry, updateEntry, deleteEntry, syncUnsyncedEntries } = useJournalEntries({
+  const { entries, unfilteredEntries, loading, isLoadingMore, hasMore, loadMore, addEntry, updateEntry, deleteEntry, syncUnsyncedEntries, refreshEntries } = useJournalEntries({
     ...journalSearch(debouncedSearchQuery),
     sortBy,
   });
@@ -274,6 +274,7 @@ const AppInner: React.FC = () => {
                   sortBy={sortBy}
                   onSearchChange={setSearchQuery}
                   onSortByChange={setSortBy}
+                  onImportComplete={refreshEntries}
                 />
               ) : null}
 

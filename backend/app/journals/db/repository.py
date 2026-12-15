@@ -40,6 +40,7 @@ class JournalRepository:
         tags: Optional[list[str]] = None,
         rumination_index: Optional[float] = None,
         created_at: Optional[datetime] = None,
+        updated_at: Optional[datetime] = None,
         client_id: Optional[str] = None,
     ) -> Journal:
         with repository_errors(logger, "journal_create_failed", "create journal", user_id=user_id):
@@ -55,6 +56,8 @@ class JournalRepository:
             )
             if created_at is not None:
                 journal.created_at = created_at
+            if updated_at is not None:
+                journal.updated_at = updated_at
             try:
                 await journal.insert()
             except DuplicateKeyError:
@@ -66,6 +69,17 @@ class JournalRepository:
                 raise DuplicateCreate(existing) from None
             logger.info("journal_created", journal_id=str(journal.id), user_id=user_id)
             return journal
+
+    async def find_existing_client_ids(self, user_id: str, client_ids: list[str]) -> set[str]:
+        """Return the subset of client_ids already persisted for this user."""
+        if not client_ids:
+            return set()
+        with repository_errors(logger, "journal_client_id_lookup_failed", "find client ids", user_id=user_id):
+            cursor = self.model.get_motor_collection().find(
+                {"user_id": user_id, "client_id": {"$in": client_ids}},
+                {"client_id": 1},
+            )
+            return {str(row["client_id"]) async for row in cursor if row.get("client_id")}
 
     async def excerpt_sources(self, user_id: str, ids: set[str]) -> dict[str, dict]:
         keys = [ObjectId(key) for key in ids if ObjectId.is_valid(key)]
