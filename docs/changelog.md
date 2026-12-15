@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.7.0-alpha] - 2026-12-15
+
 ### Known issues
 - Echo can miss meaningful connections and suggest unrelated memories. The live
   evaluation can take over 30 minutes. See the [Echo results and reproduction steps](../backend/docs/features/echo.md#known-issue-with-echo-selection-quality-and-benchmark-runtime).
 
 ### Added
+- **Note Import & Archive Export (`[G-20]`, `[G-21]`)**: Added `POST /api/v0/journals/import` (with `dry_run` preview, Tiptap AST conversion, date extraction, deterministic `client_id` deduplication, auto-splitting entries over 50k chars, and silent Echo backfill) supporting Markdown/TXT, Notion exports, Google Keep Takeout JSON, Day One JSON, and makth JSON backups; added `GET /api/v0/export?format=markdown|json` streaming readable Markdown `.zip` archives and lossless JSON backups; added browser-side ZIP media filtering (`zipReader.ts`), First-Run **Bring your notes** / **Start writing** onboarding, and Settings import/export controls (`features.noteImport: true`, `features.dataExport: true`).
 - [G-20] Added [Echo evaluation](../backend/docs/features/echo-evaluation.md) with 400 synthetic cases, paired comparisons, blind ratings, local load tests and offline CI. A pause can now resume after an overlapping save when the writing is unchanged.
 - **makth Brand & Design System v2 (`[G-19]`)**: Rebranded visible UI and metadata from Inner Pages to **makth** (`مکث`), added self-hosted `Instrument Sans` (`400`/`500`/`600`) & `Quicksand` (`700`), CSS custom property tokens (`frontend/src/styles/tokens.css`), selector dark mode (`[data-mode="dark"]`), outlined SVG wordmarks & `-v2` static icons (`favicon-v2.svg`, `icon-*-v2.png`, `apple-touch-icon-v2.png`), `<Mark>`, `<Lockup>`, `<WaitMark>`, and canonical design/brand spec (`DESIGN.md`).
 - **Quiet Writing & Responsive AppShell (`[G-19]`)**: Replaced top `Header` and `Sidebar` with `AppShell` (`220px` left rail on `>=900px`, bottom tab bar on `<900px` via `useIsDesktop`), `ShellContext` flush-on-navigation save guard, and quiet writing mode (chrome fades in place while preserving layout bounds until `Escape` or outside `pointerdown`).
@@ -22,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Anchored Conversations & Past Conversations (`[G-19]`)**: Added anchor metadata (`linked_entry_id`, `context_type`, `source_title`, `source_quote`, `source_date`) + `?linked_entry_id=` filter on `GET /api/v0/chats` and `open_anchored` SSE streaming (`POST /api/v0/chat/stream`) omitting `UserModel` baseline injection; built `AnchoredChatPanel` / `ConversationThread` (`380px` side pane / `78dvh` sheet), soft 6-message boundary notice, `"Anything you want to keep?"` follow-up entry creation, per-entry `"Conversations about this entry"` list, and `Settings > Past conversations` (`PastConversationsView`).
 
 ### Changed & Removed
-- Gated legacy/deferred surfaces behind `frontend/src/config/features.ts` (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`, `echo`, `noteImport`, `dataExport`, `accountDeletion`), removed journal Share buttons and unused mood-dot UI, and retired `.landing-*` stylesheet classes and legacy v1 color/font pickers.
+- Gated legacy/deferred surfaces behind `frontend/src/config/features.ts` (`tagUI`, `moments`, `chatEditRegenerate`, `standaloneChatNav`, `echo`, `accountDeletion`), enabled `noteImport` and `dataExport`, removed journal Share buttons and unused mood-dot UI, and retired `.landing-*` stylesheet classes and legacy v1 color/font pickers.
 
 ### Fixed
 - The first autosave now preserves focus and cursor position so writers can keep typing without clicking again.

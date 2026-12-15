@@ -26,7 +26,7 @@ class Settings(EnvironmentSettings):
     # Application Configuration
     environment: str = "development"
     app_name: str = "Inner Pages"
-    app_version: str = "0.6.1-alpha"  # auto-set from git tag in deploy; override via APP_VERSION env var
+    app_version: str = "0.7.0-alpha"  # auto-set from git tag in deploy; override via APP_VERSION env var
     bcrypt_rounds: int = 12
     
     # Rate Limiting Configuration
