@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Kept writer text untouched (`unicode-bidi: plaintext`), updated `EmailService` with bilingual light-paper Resend verification templates, and configured AI Prompts / Memory / Echo (`pysbd(language="fa")`, `build_selector_prompt`) so Patterns observations and Echo explanations follow the interface language while reflection chat replies match the writer's language.
   - Added frontend AST/catalog integrity tests (`i18nIntegrity.test.ts`), locale/search Vitest specs, backend `tests/test_i18n.py`, and Playwright Persian/RTL verification (`e2e/i18n-fa.spec.ts`).
 
+### Fixed
+- **RTL Auth Inputs, Viewport Modals & Custom Jalali/Gregorian Date Picker:** Added theme-aligned surface/autofill styling and horizontal padding to `.input-field` (`tokens.css`, `index.css`, `accent-color: var(--accent)`), aligned `dir="ltr"` password toggle wrappers in `LoginPage` / `RegisterPage` so the show/hide icon never overlaps text in RTL, cleared `.makth-fade-in` `transform` retention via `backwards` fill-mode, portaled viewport modals/sheets (`ConfirmModal`, `PrivacyModal`, `AlphaWarningModal`, `ImportModal`, `ShortSurvey`, mobile `AnchoredChatPanel`) via `ModalPortal` with smooth scrim/dialog fade-in so scrolled views center dialogs properly across the full viewport, and replaced the native `<input type="datetime-local">` popup in `JournalMetaBar` with `JournalDatePicker` (theme-aligned amber highlights, supporting both Jalali and Gregorian calendars).
+
 ## [v0.7.0-alpha] - 2026-12-15
 
 ### Known issues

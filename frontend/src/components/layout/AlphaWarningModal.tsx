@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlaskConical, X } from 'lucide-react';
+import { ModalPortal } from '@components/common/ModalPortal';
 
 interface AlphaWarningModalProps {
   isOpen: boolean;
@@ -16,9 +17,10 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="alpha-modal-title">
-      <div className="fixed inset-0 bg-scrim" onClick={onDismiss} />
-      <div className="relative z-10 bg-paper border border-line p-6 rounded-sheet max-w-md w-full mx-4">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="alpha-modal-title">
+        <div className="fixed inset-0 bg-scrim makth-scrim-in" onClick={onDismiss} />
+        <div className="relative z-10 bg-paper border border-line p-6 rounded-sheet max-w-md w-full mx-4 makth-modal-in">
         <button
           type="button"
           onClick={onDismiss}
@@ -60,5 +62,6 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
         </button>
       </div>
     </div>
+    </ModalPortal>
   );
 };

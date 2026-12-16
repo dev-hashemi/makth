@@ -255,7 +255,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
             value={keepText}
             onChange={(e) => setKeepText(e.target.value)}
             placeholder={t('Write a brief follow-up note in your own words...')}
-            className="input-field w-full min-h-[84px] resize-none px-3 py-2 text-[15px] leading-[var(--lh-ui,1.5)] placeholder:text-muted-ink bidi-plaintext"
+            className="input-field bg-paper w-full min-h-[84px] resize-none px-3 py-2 text-[15px] leading-[var(--lh-ui,1.5)] placeholder:text-muted-ink bidi-plaintext"
             autoFocus
           />
           {keepError && (
@@ -332,7 +332,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                     : t('Disconnected')
               }
               disabled={!!editingId || connectionState !== 'connected'}
-              className="input-field flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme bidi-plaintext"
+              className="input-field bg-paper flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme bidi-plaintext"
             />
             {isStreaming ? (
               <button

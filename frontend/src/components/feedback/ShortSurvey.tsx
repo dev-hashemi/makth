@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Send, Clock, HelpCircle, EyeOff, Frown } from 'lucide-react';
 import { api } from '@/utils/api';
 import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { ModalPortal } from '@components/common/ModalPortal';
 import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 
 interface ShortSurveyProps {
@@ -54,29 +55,34 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
 
   if (submitted) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-        <div className="card p-5 max-w-sm w-full text-center shadow-xl">
-          <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-accent/10 flex items-center justify-center">
-            <Send className="w-5 h-5 text-accent" />
+      <ModalPortal>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-scrim backdrop-blur-sm makth-scrim-in" onClick={onClose} />
+          <div className="relative z-10 card p-5 max-w-sm w-full text-center shadow-xl makth-modal-in">
+            <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-accent/10 flex items-center justify-center">
+              <Send className="w-5 h-5 text-accent" />
+            </div>
+            <h3 className="text-base font-bold text-primary mb-1">{t('Thanks!')}</h3>
+            <p className="text-sm text-secondary mb-3">
+              {t("Want to share more? Tap 'Send feedback' anytime in Settings.")}
+            </p>
+            <button
+              onClick={onClose}
+              className="px-4 py-1.5 rounded-lg btn-primary font-medium text-sm transition-all"
+            >
+              {t('Got it')}
+            </button>
           </div>
-          <h3 className="text-base font-bold text-primary mb-1">{t('Thanks!')}</h3>
-          <p className="text-sm text-secondary mb-3">
-            {t("Want to share more? Tap 'Send feedback' anytime in Settings.")}
-          </p>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg btn-primary font-medium text-sm transition-all"
-          >
-            {t('Got it')}
-          </button>
         </div>
-      </div>
+      </ModalPortal>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-      <div className="card p-5 max-w-sm w-full shadow-xl">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-scrim backdrop-blur-sm makth-scrim-in" onClick={handleDismiss} />
+        <div className="relative z-10 card p-5 max-w-sm w-full shadow-xl makth-modal-in">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base font-bold text-primary">{t('Quick feedback')}</h3>
           <button
@@ -177,7 +183,8 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
             {submitting ? t('Sending...') : t('Send')}
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

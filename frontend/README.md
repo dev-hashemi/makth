@@ -17,13 +17,13 @@ src/
 ├── components/
 │   ├── landing/       # LandingPage, LandingWriter (Staircase self-writing demo)
 │   ├── auth/          # AuthShell, LoginPage, RegisterPage, ForgotPasswordPage, EmailVerificationPage
-│   ├── journal/       # JournalView, JournalPage (quiet mode), JournalTimeline, EditorBubbleMenu
+│   ├── journal/       # JournalView, JournalPage (quiet mode), JournalTimeline, JournalDatePicker, EditorBubbleMenu
 │   ├── discoveries/   # DiscoveriesView ("Patterns"), JourneySection, EmergingSection
 │   ├── chat/          # AnchoredChatPanel, ConversationThread, PastConversationsView, MarkdownRenderer
 │   ├── settings/      # SettingsView, ActiveSessionsCard, ImportModal
 │   ├── admin/         # AdminView (lazy-loaded)
 │   ├── layout/        # AppShell (start-edge rail / bottom bar), AlphaWarningModal
-│   └── common/        # Mark, Lockup, WaitMark, BrandColophon, ConfirmModal, PrivacyModal, CopyButton
+│   └── common/        # Mark, Lockup, WaitMark, BrandColophon, ModalPortal, ConfirmModal, PrivacyModal, CopyButton
 ├── config/            # Feature flags (features.ts)
 ├── contexts/          # AuthContext, ThemeContext, ShellContext
 ├── hooks/             # useChatStream, useJournalEntries, useJournalAutosave, useRouter, useIsDesktop, etc.

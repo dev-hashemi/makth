@@ -5,7 +5,11 @@ import {
   formatCompactDate,
   formatNumber,
   parseDateInput,
+  toCalendarDate,
+  fromCalendarDate,
+  buildCalendarMonthGrid,
 } from '@/utils/localeFormat';
+import { JournalMetaBar } from '@/components/journal/JournalMetaBar';
 import {
   normalizeSearchText,
   findNormalizedHighlightRanges,
@@ -214,5 +218,42 @@ describe('ThemeContext language & calendar switching', () => {
     expect(document.documentElement.dir).toBe('ltr');
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('makth');
+  });
+
+  it('converts Jalali dates accurately across leap and non-leap years and opens custom themed picker', () => {
+    expect(toCalendarDate(2026, 12, 16, 'persian')).toEqual({ year: 1405, month: 9, day: 25 });
+    expect(fromCalendarDate(1405, 9, 25, 'persian')).toEqual({ gy: 2026, gm: 12, gd: 16 });
+    // Leap year 1403 has 30 Esfand (2025-03-20); non-leap 1404 ends at 29 Esfand (2026-03-20)
+    expect(toCalendarDate(2025, 3, 20, 'persian')).toEqual({ year: 1403, month: 12, day: 30 });
+    expect(fromCalendarDate(1403, 12, 30, 'persian')).toEqual({ gy: 2025, gm: 3, gd: 20 });
+
+    const leapEsfand = buildCalendarMonthGrid(1403, 12, 'fa', 'persian');
+    expect(leapEsfand.days).toHaveLength(30);
+    expect(leapEsfand.weekdayHeaders[0]).toBe('ش');
+
+    const regularEsfand = buildCalendarMonthGrid(1404, 12, 'fa', 'persian');
+    expect(regularEsfand.days).toHaveLength(29);
+
+    const onDateChange = vi.fn();
+    void i18n.changeLanguage('en');
+    render(
+      <JournalMetaBar
+        mode="date"
+        entryDate="2026-12-16T09:30"
+        formattedDate="Wednesday, 16 December"
+        saveStatus={null}
+        onEntryDateChange={onDateChange}
+        onRetrySave={vi.fn()}
+      />,
+    );
+
+    expect(document.querySelector('input[type="datetime-local"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit date: Wednesday, 16 December' }));
+    expect(screen.getByRole('dialog', { name: 'Choose date and time' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^10$/ }));
+    expect(onDateChange).toHaveBeenCalledWith('2026-12-10T09:30');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Choose date and time' })).toBeNull();
   });
 });

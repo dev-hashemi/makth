@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Upload, X } from 'lucide-react';
 import { WaitMark } from '@components/common';
+import { ModalPortal } from '@components/common/ModalPortal';
 import { useOptionalTheme } from '@/contexts/ThemeContext';
 import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 import {
@@ -152,17 +153,21 @@ export const ImportModal: React.FC<ImportModalProps> = ({
     `${formatNumber(count, language)} ${t(count === 1 ? 'entry' : 'entries')}`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="import-modal-title"
-      onClick={() => { if (!busy) onClose(); }}
-    >
+    <ModalPortal>
       <div
-        className="bg-paper text-ink border border-line rounded-sheet max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7 relative"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="import-modal-title"
       >
+        <div
+          className="fixed inset-0 bg-scrim makth-scrim-in"
+          onClick={() => { if (!busy) onClose(); }}
+        />
+        <div
+          className="bg-paper text-ink border border-line rounded-sheet max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7 relative z-10 makth-modal-in"
+          onClick={(e) => e.stopPropagation()}
+        >
         <button
           type="button"
           onClick={onClose}
@@ -403,7 +408,8 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

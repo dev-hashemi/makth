@@ -136,7 +136,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           <label htmlFor="password" className="text-[13px] font-medium text-ink">
             {t('Password')}
           </label>
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
@@ -182,7 +182,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           <label htmlFor="confirmPassword" className="text-[13px] font-medium text-ink">
             {t('Confirm password')}
           </label>
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <input
               id="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}

@@ -133,15 +133,36 @@ body {
   .btn-accent-outline:hover { background: var(--accent-tint); }
 
   .input-field {
-    background: transparent;
-    color: var(--text-primary);
-    border: 1px solid var(--control);
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
     border-radius: var(--radius-control);
-    transition: border-color 0.15s ease;
+    padding: 0.5rem 0.875rem;
+    caret-color: var(--accent);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .input-field::placeholder {
+    color: var(--muted);
+    opacity: 0.78;
+  }
+  .input-field:hover:not(:disabled) {
+    border-color: var(--control);
+  }
+  .input-field:focus {
+    border-color: var(--control);
   }
   .input-field:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  .input-field:-webkit-autofill,
+  .input-field:-webkit-autofill:hover,
+  .input-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--ink);
+    -webkit-box-shadow: 0 0 0 1000px var(--panel) inset;
+    box-shadow: 0 0 0 1000px var(--panel) inset;
+    caret-color: var(--accent);
+    transition: background-color 5000s ease-in-out 0s;
   }
 
   .card {
@@ -365,6 +386,11 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
   to { opacity: 1; transform: none; }
 }
 
+@keyframes makth-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .makth-wait-b2 {
   transform: translateY(8px);
 }
@@ -386,7 +412,13 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
     transform: translateY(8px);
   }
   .makth-fade-in {
-    animation: makth-fadein var(--dur-fade, 400ms) ease-out both;
+    animation: makth-fadein var(--dur-fade, 400ms) ease-out backwards;
+  }
+  .makth-scrim-in {
+    animation: makth-scrim-in 180ms ease-out backwards;
+  }
+  .makth-modal-in {
+    animation: makth-fadein 180ms ease-out backwards;
   }
 }
 

@@ -599,5 +599,12 @@
  "Cannot delete your own admin account": "نمی‌تونی حساب مدیر خودت رو حذف کنی",
  "Delete user account": "حذف حساب کاربر",
  "reactivated": "فعال شد",
- "deactivated": "غیرفعال شد"
+ "deactivated": "غیرفعال شد",
+ "Previous month": "ماه قبل",
+ "Next month": "ماه بعد",
+ "Today": "امروز",
+ "Time": "ساعت",
+ "Hour": "ساعت",
+ "Minute": "دقیقه",
+ "Choose date and time": "انتخاب تاریخ و ساعت"
 }

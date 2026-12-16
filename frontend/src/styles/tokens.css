@@ -1,5 +1,7 @@
 /* makth tokens. Single source of truth for colour, type and shape. */
 :root {
+  color-scheme: light;
+  accent-color: var(--accent);
   --paper: #F5F0E6;
   --panel: #EDE6D8;
   --ink: #1E1A16;
@@ -25,6 +27,7 @@
   --radius-sheet: 20px;
 }
 :root[data-mode='dark'] {
+  color-scheme: dark;
   --paper: #1E1A16;
   --panel: #29241E;
   --ink: #EFE8DA;

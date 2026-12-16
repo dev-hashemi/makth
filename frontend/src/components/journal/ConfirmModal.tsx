@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ModalPortal } from '@components/common/ModalPortal';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -74,35 +75,37 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     : 'btn-primary min-h-[44px] px-5 font-medium';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-    >
-      <div className="fixed inset-0 bg-scrim" onClick={() => onCancel?.()} />
-      <div ref={dialogRef} className="relative z-10 bg-panel rounded-menu p-6 max-w-[360px] w-full flex flex-col gap-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-        <h3 id="confirm-modal-title" className="text-[20px] font-medium text-ink m-0">{title}</h3>
-        <p className="text-ink text-[15px] leading-[1.5] m-0">{message}</p>
-        <div className="flex justify-end gap-5 pt-2">
-          {onCancel && (
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-modal-title"
+      >
+        <div className="fixed inset-0 bg-scrim makth-scrim-in" onClick={() => onCancel?.()} />
+        <div ref={dialogRef} className="relative z-10 bg-panel border border-line rounded-menu p-6 max-w-[360px] w-full flex flex-col gap-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] makth-modal-in">
+          <h3 id="confirm-modal-title" className="text-[20px] font-medium text-ink m-0">{title}</h3>
+          <p className="text-ink text-[15px] leading-[1.5] m-0">{message}</p>
+          <div className="flex justify-end gap-5 pt-2">
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="min-h-[44px] px-2 text-[15px] text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer transition-colors"
+              >
+                {resolvedCancelLabel}
+              </button>
+            )}
             <button
               type="button"
-              onClick={onCancel}
-              className="min-h-[44px] px-2 text-[15px] text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer transition-colors"
+              onClick={onConfirm}
+              className={`text-[15px] cursor-pointer ${confirmClass}`}
             >
-              {resolvedCancelLabel}
+              {resolvedConfirmLabel}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`text-[15px] cursor-pointer ${confirmClass}`}
-          >
-            {resolvedConfirmLabel}
-          </button>
+          </div>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

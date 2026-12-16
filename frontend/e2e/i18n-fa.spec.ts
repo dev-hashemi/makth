@@ -28,6 +28,37 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     );
     expect(desktopOverflow).toBe(false);
 
+    // Check Login page inputs in RTL: theme-aligned background, horizontal text margin, and non-overlapping password toggle
+    await page.getByRole('button', { name: 'ورود' }).click();
+    await expect(page.locator('#email')).toBeVisible();
+    await page.locator('#email').fill('user@example.com');
+    await page.locator('#password').fill('SecretPassword123');
+    const loginChecks = await page.evaluate(() => {
+      const email = document.querySelector('#email') as HTMLInputElement;
+      const pwd = document.querySelector('#password') as HTMLInputElement;
+      const toggle = pwd.parentElement!.querySelector('button') as HTMLButtonElement;
+      const es = getComputedStyle(email);
+      const ps = getComputedStyle(pwd);
+      const pwdRect = pwd.getBoundingClientRect();
+      const toggleRect = toggle.getBoundingClientRect();
+      return {
+        emailBg: es.backgroundColor,
+        emailPaddingLeft: parseFloat(es.paddingLeft),
+        pwdPaddingLeft: parseFloat(ps.paddingLeft),
+        pwdPaddingRight: parseFloat(ps.paddingRight),
+        pwdLeft: pwdRect.left,
+        pwdRight: pwdRect.right,
+        toggleLeft: toggleRect.left,
+        toggleRight: toggleRect.right,
+      };
+    });
+    expect(loginChecks.emailBg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(loginChecks.emailPaddingLeft).toBeGreaterThanOrEqual(12);
+    expect(loginChecks.pwdPaddingLeft).toBeGreaterThanOrEqual(12);
+    expect(loginChecks.pwdPaddingRight).toBeGreaterThanOrEqual(40);
+    expect(loginChecks.toggleLeft).toBeGreaterThan(loginChecks.pwdLeft + 100);
+    expect(loginChecks.toggleRight).toBeLessThanOrEqual(loginChecks.pwdRight);
+
     await context.close();
   });
 
@@ -101,8 +132,17 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     await titleInput.fill(titleText);
     await editor.fill(`${persianLine}\n${englishLine}`);
 
-    // Exit quiet mode & return to timeline
+    // Exit quiet mode, verify custom themed Jalali date picker, then return to timeline
     await page.keyboard.press('Escape');
+    await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
+    await page.getByRole('button', { name: /ویرایش تاریخ:/ }).click();
+    const dateDialog = page.getByRole('dialog', { name: 'انتخاب تاریخ و ساعت' });
+    await expect(dateDialog).toBeVisible();
+    await expect(dateDialog.getByText('ش', { exact: true })).toBeVisible();
+    await dateDialog.getByRole('button', { name: '۱', exact: true }).click();
+    await dateDialog.getByRole('button', { name: 'امروز', exact: true }).click();
+    await dateDialog.getByRole('button', { name: 'تموم', exact: true }).click();
+    await expect(dateDialog).toHaveCount(0);
     await page.getByRole('button', { name: 'برگشت به دفتر' }).click();
 
     // Verify entry renders on Journal timeline and ZWNJ is preserved
@@ -160,5 +200,32 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     // Verify Gregorian toggle works too inside Persian
     await page.getByRole('radio', { name: 'میلادی' }).click();
     await expect(page.getByRole('radio', { name: 'میلادی' })).toHaveAttribute('aria-checked', 'true');
+
+    // Verify scrolled-down Settings Logout confirmation modal stays centered in viewport with full-viewport scrim (desktop + rail)
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const logoutBtn = page.getByRole('button', { name: 'خروج' });
+    await logoutBtn.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
+    await logoutBtn.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const modalRects = await page.evaluate(() => {
+      const dlg = document.querySelector('[role="dialog"]') as HTMLElement;
+      const scrim = dlg.firstElementChild as HTMLElement;
+      const card = scrim.nextElementSibling as HTMLElement;
+      return {
+        innerW: window.innerWidth,
+        innerH: window.innerHeight,
+        scrim: scrim.getBoundingClientRect(),
+        card: card.getBoundingClientRect(),
+      };
+    });
+    expect(modalRects.scrim.top).toBeLessThanOrEqual(1);
+    expect(modalRects.scrim.height).toBeGreaterThanOrEqual(modalRects.innerH - 1);
+    expect(modalRects.scrim.width).toBeGreaterThanOrEqual(modalRects.innerW - 1);
+    expect(modalRects.card.top).toBeGreaterThanOrEqual(0);
+    expect(modalRects.card.bottom).toBeLessThanOrEqual(modalRects.innerH);
+    await page.getByRole('button', { name: 'انصراف' }).click();
+    await expect(dialog).toHaveCount(0);
   });
 });

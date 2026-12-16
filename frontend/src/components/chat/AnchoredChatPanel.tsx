@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
+import { ModalPortal } from '@components/common/ModalPortal';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import type { ChatAnchor, ChatMessage, ConnectionState } from '@/types/chat';
 import { ConversationThread } from './ConversationThread';
@@ -129,16 +130,18 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
     </aside>
   );
 
-  return (
-    <>
-      {!isDesktop && (
+  if (!isDesktop) {
+    return (
+      <ModalPortal>
         <div
-          className="fixed inset-0 bg-scrim z-40"
+          className="fixed inset-0 bg-scrim z-40 makth-scrim-in"
           onClick={handleRequestClose}
           aria-hidden="true"
         />
-      )}
-      {panelContent}
-    </>
-  );
+        {panelContent}
+      </ModalPortal>
+    );
+  }
+
+  return panelContent;
 };

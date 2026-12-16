@@ -74,7 +74,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <label htmlFor="password" className="text-[13px] font-medium text-ink">
             {t('Password')}
           </label>
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}

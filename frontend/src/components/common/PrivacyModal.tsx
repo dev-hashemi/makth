@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, X } from 'lucide-react';
+import { ModalPortal } from './ModalPortal';
 
 interface PrivacyModalProps {
   isOpen: boolean;
@@ -13,8 +14,10 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim animate-fadeIn" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
-      <div className="bg-paper text-ink rounded-sheet max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 border border-line relative">
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
+        <div className="fixed inset-0 bg-scrim makth-scrim-in" onClick={onClose} />
+        <div className="bg-paper text-ink rounded-sheet max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 border border-line relative z-10 makth-modal-in">
         <button
           type="button"
           onClick={onClose}
@@ -90,5 +93,6 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 };

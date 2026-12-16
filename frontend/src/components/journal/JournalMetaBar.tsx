@@ -1,6 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SaveStatus } from '@hooks/useJournalAutosave';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import type { AppCalendar, AppLanguage } from '@utils/localeFormat';
+import { JournalDatePicker } from './JournalDatePicker';
 
 interface JournalMetaBarProps {
   entryDate: string;
@@ -48,8 +51,12 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
   onRetrySave,
   mode = 'both',
 }) => {
-  const { t } = useTranslation();
-  const dateInputRef = useRef<HTMLInputElement>(null);
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+  const dateTriggerRef = useRef<HTMLButtonElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (mode === 'status') {
     return <SaveIndicator status={saveStatus} onRetry={saveStatus ? onRetrySave : undefined} />;
@@ -58,26 +65,24 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
   return (
     <div className="makth-chrome flex items-center gap-3">
       <button
+        ref={dateTriggerRef}
         type="button"
-        onClick={() => dateInputRef.current?.showPicker?.()}
+        onClick={() => setPickerOpen((prev) => !prev)}
         className="text-[13px] leading-[1.4] font-medium text-muted-ink hover:text-ink transition-colors text-start bg-transparent border-0 p-0 cursor-pointer min-h-[32px]"
         aria-label={t('journal.editDate', { date: formattedDate })}
+        aria-expanded={pickerOpen}
+        aria-haspopup="dialog"
       >
         {formattedDate}
       </button>
-      <input
-        ref={dateInputRef}
-        type="datetime-local"
-        value={entryDate}
-        onChange={(e) => onEntryDateChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            dateInputRef.current?.showPicker?.();
-          }
-        }}
-        className="sr-only"
-        tabIndex={0}
+      <JournalDatePicker
+        isOpen={pickerOpen}
+        anchorRef={dateTriggerRef}
+        entryDate={entryDate}
+        language={language}
+        calendar={calendar}
+        onChange={onEntryDateChange}
+        onClose={() => setPickerOpen(false)}
       />
       {mode === 'both' && (
         <SaveIndicator status={saveStatus} onRetry={saveStatus ? onRetrySave : undefined} />
