@@ -606,5 +606,8 @@
  "Time": "ساعت",
  "Hour": "ساعت",
  "Minute": "دقیقه",
- "Choose date and time": "انتخاب تاریخ و ساعت"
+ "Choose date and time": "انتخاب تاریخ و ساعت",
+ "Hide sidebar": "پنهان کردن نوار کناری",
+ "Show sidebar": "نمایش نوار کناری",
+ "Resize conversation panel": "تغییر اندازه‌ی پنل گفت‌وگو"
 }

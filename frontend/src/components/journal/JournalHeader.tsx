@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
+import { useShell } from '@/contexts/ShellContext';
 
 interface JournalHeaderProps {
   isNew: boolean;
@@ -20,6 +21,7 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
   statusSlot,
 }) => {
   const { t } = useTranslation();
+  const { sidebarCollapsed } = useShell();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -34,7 +36,11 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
   }, [showMenu]);
 
   return (
-    <header className="makth-chrome flex items-center justify-between gap-2 pt-3 px-2 min-[900px]:px-6 min-h-[56px]">
+    <header
+      className={`makth-chrome flex items-center justify-between gap-2 pt-3 px-2 min-h-[56px] ${
+        sidebarCollapsed ? 'min-[900px]:ps-16 min-[900px]:pe-6' : 'min-[900px]:px-6'
+      }`}
+    >
       <button
         type="button"
         onClick={onBack}

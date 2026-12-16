@@ -138,7 +138,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   let lastMonthKey = '';
 
   return (
-    <div className="w-full max-w-[640px] mx-auto px-5 min-[900px]:px-0 pb-8 min-[900px]:pb-14">
+    <div className="w-full max-w-[704px] mx-auto px-5 min-[900px]:px-8 pb-8 min-[900px]:pb-14">
       <header className="flex items-center justify-between gap-2 pt-5 pb-6 min-[900px]:pt-10">
         <h1 className="m-0 text-[28px] leading-[1.2] font-medium flex items-center gap-2 text-ink">
           <span className="min-[900px]:hidden">

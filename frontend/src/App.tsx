@@ -31,7 +31,7 @@ const AppInner: React.FC = () => {
   useBackendHealth();
   const { mode, fontSize, language, calendar, resolvedMode,
     setMode, setFontSize, syncFromRemote } = useTheme();
-  const { runBeforeLeave } = useShell();
+  const { runBeforeLeave, sidebarCollapsed } = useShell();
   
   const beforeHistoryLeave = useCallback(() => runBeforeLeave('history'), [runBeforeLeave]);
   const router = useRouter(beforeHistoryLeave);
@@ -305,7 +305,11 @@ const AppInner: React.FC = () => {
 
               {activeView === 'admin' && (
                 <div className="flex-1 flex flex-col">
-                  <header className="flex items-center gap-2 px-2 md:px-6 pt-3 min-h-[56px] max-w-4xl mx-auto w-full">
+                  <header
+                    className={`flex items-center gap-2 px-2 pt-3 min-h-[56px] max-w-4xl mx-auto w-full ${
+                      sidebarCollapsed ? 'min-[900px]:ps-16 min-[900px]:pe-6' : 'md:px-6'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => updateNavigationState({ activeView: 'settings' })}

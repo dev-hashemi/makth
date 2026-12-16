@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ViewType } from '@/types';
 import { useShell } from '@/contexts/ShellContext';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
@@ -31,7 +32,49 @@ export const AppShell: React.FC<AppShellProps> = ({
 }) => {
   const { t } = useTranslation();
   const isDesktop = useIsDesktop();
-  const { isWriting } = useShell();
+  const { isWriting, sidebarCollapsed, toggleSidebar } = useShell();
+  const navRef = useRef<HTMLElement>(null);
+  const hideBtnRef = useRef<HTMLButtonElement>(null);
+  const showBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'Backslash') {
+        if (document.querySelector('[role="dialog"]')) return;
+        e.preventDefault();
+        const focusWasInNav = Boolean(
+          navRef.current && document.activeElement && navRef.current.contains(document.activeElement),
+        );
+        toggleSidebar();
+        if (!sidebarCollapsed && focusWasInNav) {
+          requestAnimationFrame(() => showBtnRef.current?.focus());
+        }
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isDesktop, sidebarCollapsed, toggleSidebar]);
+
+  const handleHideSidebar = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const keyboardActivated = e.detail === 0;
+    if (!keyboardActivated) {
+      e.currentTarget.blur();
+    }
+    toggleSidebar();
+    if (keyboardActivated) {
+      requestAnimationFrame(() => showBtnRef.current?.focus());
+    }
+  };
+
+  const handleShowSidebar = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const keyboardActivated = e.detail === 0;
+    toggleSidebar();
+    if (keyboardActivated) {
+      requestAnimationFrame(() => hideBtnRef.current?.focus());
+    }
+  };
 
   const isNavActive = (view: ViewType): boolean => {
     if (view === 'journal') return activeView === 'journal' || activeView === 'chat';
@@ -90,25 +133,60 @@ export const AppShell: React.FC<AppShellProps> = ({
       }`}
     >
       {isDesktop && (
-        <nav
-          aria-label={t('Main')}
-          className="makth-chrome w-[220px] shrink-0 flex flex-col gap-1 px-6 py-7 border-e border-line bg-paper"
+        <div
+          className={`makth-sidebar-slot h-full ${sidebarCollapsed ? 'is-collapsed' : ''}`}
+          aria-hidden={sidebarCollapsed || undefined}
         >
-          <Lockup size={24} />
-          {renderWriteButton(true)}
-          {renderNavLinks(false)}
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="bg-transparent border-0 p-0 min-h-[44px] text-[15px] text-start text-muted-ink hover:text-ink transition-colors cursor-pointer"
+          <nav
+            ref={navRef}
+            aria-label={t('Main')}
+            className="makth-chrome w-[220px] h-full flex flex-col gap-1 px-6 py-7 border-e border-line bg-paper"
           >
-            {t('Light / dark')}
-          </button>
-        </nav>
+            <div className="flex items-center justify-between gap-2">
+              <Lockup size={24} />
+              <button
+                ref={hideBtnRef}
+                type="button"
+                onClick={handleHideSidebar}
+                aria-label={t('Hide sidebar')}
+                aria-expanded={true}
+                aria-keyshortcuts="Meta+Backslash Control+Backslash"
+                title={t('Hide sidebar')}
+                className="w-[44px] h-[44px] -me-2 -my-2 inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink hover:bg-panel transition-colors bg-transparent border-0 cursor-pointer shrink-0"
+              >
+                <PanelLeftClose className="w-4 h-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+            {renderWriteButton(true)}
+            {renderNavLinks(false)}
+            <div className="flex-1" />
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="bg-transparent border-0 p-0 min-h-[44px] text-[15px] text-start text-muted-ink hover:text-ink transition-colors cursor-pointer"
+            >
+              {t('Light / dark')}
+            </button>
+          </nav>
+        </div>
       )}
 
-      <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+      <div className="flex-1 min-h-0 min-w-0 flex flex-col relative">
+        {isDesktop && sidebarCollapsed && (
+          <button
+            ref={showBtnRef}
+            type="button"
+            onClick={handleShowSidebar}
+            aria-label={t('Show sidebar')}
+            aria-expanded={false}
+            aria-keyshortcuts="Meta+Backslash Control+Backslash"
+            title={t('Show sidebar')}
+            className="makth-chrome absolute top-3 start-4 z-20 w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink hover:bg-panel transition-colors bg-paper border-0 cursor-pointer"
+          >
+            <PanelLeftOpen className="w-4 h-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
+
         {children}
 
         {showMobileTabs && (

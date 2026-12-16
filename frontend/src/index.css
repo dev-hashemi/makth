@@ -435,6 +435,27 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
   transition: opacity var(--dur-chrome, 350ms) ease, visibility 0s linear var(--dur-chrome, 350ms);
 }
 
+.makth-sidebar-slot {
+  width: 220px;
+  opacity: 1;
+  visibility: visible;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: width 220ms var(--ease-out, cubic-bezier(.3,.7,.2,1)),
+              opacity 180ms ease,
+              visibility 0s;
+}
+
+.makth-sidebar-slot.is-collapsed {
+  width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: width 220ms var(--ease-out, cubic-bezier(.3,.7,.2,1)),
+              opacity 160ms ease,
+              visibility 0s linear 220ms;
+}
+
 @keyframes makth-caret-blink {
   50% { opacity: 0; }
 }
@@ -451,12 +472,51 @@ html::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--border-def
 
 @media (prefers-reduced-motion: reduce) {
   .makth-chrome,
-  .is-writing .makth-chrome {
+  .is-writing .makth-chrome,
+  .makth-sidebar-slot,
+  .makth-sidebar-slot.is-collapsed {
     transition: none;
   }
   .makth-caret {
     animation: none;
   }
+}
+
+.makth-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -5px;
+  width: 10px;
+  z-index: 20;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  justify-content: center;
+}
+
+.makth-resize-handle::after {
+  content: '';
+  width: 2px;
+  height: 100%;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+
+.makth-resize-handle:hover::after {
+  background: color-mix(in srgb, var(--control) 45%, transparent);
+}
+
+.makth-resize-handle.is-active::after {
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.makth-resize-handle:focus-visible {
+  outline: none;
+}
+
+.makth-resize-handle:focus-visible::after {
+  background: var(--accent);
 }
 
 mark {

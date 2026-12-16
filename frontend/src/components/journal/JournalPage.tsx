@@ -456,7 +456,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           }
         />
 
-        <div className="w-full max-w-[640px] mx-auto px-5 min-[900px]:px-0 pt-5 pb-14 flex flex-col flex-1">
+        <div className="w-full max-w-[704px] mx-auto px-5 min-[900px]:px-8 pt-5 pb-14 flex flex-col flex-1">
           <JournalMetaBar
             mode="date"
             entryDate={entryDate}
