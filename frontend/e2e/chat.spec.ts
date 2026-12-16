@@ -41,6 +41,37 @@ test.describe('Anchored Chat & Past conversations flows', () => {
     await expect(page.getByText('No conversations yet.')).toBeVisible();
   });
 
+  test('opens anchored chat quietly without streaming until the writer speaks or requests a reflection', async ({ page }) => {
+    let streamRequests = 0;
+    await page.route('**/chat/stream', async route => {
+      streamRequests += 1;
+      await route.continue();
+    });
+
+    const panel = await openEntryExploreInChat(
+      page,
+      'Quiet entry',
+      'I paused before answering the call.',
+    );
+
+    await expect(panel.getByText('Write a note or question about this passage.')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Offer a reflection' })).toBeVisible();
+    expect(streamRequests).toBe(0);
+
+    await panel.getByRole('button', { name: 'Close conversation' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Conversations about this entry' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Entry options' }).click();
+    await page.getByRole('button', { name: 'Explore in chat', exact: true }).click();
+    await expect(panel).toBeVisible({ timeout: 10000 });
+    expect(streamRequests).toBe(0);
+
+    await panel.getByRole('button', { name: 'Offer a reflection' }).click();
+    await expect.poll(() => streamRequests).toBe(1);
+    await expect(panel.getByRole('button', { name: 'Offer a reflection' })).toHaveCount(0);
+  });
+
   test('opens anchored conversation beside an entry, streams reply, and enforces Send disabled states', async ({ page }) => {
     const panel = await openEntryExploreInChat(
       page,

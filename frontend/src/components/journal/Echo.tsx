@@ -217,6 +217,7 @@ export function EchoSlot({echo, entryId, write, save, dark}: {
   if (open) return <AnchoredChatPanel isOpen isDark={dark} anchor={chat.anchor}
     messages={chat.messages} isStreaming={chat.isStreaming} connectionState={chat.connectionState}
     error={chat.error} onClose={() => { chat.disconnect(); setOpen(false); }}
+    onRequestOpening={chat.anchor ? chat.requestOpening : undefined}
     onSendEdit={chat.sendEdit} onRetry={chat.retry} failedContent={chat.failedContent}
     onSendMessage={chat.sendMessage} onStopStreaming={chat.stopStreaming} onSaveTakeaway={save}/>;
   if (!card || !visible) return null;

@@ -43,6 +43,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
     sendMessage: sendPanelMessage,
     sendEdit, retry, failedContent,
     openAnchoredChat,
+    requestOpening,
     stopStreaming: stopPanelStreaming,
     disconnect: resetPanelChat,
   } = useChatStream();
@@ -168,6 +169,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
           setPanelOpen(false);
           resetPanelChat();
         }}
+        onRequestOpening={panelAnchor ? requestOpening : undefined}
         onSendMessage={sendPanelMessage}
         onStopStreaming={stopPanelStreaming}
         onSendEdit={sendEdit}

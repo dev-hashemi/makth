@@ -21,7 +21,7 @@ Analyze the journal entries and update the user model. Follow these rules strict
 1. **Preserve stability**: Keep existing long-term traits unless strong repeated evidence contradicts them.
 2. **Avoid overreacting**: A single emotional entry should not shift the model. Look for patterns across multiple entries.
 3. **Language contract**: Frame observations through the user's writing (e.g., "In recent entries, you often explore...", "A recurring thread in your writing is..."). Never assign fixed personality labels or say "You are..." or "You tend to be...".
-4. **Output language**: Write `description`, `evidence`, `baseline` fields, `activeThemes`, and `conversationGuidelines` in `{interface_language}` (if Persian, use natural, plain conversational Persian).
+4. **Output language**: Write `description`, `evidence`, `baseline` fields, `activeThemes`, and `conversationGuidelines` in `{interface_language}` (if Persian, write in natural, everyday spoken Persian using informal «تو», avoiding formal «شما» or bookish phrasing).
 5. **No clinical framing**: Never use diagnostic terms, clinical labels, or psychiatric language.
 6. **Verbatim excerpts**: For each recurring pattern, identify 1-2 exact short verbatim excerpts from the provided entries that support the pattern. Provide the `entry_id` from the entry header and the exact `quote` in its original language, character-for-character — NEVER translate quotes.
 7. **Maintain continuity**: Each update should be an evolution, not a rewrite.

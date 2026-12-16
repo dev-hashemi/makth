@@ -116,6 +116,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     sendMessage: sendPanelMessage,
     sendEdit, retry, failedContent,
     openAnchoredChat,
+    requestOpening,
     stopStreaming: stopPanelStreaming,
     loadChat: loadPanelChat,
     disconnect: resetPanelChat,
@@ -566,6 +567,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
         connectionState={panelConnectionState}
         error={panelError}
         onClose={handleClosePanel}
+        onRequestOpening={panelAnchor ? requestOpening : undefined}
         onSendMessage={sendPanelMessage}
         onStopStreaming={stopPanelStreaming}
         onSendEdit={sendEdit}

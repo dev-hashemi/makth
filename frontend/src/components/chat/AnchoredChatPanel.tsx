@@ -23,6 +23,7 @@ interface AnchoredChatPanelProps {
   connectionState: ConnectionState;
   error: string | null;
   onClose: () => void;
+  onRequestOpening?: () => void;
   onSendEdit?: (content: string, index: number) => void;
   onSendMessage: (content: string) => void;
   onStopStreaming: () => void;
@@ -42,6 +43,7 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
   connectionState,
   error,
   onClose,
+  onRequestOpening,
   onSendMessage,
   onSendEdit,
   onStopStreaming,
@@ -244,6 +246,8 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
         connectionState={connectionState}
         error={error}
         isClosingFlow={isClosingFlow}
+        autoFocusInput={isDesktop && Boolean(anchor)}
+        onRequestOpening={onRequestOpening}
         onSendMessage={onSendMessage}
         onStopStreaming={onStopStreaming}
         onRetry={onRetry}

@@ -86,7 +86,7 @@ For requests with `expected_message_count`, conditionally save ordinary writer m
 
 The AI chat uses SSE streaming over `POST /api/v0/chat/stream` instead of WebSockets. This eliminates the need for ConnectionManager, GenerationManager, and MessageDedupStore — the connection lifecycle is managed entirely by FastAPI's `StreamingResponse` and HTTP semantics. Authentication is via HttpOnly `access_token` cookie (same as all other endpoints). Rate limiting uses the programmatic `check_rate_limit()` function. Client cancellation is handled via `asyncio.CancelledError` when the HTTP connection drops.
 
-`Chat` documents also persist anchor metadata (`linked_entry_id`, `context_type`, `source_title`, `source_quote`, `source_date`) filterable via `GET /api/v0/chats?linked_entry_id=...`, and `POST /api/v0/chat/stream` supports `open_anchored=True` to generate an initial passage-grounded assistant reflection without inserting a fake user message (omitting baseline `UserModel` injection while anchored).
+`Chat` documents also persist anchor metadata (`linked_entry_id`, `context_type`, `source_title`, `source_quote`, `source_date`) filterable via `GET /api/v0/chats?linked_entry_id=...`. Anchored chats default to user-initiated first turns (sending `content` + anchor metadata), and `POST /api/v0/chat/stream` still supports `open_anchored=True` when the writer explicitly requests an opening passage-grounded reflection without inserting a fake user message (omitting baseline `UserModel` injection while anchored). Chat prompts explicitly require plain conversational tone (and informal spoken «تو» Persian rather than formal «شما» or bookish prose).
 
 ## Reference docs
 - `README.md` — setup guide, API endpoint reference, SSE chat protocol, .env config

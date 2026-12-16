@@ -22,6 +22,8 @@ interface ConversationThreadProps {
   error: string | null;
   isClosingFlow?: boolean;
   emptyPrompt?: string;
+  autoFocusInput?: boolean;
+  onRequestOpening?: () => void;
   onSendMessage: (content: string) => void;
   onSendEdit?: (content: string, messageIndex: number) => void;
   onStopStreaming: () => void;
@@ -42,6 +44,8 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   error,
   isClosingFlow = false,
   emptyPrompt,
+  autoFocusInput = false,
+  onRequestOpening,
   onSendMessage,
   onSendEdit,
   onStopStreaming,
@@ -97,6 +101,13 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   useEffect(() => {
     autoResize();
   }, [input, autoResize, isClosingFlow]);
+
+  useEffect(() => {
+    if (!autoFocusInput || messages.length > 0 || isLoadingHistory || isClosingFlow || editingId || connectionState !== 'connected') {
+      return;
+    }
+    inputRef.current?.focus();
+  }, [autoFocusInput, messages.length, isLoadingHistory, isClosingFlow, editingId, connectionState, anchor]);
 
   const handleSend = () => {
     const trimmed = input.trim();
@@ -212,8 +223,18 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
             )}
 
             {messages.length === 0 ? (
-              <div className="py-8">
+              <div className="py-8 space-y-2">
                 <p className="text-[14px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">{resolvedEmptyPrompt}</p>
+                {anchor && onRequestOpening && (
+                  <button
+                    type="button"
+                    onClick={onRequestOpening}
+                    disabled={connectionState !== 'connected' || isStreaming}
+                    className="inline-flex items-center min-h-[44px] bg-transparent border-0 p-0 text-[14px] font-medium text-brand-text hover:underline cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {t('Offer a reflection')}
+                  </button>
+                )}
               </div>
             ) : (
               <ChatMessageList

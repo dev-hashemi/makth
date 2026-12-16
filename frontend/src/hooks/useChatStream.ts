@@ -28,6 +28,7 @@ interface UseChatStreamReturn {
   error: string | null;
   sendMessage: (content: string) => void;
   openAnchoredChat: (anchor: ChatAnchor) => void;
+  requestOpening: () => void;
   sendEdit: (content: string, messageIndex: number) => void;
   stopStreaming: () => void;
   retry?: () => void;
@@ -230,6 +231,8 @@ export function useChatStream(): UseChatStreamReturn {
 
   const openAnchoredChat = useCallback(
     (nextAnchor: ChatAnchor) => {
+      pending.current = null;
+      setFailed(null);
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
@@ -239,10 +242,15 @@ export function useChatStream(): UseChatStreamReturn {
       chatIdRef.current = null;
       loadGenRef.current++;
       setAnchor(nextAnchor);
-      void executeStream({ before: [], opening: nextAnchor });
     },
-    [executeStream, setAnchor],
+    [setAnchor],
   );
+
+  const requestOpening = useCallback(() => {
+    const currentAnchor = anchorRef.current;
+    if (!currentAnchor || chatIdRef.current || messagesRef.current.length > 0) return;
+    void executeStream({ before: [], opening: currentAnchor });
+  }, [executeStream]);
 
   const disconnect = useCallback(() => {
     loadGenRef.current++;
@@ -336,6 +344,7 @@ export function useChatStream(): UseChatStreamReturn {
     error: state.error,
     sendMessage,
     openAnchoredChat,
+    requestOpening,
     sendEdit,
     stopStreaming,
     retry: failed && !failed.stale ? () => void executeStream(failed) : undefined,

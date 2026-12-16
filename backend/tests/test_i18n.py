@@ -38,12 +38,19 @@ def test_build_verification_email_en_and_fa():
 
 
 def test_chat_and_echo_prompts_respect_language():
+    base_prompt = build_system_prompt("{}")
+    assert "تو" in base_prompt
+    assert "شما" in base_prompt
+    assert "spoken Persian" in base_prompt
+
     fa_prompt = build_system_prompt("{}", anchor_block="Anchored", interface_language="fa")
     assert "never translate" in fa_prompt.lower()
     assert "Persian" in fa_prompt
+    assert "تو" in fa_prompt
 
     echo_fa = build_selector_prompt(explain=True, language="fa")
     assert "Persian" in echo_fa
+    assert "تو" in echo_fa
     echo_en = build_selector_prompt(explain=True, language="en")
     assert "English" in echo_en
     echo_quote = build_selector_prompt(explain=False, language="fa")

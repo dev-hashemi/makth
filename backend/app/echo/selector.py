@@ -113,7 +113,7 @@ def build_selector_prompt(*, explain: bool = True, language: str = "en") -> str:
     """Return the Echo selector system prompt targeting the writer's interface language."""
     if not explain:
         return QUOTE_PROMPT
-    target = "natural, conversational Persian (فارسی)" if language == "fa" else "English"
+    target = "natural, everyday spoken Persian (فارسی محاوره‌ای با «تو»)" if language == "fa" else "English"
     return PROMPT.replace(
         "in the writer's language",
         f"in {target}; never translate quoted passages",

@@ -202,6 +202,39 @@ async def test_stream_open_anchored_chat_persists_anchor_without_fake_user_messa
 
 
 @pytest.mark.asyncio
+async def test_stream_user_initiated_anchored_chat_persists_anchor_and_title(
+    authenticated_client: AsyncClient, test_user: dict
+):
+    """User-initiated anchored message creates chat with anchor metadata and user-derived title."""
+    response = await authenticated_client.post(
+        "/api/v0/chat/stream",
+        json={
+            "content": "Why did I put this off all lunch?",
+            "message_id": "msg-user-1",
+            "expected_message_count": 0,
+            "linked_entry_id": "507f1f77bcf86cd799439011",
+            "context_type": "journal",
+            "source_title": "Not asking",
+            "source_quote": "Waiting still feels like it could go either way.",
+            "source_date": "Wednesday, October 14",
+        },
+    )
+    assert response.status_code == 200
+    assert "event: context_loaded" in response.text
+    assert "event: ack" in response.text
+    assert "event: done" in response.text
+
+    chats = await Chat.find({"user_id": test_user["user_id"]}).to_list()
+    assert len(chats) == 1
+    chat = chats[0]
+    assert chat.title == "Why did I put this off all lunch?"
+    assert chat.linked_entry_id == "507f1f77bcf86cd799439011"
+    assert chat.context_type == "journal"
+    assert [m.role for m in chat.messages] == ["user", "assistant"]
+    assert chat.messages[0].content == "Why did I put this off all lunch?"
+
+
+@pytest.mark.asyncio
 async def test_stream_empty_content_without_open_anchored_fails_validation(
     authenticated_client: AsyncClient,
 ):

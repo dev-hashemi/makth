@@ -29,14 +29,14 @@ Via HttpOnly `access_token` cookie (same as all other API endpoints). No `Author
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | string | yes | User message text, omitted on anchored opening |
+| `content` | string | yes | User message text; omitted only when `open_anchored=true` is explicitly requested |
 | `chat_id` | string \| null | no | Resume existing chat; omitted/null starts a new chat |
 | `message_id` | string \| null | no | UUID for ack tracking |
 | `edit_message_index` | int \| null | no | Index of the latest writer turn in full history |
 | `original_content` | string | for edits | Exact text being corrected |
 | `expected_message_count` | int | optional | Number of messages displayed before sending |
 
-The app supplies the count on new sends, anchored openings and edits. The server checks the count before generation. Ordinary messages are saved before the server acknowledges delivery. If generation fails, retry with the same chat ID, message ID, content and original count to resume the unanswered message. Edits replace the previous turn only when the full reply is ready. A stale response (`stale: true`) requires reloading the conversation. Legacy sends without a count can still persist partial replies.
+The app supplies the count on new sends, optional user-requested anchored openings (`open_anchored=true`), and edits. The server checks the count before generation. Ordinary messages are saved before the server acknowledges delivery. If generation fails, retry with the same chat ID, message ID, content and original count to resume the unanswered message. Edits replace the previous turn only when the full reply is ready. A stale response (`stale: true`) requires reloading the conversation. Legacy sends without a count can still persist partial replies.
 
 ### Response
 

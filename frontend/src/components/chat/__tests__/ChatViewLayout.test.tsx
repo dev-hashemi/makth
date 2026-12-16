@@ -1,16 +1,18 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, renderHook, act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ChatMessageList } from '../ChatMessageList';
 import { AnchoredChatPanel } from '../AnchoredChatPanel';
 import { PastConversationsView } from '../PastConversationsView';
-import { api } from '@utils/api';
-import type { ChatMessage } from '@/types/chat';
+import { useChatStream } from '@hooks/useChatStream';
+import { api, fetchWithAuth } from '@utils/api';
+import type { ChatAnchor, ChatMessage } from '@/types/chat';
 
 vi.mock('@utils/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@utils/api')>();
   return {
     ...actual,
+    fetchWithAuth: vi.fn(),
     api: {
       ...actual.api,
       get: vi.fn(),
@@ -170,5 +172,100 @@ describe('Chat v2 components and flows', () => {
 
     fireEvent.click(screen.getByText('Why did I wait?'));
     expect(onSelectChat).toHaveBeenCalledWith('c1');
+  });
+
+  it('shows quiet prompt and optional Offer a reflection trigger when anchored thread is empty', () => {
+    const onRequestOpening = vi.fn();
+
+    render(
+      <AnchoredChatPanel
+        isDark={false}
+        isOpen={true}
+        anchor={{
+          linked_entry_id: 'e1',
+          context_type: 'journal',
+          source_title: 'Not asking',
+          source_quote: "I'd rather wait than hear no.",
+          source_date: 'Wednesday, October 14',
+        }}
+        messages={[]}
+        isStreaming={false}
+        connectionState="connected"
+        error={null}
+        onClose={vi.fn()}
+        onRequestOpening={onRequestOpening}
+        onSendMessage={vi.fn()}
+        onStopStreaming={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Write a note or question about this passage.')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Type a message...')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Offer a reflection' }));
+    expect(onRequestOpening).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps openAnchoredChat quiet until user sends a message or requests an opening reflection', async () => {
+    const makeSseResponse = () => {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('event: context_loaded\ndata: {"chat_id":"c-new"}\n\n'));
+          controller.enqueue(encoder.encode('event: token\ndata: {"content":"Okay"}\n\n'));
+          controller.enqueue(encoder.encode('event: done\ndata: {"chat_id":"c-new"}\n\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    };
+
+    vi.mocked(fetchWithAuth).mockImplementation(async () => makeSseResponse());
+
+    const anchor: ChatAnchor = {
+      linked_entry_id: 'e1',
+      context_type: 'journal',
+      source_title: 'Not asking',
+      source_quote: "I'd rather wait than hear no.",
+      source_date: 'Wednesday, October 14',
+    };
+
+    const { result } = renderHook(() => useChatStream());
+
+    act(() => {
+      result.current.openAnchoredChat(anchor);
+    });
+
+    expect(fetchWithAuth).not.toHaveBeenCalled();
+    expect(result.current.anchor).toEqual(anchor);
+    expect(result.current.messages).toEqual([]);
+
+    await act(async () => {
+      result.current.sendMessage('Why did I wait?');
+    });
+
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+    expect(fetchWithAuth).toHaveBeenCalledTimes(1);
+    const firstPayload = JSON.parse(String(vi.mocked(fetchWithAuth).mock.calls[0][1]?.body));
+    expect(firstPayload.content).toBe('Why did I wait?');
+    expect(firstPayload.open_anchored).toBeUndefined();
+    expect(firstPayload.linked_entry_id).toBe('e1');
+    expect(firstPayload.expected_message_count).toBe(0);
+
+    act(() => {
+      result.current.openAnchoredChat(anchor);
+    });
+    expect(fetchWithAuth).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      result.current.requestOpening();
+    });
+
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+    expect(fetchWithAuth).toHaveBeenCalledTimes(2);
+    const secondPayload = JSON.parse(String(vi.mocked(fetchWithAuth).mock.calls[1][1]?.body));
+    expect(secondPayload.open_anchored).toBe(true);
+    expect(secondPayload.content).toBeUndefined();
+    expect(secondPayload.linked_entry_id).toBe('e1');
   });
 });
