@@ -13,7 +13,7 @@ npm run dev
 
 ```
 src/
-├── assets/brand/      # Outlined makth SVG marks & lockups
+├── assets/brand/      # Outlined makth SVG marks & EN/FA lockups
 ├── components/
 │   ├── landing/       # LandingPage, LandingWriter (Staircase self-writing demo)
 │   ├── auth/          # AuthShell, LoginPage, RegisterPage, ForgotPasswordPage, EmailVerificationPage
@@ -22,15 +22,17 @@ src/
 │   ├── chat/          # AnchoredChatPanel, ConversationThread, PastConversationsView, MarkdownRenderer
 │   ├── settings/      # SettingsView, ActiveSessionsCard, ImportModal
 │   ├── admin/         # AdminView (lazy-loaded)
-│   ├── layout/        # AppShell (left rail / bottom bar), AlphaWarningModal
-│   └── common/        # Mark, Lockup, WaitMark, ConfirmModal, PrivacyModal, CopyButton
+│   ├── layout/        # AppShell (start-edge rail / bottom bar), AlphaWarningModal
+│   └── common/        # Mark, Lockup, WaitMark, BrandColophon, ConfirmModal, PrivacyModal, CopyButton
 ├── config/            # Feature flags (features.ts)
 ├── contexts/          # AuthContext, ThemeContext, ShellContext
 ├── hooks/             # useChatStream, useJournalEntries, useJournalAutosave, useRouter, useIsDesktop, etc.
+├── i18n/              # react-i18next setup & AST/catalog integrity tests
+├── locales/           # English templates, sample passages & Persian spoken-register catalogs
 ├── services/          # authService, syncService, portabilityService
-├── styles/            # Design tokens (tokens.css)
+├── styles/            # Design tokens (tokens.css, tokens-fa.css)
 ├── types/             # TypeScript interfaces + Zod response schemas
-└── utils/             # Helpers (api, zipReader, themeTokens, offlineStorage, fonts, textDirection, errorHandler)
+└── utils/             # Helpers (api, localeFormat, searchNormalize, offlineStorage, tagUtils, textDirection, themeTokens, zipReader)
 ```
 
 ## Configuration (Environment Variables)
@@ -58,9 +60,10 @@ To add a new variable in production (e.g. `VITE_SENTRY_DSN`), you must also crea
 - **Landing Page (`LandingWriter`)** - Staircase self-writing animation with human pauses, pointer/reduced-motion handling, quiet privacy overview, and `"Start writing"` / `"Sign In"` entry points
 - **Authentication** - Email/password, Google OAuth, and email verification (via Resend)
 - **Quiet Writing & Journal (`JournalPage`, `JournalTimeline`)** - Local-first Tiptap + Yjs editing with chrome that fades in place on focus (`Escape` or outside pointerdown reveals), calm month-grouped one-line rows with faint trailing dates, client/server search across titles/text/dates/`#tags`, and date sorting
-- **Anchored Conversations (`AnchoredChatPanel`, `PastConversationsView`)** - Opens beside an entry (380px right pane) or below on mobile (78dvh sheet) with pinned source passage (`You wrote, ...`), SSE streaming via `POST /api/v0/chat/stream` (`open_anchored=True` for opening reflections), gentle `>= 6` message boundary notice, and `"Anything you want to keep?"` takeaway entry creation on close. Past threads are listed under each entry and in **Settings > Past conversations**.
+- **Anchored Conversations (`AnchoredChatPanel`, `PastConversationsView`)** - Opens beside an entry (380px trailing split pane) or below on mobile (78dvh sheet) with pinned source passage (`You wrote, ...`), SSE streaming via `POST /api/v0/chat/stream` (`open_anchored=True` for opening reflections), gentle `>= 6` message boundary notice, and `"Anything you want to keep?"` takeaway entry creation on close. Past threads are listed under each entry and in **Settings > Past conversations**.
 - **Patterns (`DiscoveriesView`)** - Recurring-theme observations paired with verbatim clickable entry excerpts and inline `"Explore in chat"`
-- **Settings (`SettingsView`)** - Light / Dark / System mode, S / M / L / XL writing size preview, Past conversations, Import notes, Export your data (Markdown `.zip` & JSON `.json`), Active Devices & Sessions, About, and Feedback
+- **Settings (`SettingsView`)** - Light / Dark / System mode, S / M / L / XL writing size preview (`Aa` / `آ`), instant Language switcher (`English` / `فارسی` RTL), conditional Persian Calendar (`شمسی` / `میلادی`), Past conversations, Import notes, Export your data (Markdown `.zip` & JSON `.json`), Active Devices & Sessions, About, and Feedback
+- **Internationalization (`en` / `fa`, RTL)** - First-visit browser locale detection (`/^fa/i` → Persian), pre-paint `<html lang dir data-lang>` sync, `Vazirmatn` + mirrored Staircase assets, logical CSS properties, and `unicode-bidi: plaintext` so entries, tags, and conversations preserve original direction and script
 - **First-Run & Portability (`ImportModal`, `portabilityService`, `zipReader`)** - Empty timeline offers **Start writing** and **Bring your notes**; browser-side `DecompressionStream` filtering strips binary media from Notion/Keep/Day One `.zip` files before batched preview and import, and export flushes unsynced local entries before downloading
 
 See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, logo geometry, `-v2` static icon cache rules, and feature flags.
@@ -69,10 +72,20 @@ See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, log
 
 - React + TypeScript
 - Vite
-- Tailwind CSS
+- Tailwind CSS (logical properties only)
+- `i18next` / `react-i18next` (`en` & spoken `fa` RTL)
+- `@fontsource/instrument-sans`, `@fontsource/quicksand`, `@fontsource/vazirmatn`
 - Lucide Icons
 
 ## Testing
+
+### Unit & Component Tests (Vitest)
+
+```bash
+npm test
+```
+
+Runs fast in-memory React/utility unit suites, locale/search normalization checks (`localeAndSearch.test.tsx`), and AST-based i18n/catalog parity guards (`i18nIntegrity.test.ts`).
 
 ### End-to-End Tests (Playwright)
 
@@ -80,10 +93,10 @@ See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, log
 npm run test:e2e
 ```
 
-6 E2E tests covering auth flow (register, login, logout) and journal CRUD (create, edit, delete).
+Playwright end-to-end suites covering authentication/refresh, journal CRUD, local-first cursor/sync regressions, anchored chat, import/export, Echo, and Persian RTL flows (`e2e/i18n-fa.spec.ts`).
 
 **Setup:**
-1. Backend must be running on `localhost:8000` (MongoDB too)
+1. Backend must be running on `localhost:8000` with `USE_MOCK_LLM=true EMAIL_VERIFICATION_REQUIRED=false RATE_LIMIT_ENABLED=false` (MongoDB running)
 2. `npm install` (Playwright browsers are installed via `postinstall`)
 3. `npm run test:e2e` starts Vite dev server automatically, then runs tests
 
@@ -95,5 +108,5 @@ Single-page app with feature-based organization. Auth state via Context API. Sin
 
 **User Flow:**
 1. Unauthenticated users see the landing page with `"Start writing"` (Sign up) and `"Sign In"`
-2. After auth → Main app with `AppShell` (desktop left rail / mobile bottom bar) opening on **Journal**
+2. After auth → Main app with `AppShell` (desktop start-edge rail / mobile bottom bar) opening on **Journal**
 3. Select or write an entry in quiet mode → open **Entry options > Explore in chat** for an inline anchored conversation, or open **Patterns** / **Settings > Past conversations**

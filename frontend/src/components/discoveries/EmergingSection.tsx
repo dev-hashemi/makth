@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { PatternCard, PatternExcerpt } from '@/types/discoveries';
-import { detectRTL } from '@utils/textDirection';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 
 interface EmergingSectionProps {
   patterns: PatternCard[];
@@ -8,15 +10,29 @@ interface EmergingSectionProps {
   onOpenEntry?: (entryId: string) => void;
 }
 
+const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
+
+function formatExcerptDate(raw: string, language: AppLanguage, calendar: AppCalendar): string {
+  if (language === 'fa' && ISO_DATE_PREFIX_RE.test(raw)) {
+    return formatDate(raw, 'fa', calendar, 'short');
+  }
+  return raw;
+}
+
 export const EmergingSection: React.FC<EmergingSectionProps> = ({
   patterns,
   onStartChat,
   onOpenEntry,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+
   if (patterns.length === 0) {
     return (
-      <p className="text-[15px] leading-[1.6] text-muted-ink py-4">
-        As you write, patterns will begin to appear here.
+      <p className="text-[15px] leading-[var(--lh-ui,1.6)] text-muted-ink py-4">
+        {t('As you write, patterns will begin to appear here.')}
       </p>
     );
   }
@@ -28,7 +44,7 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
           key={pattern.id}
           className="border-t border-line py-7"
         >
-          <p className="m-0 text-[18px] leading-[1.55] text-ink">
+          <p className="m-0 text-[18px] leading-[var(--lh-ui,1.55)] text-ink bidi-plaintext">
             {pattern.description}
           </p>
 
@@ -38,14 +54,13 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
                 const quoteInner = (
                   <>
                     <span className="block text-[12px] leading-[1.4] font-medium text-brand-text mb-1">
-                      {exc.entryDate ? `You wrote, ${exc.entryDate}` : 'You wrote'}
+                      {exc.entryDate
+                        ? t('echo.wrote', { date: formatExcerptDate(exc.entryDate, language, calendar) })
+                        : t('You wrote')}
                     </span>
                     <p
-                      className="m-0 text-ink leading-[1.7]"
-                      style={{
-                        fontFamily: 'var(--font-write)',
-                        direction: detectRTL(exc.quote) ? 'rtl' : 'ltr',
-                      }}
+                      className="m-0 text-ink leading-[var(--lh-write,1.7)] bidi-plaintext"
+                      style={{ fontFamily: 'var(--font-write)' }}
                     >
                       {exc.quote}
                     </p>
@@ -74,7 +89,7 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
           )}
 
           {pattern.evidence && (
-            <p className="mt-4 mb-0 text-[13px] leading-[1.4] text-muted-ink">
+            <p className="mt-4 mb-0 text-[13px] leading-[var(--lh-ui,1.4)] text-muted-ink bidi-plaintext">
               {pattern.evidence}
             </p>
           )}
@@ -85,7 +100,7 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
               onClick={() => onStartChat(pattern.description, pattern.excerpts)}
               className="inline-flex items-center min-h-[44px] bg-transparent border-0 p-0 text-[14px] font-medium text-brand-text hover:underline cursor-pointer"
             >
-              Explore in chat
+              {t('Explore in chat')}
             </button>
           </div>
         </section>
@@ -93,4 +108,3 @@ export const EmergingSection: React.FC<EmergingSectionProps> = ({
     </div>
   );
 };
-

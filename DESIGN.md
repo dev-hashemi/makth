@@ -56,7 +56,7 @@ breakpoints:
 # DESIGN.md — makth Design System & Brand Identity (v2)
 
 Canonical engineering design specification for **makth** (`frontend/`).
-Source CSS tokens live in [`frontend/src/styles/tokens.css`](file:///home/ali/projects/inner-pages/frontend/src/styles/tokens.css), global styles in [`frontend/src/index.css`](file:///home/ali/projects/inner-pages/frontend/src/index.css), runtime CSS aliases in [`frontend/src/utils/themeTokens.ts`](file:///home/ali/projects/inner-pages/frontend/src/utils/themeTokens.ts), and Tailwind extensions in [`frontend/tailwind.config.js`](file:///home/ali/projects/inner-pages/frontend/tailwind.config.js).
+Source CSS tokens live in [`frontend/src/styles/tokens.css`](file:///home/ali/projects/inner-pages/frontend/src/styles/tokens.css) and `frontend/src/styles/tokens-fa.css` (`:root[data-lang="fa"]`), global styles in [`frontend/src/index.css`](file:///home/ali/projects/inner-pages/frontend/src/index.css), runtime CSS aliases in [`frontend/src/utils/themeTokens.ts`](file:///home/ali/projects/inner-pages/frontend/src/utils/themeTokens.ts), and Tailwind extensions in [`frontend/tailwind.config.js`](file:///home/ali/projects/inner-pages/frontend/tailwind.config.js).
 
 ---
 
@@ -77,16 +77,16 @@ Source CSS tokens live in [`frontend/src/styles/tokens.css`](file:///home/ali/pr
 ### Stepped-Pause Mark (`64 × 64` canvas)
 - **Bar 1 (leading beat):** `x=12, y=11, width=16, height=34, rx=6.5` (~40% width), `--ink` (`--paper` when inside `.btn-primary`).
 - **Bar 2 (second beat):** `x=36, y=19, width=16, height=34, rx=6.5`, `--accent` (`+8` vertical drop). Hovering the **Write** CTA drops Bar 2 `+8` units over `500ms var(--ease-out)`.
-- **RTL & micro sizes:** Mirror horizontally (`scaleX(-1)`) in RTL lockups; render `<Mark />` alone below `16px`.
+- **RTL & micro sizes:** Mirror horizontally (`makth-mark-mirrored-{light,dark}.svg` / `scaleX(-1)`) in RTL lockups and mirror `<WaitMark />` to align on the right; render `<Mark />` alone below `16px`.
 
 ### Wordmarks & Components (`frontend/src/components/common/`)
 - **Latin wordmark:** Self-hosted `Quicksand 700` with `0.04em` letter-spacing, `--ink` letters only, mark box `1.1em` lifted on baseline (`margin-bottom: -0.19em`), `~0.22em` gap. Controlled via `--wordmark-gap` (`0` tight default in `tokens.css`; `.16em` spaced display variant). Never mix both variants on one screen.
-- **Persian lockup (deferred):** Planned for `Baloo Bhaijaan 2` `500` (`15%` larger), `مکــث` (`U+0640 × 2`), mirrored mark (SVGs pending Persian release).
-- **React primitives:** [`Mark.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/Mark.tsx), [`Lockup.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/Lockup.tsx), and [`WaitMark.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/WaitMark.tsx) (cycling 2-bar `role="status"` indicator replacing spinners in content loading & AI thinking states).
+- **Persian lockup:** Outlined SVG using `Baloo Bhaijaan 2` `500` (`115%` of Latin size), stretched joining stroke `مکــث` (`U+0640 × 2`), paired with the mirrored mark on the right (`makth-lockup-fa-{light,dark}.svg`). App icon and favicon stay language-neutral.
+- **React primitives:** [`Mark.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/Mark.tsx), [`Lockup.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/Lockup.tsx), and [`WaitMark.tsx`](file:///home/ali/projects/inner-pages/frontend/src/components/common/WaitMark.tsx) (cycling 2-bar `role="status"` indicator replacing spinners in content loading & AI thinking states, mirrored in RTL).
 
 ### Static Assets & Cache Rules
 - `frontend/public/`: `favicon-v2.svg`, `icon-16-v2.png`, `icon-32-v2.png`, `icon-48-v2.png`, `apple-touch-icon-v2.png` referenced in [`frontend/index.html`](file:///home/ali/projects/inner-pages/frontend/index.html).
-- `frontend/src/assets/brand/`: `makth-mark-{light,dark}.svg` and `makth-lockup-{spaced,tight}-{light,dark}.svg`.
+- `frontend/src/assets/brand/`: `makth-mark-{light,dark}.svg`, `makth-mark-mirrored-{light,dark}.svg`, `makth-lockup-{spaced,tight}-{light,dark}.svg`, and `makth-lockup-fa-{light,dark}.svg`.
 - **Nginx cache rule ([`nginx/innerpages.ir.conf`](file:///home/ali/projects/inner-pages/nginx/innerpages.ir.conf)):** `svg|png|ico` files are cached `1y` `immutable`. Always increment the filename suffix (`-v2` -> `-v3`) when replacing icons in `frontend/public/`.
 
 ---
@@ -116,12 +116,12 @@ User preferences support **Light**, **Dark**, or **System** only (no accent colo
 
 ## 4. Typography & Self-Hosted Fonts
 
-Fonts are bundled locally via `@fontsource/instrument-sans` (`400`, `500`, `600`) and `@fontsource/quicksand` (`700`) in [`frontend/src/main.tsx`](file:///home/ali/projects/inner-pages/frontend/src/main.tsx) — zero third-party font CDNs.
+Fonts are bundled locally via `@fontsource/instrument-sans` (`400`, `500`, `600`), `@fontsource/quicksand` (`700`), and `@fontsource/vazirmatn` (`400`, `500`, `600`) in [`frontend/src/main.tsx`](file:///home/ali/projects/inner-pages/frontend/src/main.tsx) — zero third-party font CDNs.
 
 | Role | Font & Weight | Scale & Line Height | Notes |
 |---|---|---|---|
-| Writing body & source passages | `--font-write` (`Instrument Sans 400`) | `--content-font-size` (`16/18/20/22px` `S/M/L/XL`) / `1.7` | `<= 65ch` measure |
-| Entry title | `--font-write` (`Instrument Sans 600`) | `24px` (editor) / `18px` (timeline `<h2>`) | Auto-detects RTL via `detectRTL()` |
+| Writing body & source passages | `--font-write` (`Instrument Sans 400`, + `Vazirmatn` in FA) | `--content-font-size` (`calc((16/18/20/22px) * var(--write-scale, 1))`, `1.08` in FA) / `--lh-write` (`1.7` EN, `1.95` FA) | `<= 65ch` measure |
+| Entry title | `--font-write` (`Instrument Sans 600`, + `Vazirmatn` in FA) | `24px` (editor) / `18px` (timeline `<h2>`), `1.08×` & `--lh-title` `1.6` in FA | Auto-detects paragraph direction via `unicode-bidi: plaintext` |
 | Screen `<h1>` headings | `--font-ui` (`Instrument Sans 500`) | `28px` / `1.2` | `Journal`, `Patterns`, `Settings`, `Past conversations` |
 | UI prose, buttons, inputs | `--font-ui` (`Instrument Sans 400/500`) | `15px` / `1.5` | Inputs stay `>= 16px` on phones to prevent iOS auto-zoom |
 | Dates & metadata | `--font-ui` (`Instrument Sans 500`) | `13px` / `1.4` | Faint `opacity-55` on list rows, `opacity-100` on hover/focus |
@@ -162,3 +162,13 @@ Fonts are bundled locally via `@fontsource/instrument-sans` (`400`, `500`, `600`
 | `noteImport` | Markdown/TXT, Notion, Google Keep, Day One & makth JSON backlog import + first-run onboarding |
 | `dataExport` | User-facing Markdown `.zip` & lossless JSON `.json` archive export |
 | `accountDeletion` | User-facing self-delete account endpoint *(backend pending; admin deletion exists)* |
+
+---
+
+## 8. Language & RTL System (`en` / `fa`)
+
+- **Spoken Persian register:** Persian UI strings (`frontend/src/locales/fa.strings.json` and `fa.templates.json`) use conversational informal «تو» phrasing, short noun button labels, `آ` writing-size pills (`S/M/L/XL`), and spoken Persian verification emails.
+- **Persian typography (`frontend/src/styles/tokens-fa.css`, `:root[data-lang="fa"]`):** Places `Instrument Sans` first and `Vazirmatn` second so Latin spans stay in Instrument Sans while Arabic script renders in Vazirmatn; forces `letter-spacing: 0 !important`, `text-transform: none !important`, zero italics (except `.en` / `[lang="en"]`), writing scale `1.08×`, and line heights `--lh-write: 1.95`, `--lh-ui: 1.85`, `--lh-title: 1.6`.
+- **Direction & logical layout:** Pre-paint bootstrap (`frontend/index.html`) and `ThemeContext` keep `<html lang dir data-lang data-mode>` and `document.title` (`makth` / `مکث`) synchronized without reload. All layout spacing, borders, text alignment, and directional icons use logical CSS (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `rtl:rotate-180`).
+- **Writer text stays untouched:** Journal titles, ProseMirror bodies, `#tags`, chat turns, and cited passages keep their original language and apply `unicode-bidi: plaintext; text-align: start`.
+- **Calendars & numerals:** English renders Gregorian (`en-GB`); Persian defaults to Jalali (`شمسی`, `fa-IR-u-ca-persian` with Persian digits) and shows a conditional `Calendar` switcher (`شمسی` / `میلادی`) in **Settings → Appearance** only when Persian is active. Stored entry dates remain UTC ISO (`YYYY-MM-DD`).

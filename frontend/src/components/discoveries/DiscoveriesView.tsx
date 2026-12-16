@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '@/utils/api';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 import { DiscoveriesPayload, PatternExcerpt } from '@/types/discoveries';
 import type { ChatAnchor } from '@/types/chat';
 import { useChatStream } from '@hooks/useChatStream';
@@ -19,6 +22,10 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
   onSaveTakeawayEntry,
   onOpenEntry,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
   const [data, setData] = useState<DiscoveriesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,11 +50,17 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
 
   const handleExplorePattern = (insight: string, excerpts?: PatternExcerpt[]) => {
     const firstExcerpt = excerpts?.[0];
+    const rawDate = firstExcerpt?.entryDate;
+    const sourceDate = rawDate
+      ? (language === 'fa' && /^\d{4}-\d{2}-\d{2}/.test(rawDate)
+          ? formatDate(rawDate, 'fa', calendar, 'short')
+          : rawDate)
+      : undefined;
     const nextAnchor: ChatAnchor = {
       context_type: 'discoveries',
       source_title: insight,
       source_quote: firstExcerpt?.quote || insight,
-      source_date: firstExcerpt?.entryDate || undefined,
+      source_date: sourceDate,
     };
     lastAnchorRef.current = nextAnchor;
     setPanelOpen(true);
@@ -68,7 +81,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
       } catch (err) {
         if (isMounted) {
           console.error('Failed to fetch discoveries:', err);
-          setError('Unable to load discoveries. Please try again later.');
+          setError(t('Unable to load discoveries. Please try again later.'));
         }
       } finally {
         if (isMounted) {
@@ -82,17 +95,17 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
 
   if (loading) {
     return (
       <div className="max-w-[640px] w-full mx-auto px-6 md:px-10 py-10 md:py-12">
         <header className="mb-9">
           <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-            Patterns
+            {t('Patterns')}
           </h1>
         </header>
-        <WaitMark size={24} label="Looking for threads in what you've written." />
+        <WaitMark size={24} label={t("Looking for threads in what you've written.")} />
       </div>
     );
   }
@@ -102,17 +115,17 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
       <div className="max-w-[640px] w-full mx-auto px-6 md:px-10 py-10 md:py-12">
         <header className="mb-9">
           <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-            Patterns
+            {t('Patterns')}
           </h1>
         </header>
         <div className="py-4">
-          <p className="text-danger text-sm mb-4">{error || 'Something went wrong.'}</p>
+          <p className="text-danger text-sm mb-4">{error || t('Something went wrong.')}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="btn min-h-[44px] px-4 text-sm font-medium border border-line bg-transparent text-ink hover:bg-panel transition-colors"
           >
-            Retry
+            {t('Retry')}
           </button>
         </div>
       </div>
@@ -125,7 +138,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
         <div className="max-w-[640px] w-full mx-auto px-6 md:px-10 py-10 md:py-12">
           <header className="mb-9">
             <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-              Patterns
+              {t('Patterns')}
             </h1>
           </header>
           <JourneySection journey={data.journey} />
@@ -159,7 +172,7 @@ export const DiscoveriesView: React.FC<DiscoveriesViewProps> = ({
             ? (text) =>
                 onSaveTakeawayEntry(
                   text,
-                  (panelAnchor || lastAnchorRef.current)?.source_title || 'Pattern reflection',
+                  (panelAnchor || lastAnchorRef.current)?.source_title || t('Pattern reflection'),
                 )
             : undefined
         }

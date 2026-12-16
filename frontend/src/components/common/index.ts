@@ -4,4 +4,5 @@ export { PrivacyModal } from './PrivacyModal';
 export { Mark } from './Mark';
 export { Lockup } from './Lockup';
 export { WaitMark } from './WaitMark';
+export { BrandColophon } from './BrandColophon';
 

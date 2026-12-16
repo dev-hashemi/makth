@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface WaitMarkProps {
   size?: number;
@@ -11,10 +12,12 @@ export const WaitMark: React.FC<WaitMarkProps> = ({
   label,
   className = '',
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div
       role="status"
-      aria-label={label ? undefined : 'Loading'}
+      aria-label={label ? undefined : t('Loading...')}
       className={`inline-flex items-center gap-3 ${className}`}
     >
       <svg
@@ -22,7 +25,7 @@ export const WaitMark: React.FC<WaitMarkProps> = ({
         height={size}
         viewBox="0 0 64 64"
         aria-hidden="true"
-        className="overflow-visible shrink-0"
+        className="overflow-visible shrink-0 rtl:-scale-x-100"
       >
         <rect
           className="makth-wait-b1"

@@ -1,0 +1,68 @@
+{
+ "entries": {
+  "call": [
+   "The call",
+   [
+    "I keep putting off the call.",
+    "It is ten minutes at most and I have built it into an afternoon."
+   ]
+  ],
+  "walk": [
+   "Walked home the long way",
+   [
+    "Cold and clear. I didn’t put anything in my ears and the whole day settled down by the bridge."
+   ]
+  ],
+  "garden": [
+   "Tomatoes",
+   [
+    "Three of them, small and green. I water them before the coffee now. It is the calmest ten minutes of my day."
+   ]
+  ],
+  "launch": [
+   "After the launch",
+   [
+    "I told myself I would rest once it shipped. #work has been loud for months and I keep waiting for it to stop."
+   ]
+  ],
+  "ask": [
+   "Not asking",
+   [
+    "I had the question ready for Sam and let the whole lunch go by without it.",
+    "I’d rather wait than hear no. Waiting still feels like it could go either way."
+   ]
+  ]
+ },
+ "quotes": {
+  "call": "I keep putting off the call.",
+  "ask": "I’d rather wait than hear no.",
+  "walk": "The whole day settled down by the bridge."
+ },
+ "landing": [
+  {
+   "t": "I keep saying I'll slow down| after this week. It's been three weeks of after this week. Today I sat down without my phone. It felt strange, and then it felt quiet.",
+   "o": "You wrote this in October, too: “I’ll rest once the launch is done.”",
+   "r": "A thread that's shown up before."
+  },
+  {
+   "t": "Called my sister today.| We talked for an hour and I never checked the time. I forgot how much I miss her laugh. I should do this more than twice a year.",
+   "o": "You wrote, in June: “I owe her a call.”",
+   "r": "You have come back to this before."
+  },
+  {
+   "t": "Didn't get the job.| I thought I'd be more upset. Mostly I feel relieved, and that surprises me. Maybe I wanted the idea of it more than the work.",
+   "o": "You wrote, in March: “I’m not sure I even want this.”",
+   "r": "Relief has come up around decisions before."
+  },
+  {
+   "t": "The garden is finally doing something.| Three tomatoes, small and green, but still. I water them before I make coffee now. It's the calmest ten minutes of my day.",
+   "o": "You wrote, in May: “Mornings are the only time I feel steady.”",
+   "r": "Mornings come up when you feel steady."
+  },
+  {
+   "t": "I snapped at him over nothing.| I knew it while I was doing it. I haven't slept properly in days. I'll say sorry tonight, and mean it.",
+   "o": "You wrote, in August: “I’m always sorry the next day.”",
+   "r": "This has happened on tired weeks before."
+  }
+ ]
+}

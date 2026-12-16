@@ -3,10 +3,26 @@ import { Mode, ContentFontSize } from '@/types';
 type TokenRecord = Record<string, string>;
 
 const contentFontSizeTokens: Record<ContentFontSize, TokenRecord> = {
-  small: { '--content-font-size': '16px', '--content-leading': '1.7' },
-  medium: { '--content-font-size': '18px', '--content-leading': '1.7' },
-  large: { '--content-font-size': '20px', '--content-leading': '1.7' },
-  'x-large': { '--content-font-size': '22px', '--content-leading': '1.7' },
+  small: {
+    '--base-write-size': '16px',
+    '--content-font-size': 'calc(16px * var(--write-scale, 1))',
+    '--content-leading': 'var(--lh-write, 1.7)',
+  },
+  medium: {
+    '--base-write-size': '18px',
+    '--content-font-size': 'calc(18px * var(--write-scale, 1))',
+    '--content-leading': 'var(--lh-write, 1.7)',
+  },
+  large: {
+    '--base-write-size': '20px',
+    '--content-font-size': 'calc(20px * var(--write-scale, 1))',
+    '--content-leading': 'var(--lh-write, 1.7)',
+  },
+  'x-large': {
+    '--base-write-size': '22px',
+    '--content-font-size': 'calc(22px * var(--write-scale, 1))',
+    '--content-leading': 'var(--lh-write, 1.7)',
+  },
 };
 
 const VALID_SIZES = new Set<ContentFontSize>(['small', 'medium', 'large', 'x-large']);

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Bilingual English (`en`) & Persian (`fa`, RTL) Support (`[G-19]`):**
+  - Added self-hosted `@fontsource/vazirmatn` (`400`/`500`/`600`), `:root[data-lang="fa"]` typography overrides (`frontend/src/styles/tokens-fa.css`, `1.08×` writing scale, relaxed line heights `1.95`/`1.85`/`1.6`, zero letter-spacing, no italics outside `.en` / `[lang="en"]`), outlined Persian SVG lockups & mirrored Staircase/Waiting marks (`makth-lockup-fa-{light,dark}.svg`, `makth-mark-mirrored-{light,dark}.svg`), and logical directional CSS (`ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`rtl:rotate-180`) across all views.
+  - Added synchronous `<html lang dir data-lang data-mode>` + title (`مکث` / `makth`) bootstrap in `frontend/index.html` and instant no-reload switching via `ThemeContext` + `react-i18next` (`src/i18n/index.ts`, `src/locales/`), with informal spoken «تو» Persian copy and `آ` writing-size pills.
+  - Added `UserPreferences.language` (`en` | `fa`) and `UserPreferences.calendar` (`persian` | `gregory`, conditional in Settings only when Persian is active), Jalali/Gregorian date formatting via `Intl.DateTimeFormat` (`localeFormat.ts`), and bilingual normalized search across server `search_text` (`search_normalize.py`) and client date/ZWNJ/diacritic highlight ranges (`searchNormalize.ts`, `dateUtils.ts`).
+  - Kept writer text untouched (`unicode-bidi: plaintext`), updated `EmailService` with bilingual light-paper Resend verification templates, and configured AI Prompts / Memory / Echo (`pysbd(language="fa")`, `build_selector_prompt`) so Patterns observations and Echo explanations follow the interface language while reflection chat replies match the writer's language.
+  - Added frontend AST/catalog integrity tests (`i18nIntegrity.test.ts`), locale/search Vitest specs, backend `tests/test_i18n.py`, and Playwright Persian/RTL verification (`e2e/i18n-fa.spec.ts`).
+
 ## [v0.7.0-alpha] - 2026-12-15
 
 ### Known issues

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Search, Trash2, X } from 'lucide-react';
 import { useChatStream } from '@hooks/useChatStream';
 import { api } from '@utils/api';
@@ -6,6 +7,8 @@ import { chatListResponseSchema } from '@/types/schemas';
 import type { ChatSummary } from '@/types/chat';
 import { WaitMark } from '@components/common';
 import { ConfirmModal } from '@components/journal';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatDate, formatNumber, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 import { ConversationThread } from './ConversationThread';
 
 interface PastConversationsViewProps {
@@ -19,15 +22,13 @@ interface PastConversationsViewProps {
   onSaveTakeawayEntry?: (text: string, sourceTitle: string) => Promise<void>;
 }
 
-function getConversationContextLabel(chat: ChatSummary): string {
-  if (chat.linked_entry_id) {
-    const label = chat.source_title ? `"${chat.source_title}"` : 'a passage';
-    return chat.source_date ? `About ${label} · ${chat.source_date}` : `About ${label}`;
+const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
+
+function formatContextDate(rawDate: string, language: AppLanguage, calendar: AppCalendar): string {
+  if (language === 'fa' && ISO_DATE_PREFIX_RE.test(rawDate)) {
+    return formatDate(rawDate, 'fa', calendar, 'short');
   }
-  if (chat.context_type === 'discoveries') {
-    return chat.source_title ? `About pattern: ${chat.source_title}` : 'About a pattern';
-  }
-  return 'Not linked to an entry';
+  return rawDate;
 }
 
 export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
@@ -40,6 +41,31 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
   onOpenEntry,
   onSaveTakeawayEntry,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+
+  const getConversationContextLabel = (chat: ChatSummary): string => {
+    const formattedDate = chat.source_date ? formatContextDate(chat.source_date, language, calendar) : null;
+    if (chat.linked_entry_id) {
+      if (chat.source_title) {
+        return formattedDate
+          ? t('conversations.aboutTitled', { title: chat.source_title, date: formattedDate })
+          : t('conversations.aboutTitledNoDate', { title: chat.source_title });
+      }
+      return formattedDate
+        ? t('conversations.aboutUntitled', { date: formattedDate })
+        : t('conversations.aboutUntitledNoDate');
+    }
+    if (chat.context_type === 'discoveries') {
+      return chat.source_title
+        ? t('conversations.aboutPattern', { title: chat.source_title })
+        : t('About a pattern');
+    }
+    return t('Not linked to an entry');
+  };
+
   const {
     chatId,
     anchor,
@@ -81,13 +107,13 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
         setPages(data.total_pages);
         setListError(null);
       } catch {
-        if (active) setListError('Failed to load past conversations');
+        if (active) setListError(t('Failed to load past conversations'));
       } finally {
         if (active) setLoadingList(false);
       }
     }, searchQuery ? 250 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [isActive, page, searchQuery]);
+  }, [isActive, page, searchQuery, t]);
 
   useEffect(() => {
     setIsClosingFlow(false);
@@ -110,7 +136,7 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
       await api.delete(`/chats/${id}`);
     } catch {
       setChatList(previous);
-      setListError("Could not delete conversation");
+      setListError(t('Could not delete conversation'));
     }
   };
 
@@ -133,7 +159,7 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
 
   if (activeChatId) {
     const threadTitle =
-      activeSummary?.title || anchor?.source_title || activeSummary?.source_title || 'Conversation';
+      activeSummary?.title || anchor?.source_title || activeSummary?.source_title || t('Conversation');
 
     return (
       <div className="flex-1 min-h-0 h-full flex flex-col">
@@ -144,11 +170,11 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
                 type="button"
                 onClick={handleBackFromThread}
                 className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors bg-transparent border-0 cursor-pointer shrink-0"
-                aria-label="Back to past conversations"
+                aria-label={t('Back to past conversations')}
               >
-                <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                <ChevronLeft className="w-5 h-5 rtl:rotate-180" strokeWidth={1.75} />
               </button>
-              <h1 className="text-[18px] font-semibold text-ink m-0 truncate">{threadTitle}</h1>
+              <h1 className="text-[18px] font-semibold text-ink m-0 truncate bidi-plaintext">{threadTitle}</h1>
             </div>
 
             <div className="flex items-center gap-1 shrink-0 -me-2">
@@ -158,13 +184,13 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
                   onClick={() => onOpenEntry(anchor.linked_entry_id!, activeChatId)}
                   className="bg-transparent border-0 px-2.5 min-h-[44px] text-[13px] text-brand-text hover:underline cursor-pointer"
                 >
-                  Open entry
+                  {t('Open entry')}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setChatToDelete(activeChatId)}
-                aria-label="Delete conversation"
+                aria-label={t('Delete conversation')}
                 className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-muted-ink hover:text-danger hover:bg-panel transition-colors bg-transparent border-0 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" strokeWidth={1.75} />
@@ -210,9 +236,9 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
 
         <ConfirmModal
           isOpen={chatToDelete !== null}
-          title="Delete conversation"
-          message={`Delete "${threadTitle}"? This action cannot be undone.`}
-          confirmLabel="Delete"
+          title={t('Delete conversation')}
+          message={t('conversations.deletePrompt', { title: threadTitle })}
+          confirmLabel={t('Delete')}
           variant="danger"
           onConfirm={() => {
             if (chatToDelete) handleDeleteChat(chatToDelete);
@@ -232,15 +258,15 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
             type="button"
             onClick={onBack}
             className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors bg-transparent border-0 cursor-pointer"
-            aria-label="Back to settings"
+            aria-label={t('Back to settings')}
           >
-            <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+            <ChevronLeft className="w-5 h-5 rtl:rotate-180" strokeWidth={1.75} />
           </button>
         </div>
 
         <header className="mb-8">
           <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-            Past conversations
+            {t('Past conversations')}
           </h1>
         </header>
 
@@ -255,15 +281,15 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
               value={searchQuery}
               maxLength={200}
               onChange={(e) => { setPage(1); setSearchQuery(e.target.value); }}
-              placeholder="Search conversations..."
-              aria-label="Search past conversations"
+              placeholder={t('Search conversations...')}
+              aria-label={t('Search past conversations')}
               className="input-field w-full min-h-[44px] ps-9 pe-9 text-[15px]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => { setPage(1); setSearchQuery(''); }}
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
                 className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -280,13 +306,13 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
 
         {loadingList && chatList.length === 0 ? (
           <div className="py-12">
-            <WaitMark size={24} label="Loading conversations..." />
+            <WaitMark size={24} label={t('Loading conversations...')} />
           </div>
         ) : chatList.length === 0 && !searchQuery && page === 1 ? (
           <div className="py-4 space-y-4">
-            <p className="text-[15px] text-ink m-0">No conversations yet.</p>
-            <p className="text-[14px] text-muted-ink m-0 leading-[1.6]">
-              Open any journal entry or pattern and choose Explore in chat to begin a conversation grounded in your writing.
+            <p className="text-[15px] text-ink m-0">{t('No conversations yet.')}</p>
+            <p className="text-[14px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">
+              {t('Open any journal entry or pattern and choose Explore in chat to begin a conversation grounded in your writing.')}
             </p>
             {onGoToJournal && (
               <button
@@ -294,13 +320,13 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
                 onClick={onGoToJournal}
                 className="btn-primary min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
               >
-                Go to Journal
+                {t('Go to Journal')}
               </button>
             )}
           </div>
         ) : chatList.length === 0 ? (
           <p role="status" className="text-[14px] text-muted-ink py-6">
-            No conversations match your search.
+            {t('No conversations match your search.')}
           </p>
         ) : (
           <div>
@@ -314,19 +340,21 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
                   onClick={() => onSelectChat(chat.id)}
                   className="flex-1 min-w-0 text-start bg-transparent border-0 p-0 cursor-pointer"
                 >
-                  <h2 className="m-0 text-[16px] leading-[1.4] font-medium text-ink truncate">
-                    {chat.title || chat.source_title || 'Conversation'}
+                  <h2 className="m-0 text-[16px] leading-[var(--lh-title,1.4)] font-medium text-ink truncate bidi-plaintext">
+                    {chat.title || chat.source_title || t('Conversation')}
                   </h2>
                   <span className="block text-[13px] text-muted-ink mt-1">
                     {getConversationContextLabel(chat)}
                     {' · '}
-                    {chat.message_count} message{chat.message_count !== 1 ? 's' : ''}
+                    {formatNumber(chat.message_count, language)} {t(chat.message_count === 1 ? 'message' : 'messages')}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setChatToDelete(chat.id)}
-                  aria-label={`Delete conversation ${chat.title || chat.source_title || 'Conversation'}`}
+                  aria-label={t('journal.deleteConversationAria', {
+                    title: chat.title || chat.source_title || t('Conversation'),
+                  })}
                   className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-2 rounded-control text-muted-ink hover:text-danger bg-transparent border-0 transition-opacity cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -336,22 +364,23 @@ export const PastConversationsView: React.FC<PastConversationsViewProps> = ({
           </div>
         )}
         {(pages > 1 || page > 1) && (
-          <nav aria-label="Conversation pages" className="flex justify-between mt-4">
-            <button disabled={loadingList || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <button disabled={loadingList || page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+          <nav aria-label={t('Conversation pages')} className="flex justify-between mt-4">
+            <button disabled={loadingList || page === 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
+            <button disabled={loadingList || page >= pages} onClick={() => setPage(page + 1)}>{t('Next')}</button>
           </nav>
         )}
       </div>
 
       <ConfirmModal
         isOpen={chatToDelete !== null}
-        title="Delete conversation"
-        message={`Delete "${
-          chatList.find((c) => c.id === chatToDelete)?.title ||
-          chatList.find((c) => c.id === chatToDelete)?.source_title ||
-          'this conversation'
-        }"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('Delete conversation')}
+        message={t('conversations.deletePrompt', {
+          title:
+            chatList.find((c) => c.id === chatToDelete)?.title ||
+            chatList.find((c) => c.id === chatToDelete)?.source_title ||
+            t('this conversation'),
+        })}
+        confirmLabel={t('Delete')}
         variant="danger"
         onConfirm={() => {
           if (chatToDelete) handleDeleteChat(chatToDelete);

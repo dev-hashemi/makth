@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import type { ChatAnchor, ChatMessage, ConnectionState } from '@/types/chat';
@@ -41,6 +42,7 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
   onSaveTakeaway,
   onOpenSourceEntry,
 }) => {
+  const { t } = useTranslation();
   const isDesktop = useIsDesktop();
   const [isClosingFlow, setIsClosingFlow] = useState(false);
 
@@ -83,11 +85,11 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
   };
 
   const panelHeaderLabel =
-    anchor?.context_type === 'discoveries' ? 'About this pattern' : 'About this passage';
+    anchor?.context_type === 'discoveries' ? t('About this pattern') : t('About this passage');
 
   const panelContent = (
     <aside
-      aria-label="Conversation about this passage"
+      aria-label={t('Conversation about this passage')}
       className={
         isDesktop
           ? 'w-[380px] shrink-0 h-full border-s border-line bg-panel flex flex-col makth-fade-in'
@@ -99,7 +101,7 @@ export const AnchoredChatPanel: React.FC<AnchoredChatPanelProps> = ({
         <button
           type="button"
           onClick={handleRequestClose}
-          aria-label="Close conversation"
+          aria-label={t('Close conversation')}
           className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
         >
           <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />

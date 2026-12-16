@@ -1,8 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { authService, SessionResponse } from '@/services/authService';
 import { ConfirmModal } from '@components/journal';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatCompactDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 
 export const ActiveSessionsCard: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+
   const [sessions, setSessions] = useState<SessionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,11 +27,11 @@ export const ActiveSessionsCard: React.FC = () => {
       const sorted = [...res.sessions].sort((a, b) => (b.is_current ? 1 : 0) - (a.is_current ? 1 : 0));
       setSessions(sorted);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load active sessions');
+      setError(err?.message || t('Failed to load active sessions'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchSessions();
@@ -35,7 +43,7 @@ export const ActiveSessionsCard: React.FC = () => {
       await authService.revokeSession(familyId);
       setSessions((prev) => prev.filter((s) => s.family_id !== familyId));
     } catch (err: any) {
-      setError(err?.message || 'Failed to revoke session');
+      setError(err?.message || t('Failed to revoke session'));
     } finally {
       setRevokingFamilyId(null);
     }
@@ -48,7 +56,7 @@ export const ActiveSessionsCard: React.FC = () => {
       await authService.revokeOtherSessions();
       setSessions((prev) => prev.filter((s) => s.is_current));
     } catch (err: any) {
-      setError(err?.message || 'Failed to revoke other sessions');
+      setError(err?.message || t('Failed to revoke other sessions'));
     } finally {
       setRevokingOthers(false);
     }
@@ -60,17 +68,17 @@ export const ActiveSessionsCard: React.FC = () => {
     <>
       <section className="border-t border-line py-7">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-[16px] font-medium text-ink m-0">Active Devices &amp; Sessions</h2>
+          <h2 className="text-[16px] font-medium text-ink m-0">{t('Active Devices & Sessions')}</h2>
 
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={fetchSessions}
               disabled={loading}
-              title="Refresh session list"
+              title={t('Refresh session list')}
               className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-muted-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
             >
-              {loading ? 'Refreshing…' : 'Refresh'}
+              {loading ? t('Refreshing…') : t('Refresh')}
             </button>
 
             {hasOtherSessions && (
@@ -80,7 +88,7 @@ export const ActiveSessionsCard: React.FC = () => {
                 disabled={revokingOthers}
                 className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-danger hover:underline transition-colors cursor-pointer disabled:opacity-50"
               >
-                Log out other devices
+                {t('Log out other devices')}
               </button>
             )}
           </div>
@@ -94,7 +102,7 @@ export const ActiveSessionsCard: React.FC = () => {
 
         {loading && sessions.length === 0 ? (
           <p className="text-[13px] text-muted-ink py-2 m-0">
-            Loading active sessions...
+            {t('Loading active sessions...')}
           </p>
         ) : (
           <div className="space-y-3">
@@ -106,22 +114,26 @@ export const ActiveSessionsCard: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[15px] text-ink truncate">
-                      {session.device_name}
+                      <bdi dir="ltr">{session.device_name}</bdi>
                     </span>
                     {session.is_current && (
                       <span className="text-[13px] text-brand-text font-medium">
-                        This Device
+                        {t('This Device')}
                       </span>
                     )}
                   </div>
                   <p className="text-[12px] text-muted-ink mt-0.5 mb-0 truncate">
-                    {session.ip_address ? `IP: ${session.ip_address} • ` : ''}
+                    {session.ip_address ? (
+                      <>
+                        <bdi dir="ltr">{session.ip_address}</bdi>
+                        {' • '}
+                      </>
+                    ) : null}
                     {session.is_current
-                      ? 'Active Now'
-                      : `Last active: ${new Date(session.last_used_at).toLocaleString(undefined, {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })}`}
+                      ? t('Active Now')
+                      : t('sessions.lastActive', {
+                          date: formatCompactDate(session.last_used_at, language, calendar, true),
+                        })}
                   </p>
                 </div>
 
@@ -130,10 +142,10 @@ export const ActiveSessionsCard: React.FC = () => {
                     type="button"
                     onClick={() => handleRevokeSingle(session.family_id)}
                     disabled={revokingFamilyId === session.family_id}
-                    title="Revoke remote session"
+                    title={t('Revoke remote session')}
                     className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-muted-ink hover:text-danger transition-colors shrink-0 cursor-pointer disabled:opacity-50"
                   >
-                    Revoke
+                    {t('Revoke')}
                   </button>
                 )}
               </div>
@@ -144,9 +156,9 @@ export const ActiveSessionsCard: React.FC = () => {
 
       <ConfirmModal
         isOpen={showRevokeOthersModal}
-        title="Log out of all other devices"
-        message="This will immediately revoke access for all other active browser sessions and devices except this one. Do you want to proceed?"
-        confirmLabel="Log out other devices"
+        title={t('Log out of all other devices')}
+        message={t('This will immediately revoke access for all other active browser sessions and devices except this one. Do you want to proceed?')}
+        confirmLabel={t('Log out other devices')}
         variant="danger"
         onConfirm={handleConfirmRevokeOthers}
         onCancel={() => setShowRevokeOthersModal(false)}

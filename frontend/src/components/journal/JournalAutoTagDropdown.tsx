@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 
 interface JournalAutoTagDropdownProps {
@@ -14,6 +15,7 @@ export function JournalAutoTagDropdown({
   autoPos, filteredAutoTags, autoActiveIndex,
   onSelectAutoTag, onAutoActiveIndexChange, onCloseAuto,
 }: JournalAutoTagDropdownProps) {
+  const { t } = useTranslation();
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,17 +32,23 @@ export function JournalAutoTagDropdown({
 
   const height = filteredAutoTags.length * 44 + 10;
   const bottom = window.visualViewport?.height ?? window.innerHeight;
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const menuWidth = 192;
+  const viewportLeft = isRtl
+    ? Math.max(8, Math.min(autoPos.left - menuWidth, window.innerWidth - menuWidth - 8))
+    : Math.max(8, Math.min(autoPos.left, window.innerWidth - menuWidth - 8));
+
   return createPortal(
     <div
       ref={menu}
       data-quiet-safe="true"
       role="group"
-      aria-label="Hashtag suggestions"
+      aria-label={t('Hashtag suggestions')}
       className="fixed z-50 w-48 max-w-[90vw] rounded-menu bg-panel border border-line py-1 shadow-lg overflow-y-auto"
       style={{
         maxHeight: bottom - 16,
         top: autoPos.top + height <= bottom ? autoPos.top : Math.max(8, autoPos.top - height - 36),
-        left: Math.max(8, Math.min(autoPos.left, window.innerWidth - 200)),
+        left: viewportLeft,
       }}
     >
       {filteredAutoTags.map((tag, i) => (

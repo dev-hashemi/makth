@@ -1,16 +1,21 @@
 import { EchoSettings } from '../journal/Echo';
 import { features } from '@/config/features';
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { Mode, ContentFontSize } from '@/types';
+import { Mode, ContentFontSize, AppLanguage, AppCalendar } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { PrivacyModal, WaitMark } from '@components/common';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { BrandColophon, PrivacyModal, WaitMark } from '@components/common';
 import { ConfirmModal } from '@components/journal';
 import { ActiveSessionsCard } from './ActiveSessionsCard';
 import { ImportModal } from './ImportModal';
 import { exportArchive } from '@/services/portabilityService';
+import { formatNumber } from '@utils/localeFormat';
+import sampleContentEn from '@/locales/sample-content.en.json';
+import sampleContentFa from '@/locales/sample-content.fa.json';
 
 interface SettingsViewProps {
   mode: Mode;
@@ -28,11 +33,21 @@ const MODE_LABELS: { value: Mode; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
-const FONT_SIZES: { value: ContentFontSize; label: string }[] = [
-  { value: 'small', label: 'S' },
-  { value: 'medium', label: 'M' },
-  { value: 'large', label: 'L' },
-  { value: 'x-large', label: 'XL' },
+const LANGUAGE_OPTIONS: { value: AppLanguage; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'fa', label: 'فارسی' },
+];
+
+const CALENDAR_OPTIONS: { value: AppCalendar; labelKey: string }[] = [
+  { value: 'persian', labelKey: 'Jalali' },
+  { value: 'gregory', labelKey: 'Gregorian' },
+];
+
+const FONT_SIZES: { value: ContentFontSize; previewPx: number; labelKey: string }[] = [
+  { value: 'small', previewPx: 12, labelKey: 'small' },
+  { value: 'medium', previewPx: 14, labelKey: 'medium' },
+  { value: 'large', previewPx: 16, labelKey: 'large' },
+  { value: 'x-large', previewPx: 18, labelKey: 'x-large' },
 ];
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -44,6 +59,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenFeedback,
   onOpenAdmin,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
   const { logout, user } = useAuth();
   const queryClient = useQueryClient();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -51,17 +70,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [showImportModal, setShowImportModal] = useState(false);
   const [exportingFormat, setExportingFormat] = useState<'markdown' | 'json' | null>(null);
   const [showSaved, setShowSaved] = useState(false);
-  const prevSettings = useRef({ mode, fontSize });
+  const prevSettings = useRef({ mode, fontSize, language, calendar });
 
   useEffect(() => {
-    const current = { mode, fontSize };
+    const current = { mode, fontSize, language, calendar };
     if (JSON.stringify(current) !== JSON.stringify(prevSettings.current)) {
       prevSettings.current = current;
       setShowSaved(true);
       const timer = setTimeout(() => setShowSaved(false), 2000);
       return () => clearTimeout(timer);
     }
-  }, [mode, fontSize]);
+  }, [mode, fontSize, language, calendar]);
 
   const confirmLogout = async () => {
     setShowLogoutModal(false);
@@ -74,16 +93,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       const result = await exportArchive(format);
       if (result.unsyncedRemaining > 0) {
-        toast.warning(
-          `Downloaded server backup. ${result.unsyncedRemaining} unsynced local ${
-            result.unsyncedRemaining === 1 ? 'draft stays' : 'drafts stay'
-          } on this device.`
-        );
+        const key = result.unsyncedRemaining === 1
+          ? 'settings.unsyncedWarningSingle'
+          : 'settings.unsyncedWarningPlural';
+        toast.warning(t(key, { count: formatNumber(result.unsyncedRemaining, language) }));
       } else {
-        toast.success(`Downloaded ${result.filename}`);
+        toast.success(t('settings.downloaded', { filename: result.filename }));
       }
     } catch {
-      toast.error('Could not export your data. Please try again.');
+      toast.error(t('Could not export your data. Please try again.'));
     } finally {
       setExportingFormat(null);
     }
@@ -94,14 +112,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     void queryClient.invalidateQueries({ queryKey: ['tags'] });
   };
 
+  const handleLanguageChange = (nextLang: AppLanguage) => {
+    if (theme) {
+      theme.setLanguage(nextLang);
+    } else {
+      void i18n.changeLanguage(nextLang);
+    }
+  };
+
+  const handleCalendarChange = (nextCal: AppCalendar) => {
+    theme?.setCalendar(nextCal);
+  };
+
   const showWritingSection = Boolean(onOpenPastConversations) || features.noteImport || features.dataExport;
+  const sampleQuote = language === 'fa' ? sampleContentFa.quotes.call : sampleContentEn.quotes.call;
 
   return (
     <>
       <div className="max-w-[640px] w-full mx-auto px-6 md:px-10 py-10 md:py-12">
         <header className="flex items-baseline justify-between gap-4 mb-9">
           <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-            Settings
+            {t('Settings')}
           </h1>
           <span
             role="status"
@@ -110,31 +141,98 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               showSaved ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
-            All changes saved
+            {t('All changes saved')}
           </span>
         </header>
         {features.echo && <EchoSettings />}
 
         <section className="border-t border-line py-7">
-          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">Account</h2>
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">{t('Account')}</h2>
           {user?.email && (
-            <p className="text-[15px] text-ink mb-2 mt-0 truncate">{user.email}</p>
+            <p className="text-[15px] text-ink mb-2 mt-0 truncate">
+              <bdi dir="ltr">{user.email}</bdi>
+            </p>
           )}
           <a
             href="mailto:support@innerpages.ir"
             className="w-full flex items-center justify-between min-h-[44px] py-2 text-[15px] text-ink hover:text-brand-text transition-colors"
           >
-            <span>Contact support</span>
-            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+            <span>{t('Contact support')}</span>
+            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
           </a>
         </section>
 
         <section className="border-t border-line py-7">
-          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">Appearance</h2>
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">{t('Appearance')}</h2>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <span id="appearance-language-label" className="text-[15px] text-ink">
+              {t('Language')}
+            </span>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="radiogroup"
+              aria-labelledby="appearance-language-label"
+            >
+              {LANGUAGE_OPTIONS.map(({ value, label }) => {
+                const checked = language === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    lang={value}
+                    onClick={() => handleLanguageChange(value)}
+                    className={`min-h-[36px] px-3.5 rounded-full text-[13px] border transition-colors cursor-pointer ${
+                      checked
+                        ? 'bg-ink text-paper border-ink font-medium'
+                        : 'bg-transparent text-muted-ink border-line hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {language === 'fa' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <span id="appearance-calendar-label" className="text-[15px] text-ink">
+                {t('Calendar')}
+              </span>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="radiogroup"
+                aria-labelledby="appearance-calendar-label"
+              >
+                {CALENDAR_OPTIONS.map(({ value, labelKey }) => {
+                  const checked = calendar === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      onClick={() => handleCalendarChange(value)}
+                      className={`min-h-[36px] px-3.5 rounded-full text-[13px] border transition-colors cursor-pointer ${
+                        checked
+                          ? 'bg-ink text-paper border-ink font-medium'
+                          : 'bg-transparent text-muted-ink border-line hover:text-ink'
+                      }`}
+                    >
+                      {t(labelKey)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span id="appearance-mode-label" className="text-[15px] text-ink">
-              Theme
+              {t('Theme')}
             </span>
             <div
               className="flex flex-wrap gap-1.5"
@@ -156,7 +254,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         : 'bg-transparent text-muted-ink border-line hover:text-ink'
                     }`}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 );
               })}
@@ -165,14 +263,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span id="font-size-label" className="text-[15px] text-ink">
-              Writing size
+              {t('Writing size')}
             </span>
             <div
               className="flex flex-wrap gap-1.5"
               role="radiogroup"
               aria-labelledby="font-size-label"
             >
-              {FONT_SIZES.map(({ value, label }) => {
+              {FONT_SIZES.map(({ value, previewPx, labelKey }) => {
                 const checked = fontSize === value;
                 return (
                   <button
@@ -180,36 +278,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     role="radio"
                     aria-checked={checked}
+                    aria-label={`${t('Writing size')}: ${labelKey}`}
                     onClick={() => onFontSizeChange(value)}
-                    className={`min-h-[36px] min-w-[40px] px-3 rounded-full text-[13px] border transition-colors cursor-pointer ${
+                    className={`min-h-[36px] min-w-[40px] px-3 rounded-full border transition-colors cursor-pointer inline-flex items-center justify-center ${
                       checked
                         ? 'bg-ink text-paper border-ink font-medium'
                         : 'bg-transparent text-muted-ink border-line hover:text-ink'
                     }`}
                   >
-                    {label}
+                    <span style={{ fontSize: `${previewPx}px`, lineHeight: 1 }}>{t('Aa')}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <p className="content-typography mt-3 mb-0 text-ink">
-            I keep putting off the call.
+          <p className="content-typography mt-3 mb-0 text-ink bidi-plaintext">
+            {sampleQuote}
           </p>
         </section>
 
         {showWritingSection && (
           <section className="border-t border-line py-7">
-            <h2 className="text-[16px] font-medium text-ink mb-3 mt-0">Your writing</h2>
+            <h2 className="text-[16px] font-medium text-ink mb-3 mt-0">{t('Your writing')}</h2>
             {onOpenPastConversations && (
               <button
                 type="button"
                 onClick={onOpenPastConversations}
                 className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
               >
-                <span>Past conversations</span>
-                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+                <span>{t('Past conversations')}</span>
+                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
               </button>
             )}
 
@@ -219,19 +318,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={() => setShowImportModal(true)}
                 className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
               >
-                <span>Import notes</span>
-                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+                <span>{t('Import notes')}</span>
+                <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
               </button>
             )}
 
             {features.dataExport && (
               <div className="pt-3 mt-2 border-t border-line/60">
                 <div className="flex items-center justify-between gap-3 mb-2">
-                  <span className="text-[15px] text-ink">Export your data</span>
-                  {exportingFormat && <WaitMark size={16} label="Preparing export..." />}
+                  <span className="text-[15px] text-ink">{t('Export your data')}</span>
+                  {exportingFormat && <WaitMark size={16} label={t('Preparing export...')} />}
                 </div>
-                <p className="text-[13px] text-muted-ink mt-0 mb-3 leading-relaxed">
-                  Download all entries, tags, and conversations in a readable Markdown archive or lossless JSON backup.
+                <p className="text-[13px] text-muted-ink mt-0 mb-3 leading-[var(--lh-ui,1.6)]">
+                  {t('Download all entries, tags, and conversations in a readable Markdown archive or lossless JSON backup.')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -240,7 +339,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onClick={() => void handleExport('markdown')}
                     className="min-h-[44px] px-4 rounded-control bg-transparent border border-control text-[14px] text-ink hover:bg-panel transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Markdown archive (.zip)
+                    {t('Markdown archive (.zip)')}
                   </button>
                   <button
                     type="button"
@@ -248,7 +347,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onClick={() => void handleExport('json')}
                     className="min-h-[44px] px-4 rounded-control bg-transparent border border-control text-[14px] text-ink hover:bg-panel transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    JSON backup (.json)
+                    {t('JSON backup (.json)')}
                   </button>
                 </div>
               </div>
@@ -259,12 +358,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <ActiveSessionsCard />
 
         <section className="border-t border-line py-7">
-          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">About</h2>
-          <div className="text-[13px] text-muted-ink mb-1.5">
-            <strong className="font-semibold text-ink">makth</strong> (<span lang="fa">مکث</span>): Persian for <em>pause</em>.
+          <h2 className="text-[16px] font-medium text-ink mb-4 mt-0">{t('About')}</h2>
+          <div className="mb-1.5">
+            <BrandColophon />
           </div>
-          <p className="text-[13px] text-muted-ink mt-0 mb-4">
-            The two bars are a pause: the second one arrives a beat later.
+          <p className="text-[13px] text-muted-ink mt-0 mb-4 leading-[var(--lh-ui,1.6)]">
+            {t('The two bars are a pause: the second one arrives a beat later.')}
           </p>
 
           {onOpenFeedback && (
@@ -273,8 +372,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={onOpenFeedback}
               className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
             >
-              <span>Send feedback</span>
-              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+              <span>{t('Send feedback')}</span>
+              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
             </button>
           )}
 
@@ -283,8 +382,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={() => setShowPrivacyModal(true)}
             className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
           >
-            <span>Privacy</span>
-            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+            <span>{t('Privacy')}</span>
+            <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
           </button>
 
           {user?.role === 'admin' && onOpenAdmin && (
@@ -293,8 +392,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={onOpenAdmin}
               className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-ink hover:text-brand-text transition-colors cursor-pointer text-start"
             >
-              <span>Admin</span>
-              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0" aria-hidden="true" />
+              <span>{t('Admin')}</span>
+              <ChevronRight className="w-4 h-4 text-muted-ink shrink-0 rtl:rotate-180" aria-hidden="true" />
             </button>
           )}
         </section>
@@ -305,7 +404,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={() => setShowLogoutModal(true)}
             className="w-full flex items-center justify-between min-h-[44px] py-2 bg-transparent border-0 text-[15px] text-danger hover:underline transition-colors cursor-pointer text-start"
           >
-            <span>Logout</span>
+            <span>{t('Logout')}</span>
           </button>
         </section>
       </div>
@@ -323,9 +422,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <ConfirmModal
         isOpen={showLogoutModal}
-        title="Logout"
-        message="Are you sure you want to logout?"
-        confirmLabel="Logout"
+        title={t('Logout')}
+        message={t('Are you sure you want to logout?')}
+        confirmLabel={t('Logout')}
         variant="danger"
         onConfirm={confirmLogout}
         onCancel={() => setShowLogoutModal(false)}

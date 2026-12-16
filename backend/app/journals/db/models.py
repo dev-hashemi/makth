@@ -20,6 +20,10 @@ class Journal(Document):
         default="",
         description="Auto-derived plain text content from content_json"
     )
+    search_text: str = Field(
+        default="",
+        description="Normalized searchable text derived from title and content_text",
+    )
     word_count: int = Field(
         default=0,
         ge=0,

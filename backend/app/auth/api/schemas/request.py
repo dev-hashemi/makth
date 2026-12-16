@@ -20,6 +20,7 @@ class RegisterRequest(BaseModel):
     )
     
     email: EmailStr = Field(..., description="User email address")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Preferred interface language: en or fa")
     password: str = Field(
         ...,
         min_length=_AUTH_CONFIG.min_password_length,
@@ -27,6 +28,7 @@ class RegisterRequest(BaseModel):
         description="User password",
     )
     confirm_password: str = Field(..., description="Password confirmation")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Preferred interface language: en or fa")
     
     @field_validator("email")
     @classmethod
@@ -60,6 +62,8 @@ class UpdatePreferencesRequest(BaseModel):
     accent: Optional[Literal["sage", "dusk", "amber", "slate", "blush", "ink", "sand", "moss"]] = Field(None, description="Accent color")
     fontStyle: Optional[Literal["serif", "sans", "mono"]] = Field(None, description="Font style: serif, sans, or mono")
     fontSize: Optional[Literal["small", "medium", "large", "x-large"]] = Field(None, description="Font size: small, medium, large, or x-large")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Interface language: en or fa")
+    calendar: Optional[Literal["persian", "gregory"]] = Field(None, description="Calendar display for Persian: persian or gregory")
 
 
 class LoginRequest(BaseModel):
@@ -75,6 +79,7 @@ class LoginRequest(BaseModel):
     )
     
     email: EmailStr = Field(..., description="User email address")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Preferred interface language: en or fa")
     password: str = Field(..., description="User password")
     
     @field_validator("email")
@@ -96,6 +101,7 @@ class ResendVerificationRequest(BaseModel):
     )
 
     email: EmailStr = Field(..., description="User email address")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Preferred interface language: en or fa")
 
     @field_validator("email")
     @classmethod
@@ -116,6 +122,7 @@ class ResetPasswordRequest(BaseModel):
     )
     
     email: EmailStr = Field(..., description="User email address")
+    language: Optional[Literal["en", "fa"]] = Field(None, description="Preferred interface language: en or fa")
     
     @field_validator("email")
     @classmethod

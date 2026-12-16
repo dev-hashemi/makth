@@ -5,6 +5,8 @@ export interface UserPreferencesResponse {
   accent: string;
   fontStyle: string;
   fontSize: string;
+  language?: 'en' | 'fa';
+  calendar?: 'persian' | 'gregory';
 }
 
 export interface UserResponse {

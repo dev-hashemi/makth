@@ -3,7 +3,10 @@ import json
 import re
 from typing import Optional
 
+from beanie import PydanticObjectId
+
 from app.ai.integrations.base import LLMClient
+from app.auth.db.models import User
 from app.core.logging import get_logger
 from app.journals.db.models import Journal
 from app.journals.db.repository import JournalRepository
@@ -98,10 +101,12 @@ class UserModelUpdater:
 
         journal_text = self._format_journals_for_prompt(journals)
         current_model_json = user_model.model_dump_json(indent=2)
+        interface_language = await self._resolve_interface_language(user_id)
 
         prompt = USER_MODEL_UPDATE_PROMPT.format(
             current_model=current_model_json,
             journal_entries=journal_text,
+            interface_language=interface_language,
         )
 
         logger.info("user_model_calling_llm", user_id=user_id, journal_count=len(journals))
@@ -150,6 +155,16 @@ class UserModelUpdater:
                 f"{j.content_text}\n"
             )
         return "\n---\n".join(parts)
+
+    async def _resolve_interface_language(self, user_id: str) -> str:
+        try:
+            obj_id = PydanticObjectId(user_id)
+            user = await User.find_one({"_id": obj_id})
+            if user and user.preferences and user.preferences.language == "fa":
+                return "Persian (فارسی)"
+        except Exception:
+            pass
+        return "English"
 
     def _verify_and_filter_patterns(
         self,

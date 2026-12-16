@@ -6,7 +6,7 @@
 ┌─────────────────────────────────────────────────────────────┐
 │                         Frontend                            │
 │  React + TypeScript + Vite + Tailwind CSS + TanStack Query  │
-│  - Context API for auth & theme state                       │
+│  - Context API for auth & theme/locale state (`en` / `fa` RTL)│
 │  - Custom hooks + useRouter (URL query params + popstate)   │
 │  - Single-page app (conditional views, no react-router)     │
 │  - Local-first editor: Yjs + y-indexeddb + Tiptap           │
@@ -84,7 +84,7 @@ App (root)
 │   └── EmailVerificationPage
 └── Authenticated App (when logged in)
     ├── ShellProvider (quiet writing chrome state + before-leave save flush)
-    └── AppShell (220px left rail >=900px, bottom bar <900px via useIsDesktop)
+    └── AppShell (220px start-edge rail >=900px, bottom bar <900px via useIsDesktop)
         ├── JournalView (activeView === 'journal')
         │   ├── JournalTimeline (month-grouped one-line rows, faint dates, icon search + sort, first-run Bring your notes)
         │   └── JournalPage (Tiptap + Yjs quiet editor, Conversations about this entry, AnchoredChatPanel)

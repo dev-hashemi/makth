@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlaskConical, X } from 'lucide-react';
 
 interface AlphaWarningModalProps {
@@ -10,6 +11,8 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
   isOpen,
   onDismiss,
 }) => {
+  const { t } = useTranslation();
+
   if (!isOpen) return null;
 
   return (
@@ -19,8 +22,8 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
         <button
           type="button"
           onClick={onDismiss}
-          className="absolute top-4 right-4 p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink transition-colors"
-          aria-label="Close"
+          className="absolute top-4 end-4 p-1.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink transition-colors"
+          aria-label={t('Close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -31,18 +34,20 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
           </div>
           <div>
             <h3 id="alpha-modal-title" className="text-lg font-semibold text-ink m-0">
-              Welcome to the Alpha
+              {t('Welcome to the Alpha')}
             </h3>
-            <span className="text-[11px] font-medium text-brand-text bg-panel border border-line px-2 py-0.5 rounded-full uppercase tracking-wider inline-block mt-1">Alpha</span>
+            <span className="text-[11px] font-medium text-brand-text bg-panel border border-line px-2 py-0.5 rounded-full uppercase tracking-wider inline-block mt-1">
+              {t('Alpha')}
+            </span>
           </div>
         </div>
 
         <div className="space-y-3 text-sm text-muted-ink leading-relaxed">
           <p className="m-0">
-            You&apos;re using an early version of <strong className="text-ink">makth</strong>. Things are still taking shape — you may run into bugs, rough edges, or missing features.
+            {t("You're using an early version of makth. Things are still taking shape — you may run into bugs, rough edges, or missing features.")}
           </p>
           <p className="m-0">
-            Your feedback is incredibly valuable. If something doesn&apos;t work as expected, or if you have ideas for improvement, please let us know.
+            {t("Your feedback is incredibly valuable. If something doesn't work as expected, or if you have ideas for improvement, please let us know.")}
           </p>
         </div>
 
@@ -51,7 +56,7 @@ export const AlphaWarningModal: React.FC<AlphaWarningModalProps> = ({
           onClick={onDismiss}
           className="btn-primary w-full mt-6 py-2.5 px-4 font-medium"
         >
-          Got it
+          {t('Got it')}
         </button>
       </div>
     </div>

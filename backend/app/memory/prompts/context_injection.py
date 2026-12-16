@@ -29,7 +29,7 @@ def format_user_model_json(user_model: Optional[UserModel]) -> str:
     if user_model.conversationGuidelines:
         data["conversationGuidelines"] = user_model.conversationGuidelines
 
-    return f"--- user_model ---\n{json.dumps(data, indent=2)}"
+    return f"--- user_model ---\n{json.dumps(data, indent=2, ensure_ascii=False)}"
 
 
 def format_journal_entries_json(entries: list[Journal]) -> str:

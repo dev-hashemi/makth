@@ -35,6 +35,7 @@ async def chat_stream(
             source_title=payload.source_title,
             source_quote=payload.source_quote,
             source_date=payload.source_date,
+            interface_language=current_user.preferences.language if current_user.preferences else "en",
         ),
         media_type="text/event-stream",
         headers={

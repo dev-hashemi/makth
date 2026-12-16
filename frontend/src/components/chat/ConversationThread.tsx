@@ -1,5 +1,6 @@
 import { api } from '@utils/api';
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowUp, Square, AlertCircle, ChevronDown } from 'lucide-react';
 import { WaitMark } from '@components/common';
 import { useChatScroll } from '@hooks/useChatScroll';
@@ -40,7 +41,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   connectionState,
   error,
   isClosingFlow = false,
-  emptyPrompt = 'Write a note or question about this passage.',
+  emptyPrompt,
   onSendMessage,
   onSendEdit,
   onStopStreaming,
@@ -50,6 +51,8 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
   onDismissClosing,
   onOpenSourceEntry,
 }) => {
+  const { t } = useTranslation();
+  const resolvedEmptyPrompt = emptyPrompt ?? t('Write a note or question about this passage.');
   const [pause, setPause] = useState<'offer' | 'rest'>();
   const hasConversation = !!anchor || messages.length > 0;
   useEffect(() => {
@@ -146,7 +149,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
       await onSaveTakeaway(trimmed);
       setKeepText('');
     } catch (err: any) {
-      setKeepError(err?.message || 'Could not save entry');
+      setKeepError(err?.message || t('Could not save entry'));
     } finally {
       setSavingKeep(false);
     }
@@ -159,13 +162,13 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
     <div className="flex-1 min-h-0 flex flex-col">
       {pause && (
         <aside className="px-5 py-3 text-sm text-muted-ink border-b border-line">
-          {pause === 'offer' ? 'Want to pause for a moment?' : 'Take a moment to notice something around you.'}
+          {pause === 'offer' ? t('Want to pause for a moment?') : t('Take a moment to notice something around you.')}
           <div className="flex gap-4">
             {pause === 'offer' && <button className="min-h-11" onClick={() => {
               if (isStreaming) onStopStreaming();
               setPause('rest');
-            }}>Pause</button>}
-            <button className="min-h-11" onClick={() => setPause(undefined)}>Continue</button>
+            }}>{t('Pause')}</button>}
+            <button className="min-h-11" onClick={() => setPause(undefined)}>{t('Continue')}</button>
           </div>
         </aside>
       )}
@@ -175,7 +178,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
       >
         {isLoadingHistory ? (
           <div className="min-h-[200px] flex items-center justify-center">
-            <WaitMark size={22} label="Loading conversation..." />
+            <WaitMark size={22} label={t('Loading conversation...')} />
           </div>
         ) : (
           <>
@@ -184,10 +187,10 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[12px] font-medium text-brand-text">
                     {anchor.source_date
-                      ? `You wrote, ${anchor.source_date}`
+                      ? t('echo.wrote', { date: anchor.source_date })
                       : anchor.context_type === 'discoveries'
-                        ? 'Pattern'
-                        : 'From this entry'}
+                        ? t('Pattern')
+                        : t('From this entry')}
                   </span>
                   {anchor.linked_entry_id && onOpenSourceEntry && (
                     <button
@@ -195,13 +198,13 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                       onClick={() => onOpenSourceEntry(anchor.linked_entry_id!)}
                       className="bg-transparent border-0 p-0 text-[12px] text-muted-ink hover:text-ink underline cursor-pointer"
                     >
-                      Open entry
+                      {t('Open entry')}
                     </button>
                   )}
                 </div>
                 <p
-                  className="m-0 text-[15px] leading-[1.6] text-ink line-clamp-4"
-                  style={{ fontFamily: 'var(--font-write)', unicodeBidi: 'plaintext' }}
+                  className="m-0 text-[15px] leading-[var(--lh-ui,1.6)] text-ink line-clamp-4 bidi-plaintext"
+                  style={{ fontFamily: 'var(--font-write)' }}
                 >
                   {anchor.source_quote || anchor.source_title}
                 </p>
@@ -210,7 +213,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
 
             {messages.length === 0 ? (
               <div className="py-8">
-                <p className="text-[14px] text-muted-ink m-0 leading-[1.6]">{emptyPrompt}</p>
+                <p className="text-[14px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">{resolvedEmptyPrompt}</p>
               </div>
             ) : (
               <ChatMessageList
@@ -234,7 +237,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
 
             {reachedSoftLimit && (
               <p className="text-[13px] text-muted-ink mt-4 mb-0">
-                This might be a good place to stop.
+                {t('This might be a good place to stop.')}
               </p>
             )}
           </>
@@ -244,15 +247,15 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
       {isClosingFlow ? (
         <div className="shrink-0 border-t border-line px-5 py-4 space-y-3">
           <label htmlFor="chat-keep-reflection" className="block text-[13px] font-medium text-ink">
-            Anything you want to keep?
+            {t('Anything you want to keep?')}
           </label>
           <textarea
             id="chat-keep-reflection"
             rows={3}
             value={keepText}
             onChange={(e) => setKeepText(e.target.value)}
-            placeholder="Write a brief follow-up note in your own words..."
-            className="input-field w-full min-h-[84px] resize-none px-3 py-2 text-[15px] leading-[1.5] placeholder:text-muted-ink"
+            placeholder={t('Write a brief follow-up note in your own words...')}
+            className="input-field w-full min-h-[84px] resize-none px-3 py-2 text-[15px] leading-[var(--lh-ui,1.5)] placeholder:text-muted-ink bidi-plaintext"
             autoFocus
           />
           {keepError && (
@@ -267,7 +270,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
               disabled={!keepText.trim() || savingKeep}
               className="btn-primary min-h-[40px] px-4 text-[14px] font-medium disabled:opacity-45 cursor-pointer"
             >
-              {savingKeep ? 'Saving…' : 'Save as an entry'}
+              {savingKeep ? t('Saving…') : t('Save as an entry')}
             </button>
             {onDismissClosing && (
               <button
@@ -275,7 +278,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 onClick={onDismissClosing}
                 className="bg-transparent border-0 p-2 min-h-[40px] text-[14px] text-muted-ink hover:text-ink transition-colors cursor-pointer"
               >
-                Close without saving
+                {t('Close without saving')}
               </button>
             )}
           </div>
@@ -288,7 +291,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 type="button"
                 onClick={scrollToBottom}
                 className="w-8 h-8 rounded-full btn-primary transition-all flex items-center justify-center cursor-pointer"
-                title="Scroll to bottom"
+                title={t('Scroll to bottom')}
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
@@ -296,7 +299,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
           )}
 
           {error && failedContent && (
-            <p className="max-h-24 overflow-y-auto break-words text-sm text-muted-ink">Unsent: {failedContent}</p>
+            <p className="max-h-24 overflow-y-auto break-words text-sm text-muted-ink">{t('Unsent:')} {failedContent}</p>
           )}
           {error && (
             <div className="mb-2 flex items-center gap-2 text-danger text-xs">
@@ -308,7 +311,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                   onClick={onRetry}
                   className="bg-transparent border-0 p-0 text-xs text-brand-text underline cursor-pointer"
                 >
-                  Retry
+                  {t('Retry')}
                 </button>
               )}
             </div>
@@ -323,19 +326,19 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
               onKeyDown={handleKeyDown}
               placeholder={
                 connectionState === 'connected'
-                  ? 'Type a message...'
+                  ? t('Type a message...')
                   : connectionState === 'failed'
-                    ? 'Connection lost'
-                    : 'Disconnected'
+                    ? t('Connection lost')
+                    : t('Disconnected')
               }
               disabled={!!editingId || connectionState !== 'connected'}
-              className="input-field flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme"
+              className="input-field flex-1 min-h-[44px] resize-none px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-muted-ink scrollbar-theme bidi-plaintext"
             />
             {isStreaming ? (
               <button
                 type="button"
                 onClick={onStopStreaming}
-                aria-label="Stop"
+                aria-label={t('Stop')}
                 className="w-[44px] h-[44px] rounded-control flex items-center justify-center shrink-0 text-danger hover:bg-paper/60 bg-transparent border-0 transition-colors cursor-pointer"
               >
                 <Square className="w-4 h-4" strokeWidth={1.75} />
@@ -345,7 +348,7 @@ export const ConversationThread: React.FC<ConversationThreadProps> = ({
                 type="button"
                 onClick={handleSend}
                 disabled={!!editingId || !input.trim() || connectionState !== 'connected'}
-                aria-label="Send"
+                aria-label={t('Send')}
                 className="w-[44px] h-[44px] rounded-control flex items-center justify-center shrink-0 text-ink hover:bg-paper/60 bg-transparent border-0 transition-colors cursor-pointer disabled:text-muted-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
               >
                 <ArrowUp className="w-5 h-5" strokeWidth={1.75} />

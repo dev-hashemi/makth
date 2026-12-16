@@ -43,6 +43,7 @@ class ChatFacade:
         source_title: Optional[str] = None,
         source_quote: Optional[str] = None,
         source_date: Optional[str] = None,
+        interface_language: str = "en",
     ) -> AsyncGenerator[str, None]:
         """Stream AI chat response as SSE events.
 
@@ -183,7 +184,10 @@ class ChatFacade:
 
         try:
             system_prompt = await self._chat_service.build_system_prompt(
-                user_id, history=running_history, anchor=anchor,
+                user_id,
+                history=running_history,
+                anchor=anchor,
+                interface_language=interface_language,
             )
             async for token in self._chat_service.chat_stream(
                 system_prompt=system_prompt,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { WaitMark } from '@components/common';
 import { AuthShell } from './AuthShell';
 
@@ -19,6 +20,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
   onNavigateToLogin,
   onBack,
 }) => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<VerificationStatus>('verifying');
   const [email, setEmail] = useState('');
   const [isResending, setIsResending] = useState(false);
@@ -36,10 +38,10 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         setStatus('expired');
       } else {
         setStatus('error');
-        setError(err.message || 'Verification failed');
+        setError(err.message || t('Verification failed'));
       }
     }
-  }, [onVerifyEmail]);
+  }, [onVerifyEmail, t]);
 
   useEffect(() => {
     if (verificationToken && !verifiedRef.current) {
@@ -53,7 +55,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
     setError('');
 
     if (!email || !email.includes('@')) {
-      setError('Please enter a valid email address');
+      setError(t('Please enter a valid email address'));
       return;
     }
 
@@ -62,7 +64,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
       await onResendVerification(email);
       setResendSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Failed to resend verification email');
+      setError(err.message || t('Failed to resend verification email'));
     } finally {
       setIsResending(false);
     }
@@ -74,9 +76,9 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         return (
           <>
             <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-              Verifying Your Email
+              {t('Verifying Your Email')}
             </h1>
-            <WaitMark size={24} label="Please wait while we verify your email address..." />
+            <WaitMark size={24} label={t('Please wait while we verify your email address...')} />
           </>
         );
 
@@ -84,17 +86,17 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         return (
           <>
             <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-              Email Verified
+              {t('Email Verified')}
             </h1>
-            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
-              Your email has been verified. You can now sign in to your account.
+            <p className="text-[15px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">
+              {t('Your email has been verified. You can now sign in to your account.')}
             </p>
             <button
               type="button"
               onClick={onNavigateToLogin}
               className="btn-primary w-full min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
             >
-              Sign In
+              {t('Sign In')}
             </button>
           </>
         );
@@ -103,28 +105,29 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         return (
           <>
             <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-              Link Expired
+              {t('Link Expired')}
             </h1>
-            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
-              This verification link has expired. Enter your email to request a new one.
+            <p className="text-[15px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">
+              {t('This verification link has expired. Enter your email to request a new one.')}
             </p>
 
             {resendSuccess ? (
               <p className="text-[14px] text-success m-0">
-                Verification email sent. Check your inbox.
+                {t('Verification email sent. Check your inbox.')}
               </p>
             ) : (
               <form onSubmit={handleResendVerification} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="email" className="text-[13px] font-medium text-ink">
-                    Email address
+                    {t('Email address')}
                   </label>
                   <input
                     id="email"
                     type="email"
+                    dir="ltr"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t('you@example.com')}
                     className="input-field w-full min-h-[44px]"
                     disabled={isResending}
                   />
@@ -144,10 +147,10 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
                   {isResending ? (
                     <>
                       <span className="w-4 h-4 border-2 border-paper border-t-transparent rounded-full animate-spin" />
-                      <span>Sending...</span>
+                      <span>{t('Sending...')}</span>
                     </>
                   ) : (
-                    <span>Resend verification</span>
+                    <span>{t('Resend verification')}</span>
                   )}
                 </button>
               </form>
@@ -158,7 +161,7 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
               onClick={onNavigateToLogin}
               className="self-start bg-transparent border-0 p-0 text-[14px] text-brand-text hover:underline cursor-pointer"
             >
-              Back to Sign In
+              {t('Back to Sign In')}
             </button>
           </>
         );
@@ -168,22 +171,22 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
         return (
           <>
             <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-              Verification Failed
+              {t('Verification Failed')}
             </h1>
-            <p className="text-[15px] text-muted-ink m-0 leading-[1.6]">
-              We couldn&apos;t verify your email address. The link may be invalid or has already been used.
+            <p className="text-[15px] text-muted-ink m-0 leading-[var(--lh-ui,1.6)]">
+              {t("We couldn't verify your email address. The link may be invalid or has already been used.")}
             </p>
             <button
               type="button"
               onClick={onNavigateToLogin}
               className="btn-primary w-full min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
             >
-              Back to Sign In
+              {t('Back to Sign In')}
             </button>
             <p className="text-[13px] text-muted-ink m-0">
-              Need help?{' '}
+              {t('Need help?')}{' '}
               <a href="mailto:support@innerpages.ir" className="text-brand-text hover:underline">
-                Contact support
+                {t('Contact support')}
               </a>
             </p>
           </>

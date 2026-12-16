@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ViewType } from '@/types';
 import { useShell } from '@/contexts/ShellContext';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
@@ -28,6 +29,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onToggleTheme,
   children,
 }) => {
+  const { t } = useTranslation();
   const isDesktop = useIsDesktop();
   const { isWriting } = useShell();
 
@@ -53,7 +55,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         fullWidth ? 'w-full my-6' : ''
       }`}
     >
-      <span>Write</span>
+      <span>{t('Write')}</span>
       <Mark
         size={14}
         bar1Color="var(--paper)"
@@ -76,7 +78,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             isRow ? 'px-0.5' : 'w-full'
           } ${active ? 'text-ink font-medium' : 'text-muted-ink hover:text-ink'}`}
         >
-          {label}
+          {t(label)}
         </button>
       );
     });
@@ -89,7 +91,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     >
       {isDesktop && (
         <nav
-          aria-label="Main"
+          aria-label={t('Main')}
           className="makth-chrome w-[220px] shrink-0 flex flex-col gap-1 px-6 py-7 border-e border-line bg-paper"
         >
           <Lockup size={24} />
@@ -101,7 +103,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={onToggleTheme}
             className="bg-transparent border-0 p-0 min-h-[44px] text-[15px] text-start text-muted-ink hover:text-ink transition-colors cursor-pointer"
           >
-            Light / dark
+            {t('Light / dark')}
           </button>
         </nav>
       )}
@@ -111,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {showMobileTabs && (
           <nav
-            aria-label="Main"
+            aria-label={t('Main')}
             className="flex items-center justify-between gap-3 px-5 pt-2.5 pb-[18px] border-t border-line bg-paper shrink-0"
           >
             <div className="flex items-center gap-[18px]">

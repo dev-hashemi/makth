@@ -5,7 +5,7 @@ from beanie import PydanticObjectId
 from beanie.odm.queries.update import UpdateResponse
 from pymongo.errors import PyMongoError, DuplicateKeyError
 
-from app.auth.db.models import User
+from app.auth.db.models import User, UserPreferences
 from app.core.exceptions import RepositoryException, DuplicateDocumentException
 from app.core.logging import get_logger
 from app.core.repository import repository_errors
@@ -24,6 +24,7 @@ class UserRepository:
         hashed_password: Optional[str] = None,
         google_id: Optional[str] = None,
         is_verified: bool = False,
+        language: str = "en",
     ) -> User:
         try:
             user = User(
@@ -31,6 +32,7 @@ class UserRepository:
                 hashed_password=hashed_password,
                 google_id=google_id,
                 is_verified=is_verified,
+                preferences=UserPreferences(language=language),
             )
             await user.insert()
             logger.info("user_created", user_id=str(user.id), email=email)

@@ -55,13 +55,14 @@ class AuthFacade:
         self.token_blacklist = token_blacklist
         self.config = config
 
-    async def register(self, email: str, password: str) -> User:
+    async def register(self, email: str, password: str, language: str = "en") -> User:
         """
         Register a new user.
 
         Args:
             email: User email address
             password: Plain text password
+            language: Preferred interface language ("en" or "fa")
 
         Returns:
             Created user
@@ -80,7 +81,7 @@ class AuthFacade:
 
             # Create user
             user = await self.repository.create(
-                email=email.lower(), hashed_password=hashed_password
+                email=email.lower(), hashed_password=hashed_password, language=language
             )
 
             if self.config.email_verification_required:
@@ -88,7 +89,7 @@ class AuthFacade:
                     user.id,
                     expires_in_hours=self.config.verification_token_expire_hours,
                 )
-                self.email_service.send_verification_email(email, token)
+                self.email_service.send_verification_email(email, token, language=language)
             else:
                 await self.repository.clear_verification_token(user.id)
 
@@ -417,12 +418,13 @@ class AuthFacade:
         logger.info("email_verified", user_id=str(user.id), email=user.email)
         return updated
 
-    async def resend_verification(self, email: str) -> None:
+    async def resend_verification(self, email: str, language: Optional[str] = None) -> None:
         """
         Resend verification email.
 
         Args:
             email: User email address
+            language: Optional preferred language override
 
         Raises:
             ValueError: If user not found or already verified
@@ -438,6 +440,7 @@ class AuthFacade:
             user.id,
             expires_in_hours=self.config.verification_token_expire_hours,
         )
-        self.email_service.send_verification_email(email, token)
+        effective_lang = language or (user.preferences.language if user.preferences else "en")
+        self.email_service.send_verification_email(email, token, language=effective_lang)
 
         logger.info("verification_resent", user_id=str(user.id), email=email)

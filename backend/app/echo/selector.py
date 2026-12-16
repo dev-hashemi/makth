@@ -109,18 +109,30 @@ def route(model: str, *, synthetic: bool = False, explain: bool = True) -> dict:
     return params
 
 
+def build_selector_prompt(*, explain: bool = True, language: str = "en") -> str:
+    """Return the Echo selector system prompt targeting the writer's interface language."""
+    if not explain:
+        return QUOTE_PROMPT
+    target = "natural, conversational Persian (فارسی)" if language == "fa" else "English"
+    return PROMPT.replace(
+        "in the writer's language",
+        f"in {target}; never translate quoted passages",
+    )
+
+
 async def select(
     prompt: str,
     reserve: Callable[[int], Awaitable[None]],
     *,
     synthetic: bool = False,
     explain: bool = True,
+    language: str = "en",
 ) -> str:
     """Validate the provider envelope and return a single choice or explicit null."""
     params = route(
         os.environ["ECHO_SELECTOR_MODEL"], synthetic=synthetic, explain=explain
     )
-    instruction = PROMPT if explain else QUOTE_PROMPT
+    instruction = build_selector_prompt(explain=explain, language=language)
     await reserve(
         len(prompt.encode())
         + len(instruction.encode())

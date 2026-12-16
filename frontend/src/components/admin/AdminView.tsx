@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import { useTranslation } from 'react-i18next';
+import {
   BarChart2,
   Users,
   Cpu,
@@ -11,11 +12,11 @@ import { UsersTab } from './UsersTab';
 import { LlmTab } from './LlmTab';
 
 export const AdminView: React.FC = () => {
+  const { t } = useTranslation();
   const [adminTab, setAdminTab] = useState<'overview' | 'users' | 'llm' | 'feedback'>('overview');
 
   return (
     <div className="max-w-4xl mx-auto p-4 pt-6 space-y-6">
-      {/* Admin Tabs */}
       <div className="flex gap-1 bg-base rounded-lg p-1 border border-default w-fit">
         <button
           onClick={() => setAdminTab('overview')}
@@ -24,7 +25,7 @@ export const AdminView: React.FC = () => {
           }`}
         >
           <BarChart2 className="w-4 h-4" />
-          Overview
+          <span>{t('Overview')}</span>
         </button>
         <button
           onClick={() => setAdminTab('users')}
@@ -33,7 +34,7 @@ export const AdminView: React.FC = () => {
           }`}
         >
           <Users className="w-4 h-4" />
-          Users
+          <span>{t('Users')}</span>
         </button>
         <button
           onClick={() => setAdminTab('llm')}
@@ -42,7 +43,7 @@ export const AdminView: React.FC = () => {
           }`}
         >
           <Cpu className="w-4 h-4" />
-          LLM Providers
+          <span>{t('LLM Providers')}</span>
         </button>
         <button
           onClick={() => setAdminTab('feedback')}
@@ -51,7 +52,7 @@ export const AdminView: React.FC = () => {
           }`}
         >
           <MessageSquare className="w-4 h-4" />
-          Feedback
+          <span>{t('Feedback')}</span>
         </button>
       </div>
 

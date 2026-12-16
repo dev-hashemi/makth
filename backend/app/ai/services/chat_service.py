@@ -36,6 +36,7 @@ class ChatService:
         user_id: str,
         history: list[dict] | None = None,
         anchor: Optional[dict[str, Optional[str]]] = None,
+        interface_language: str = "en",
     ) -> str:
         anchor_block: Optional[str] = None
         has_anchor = bool(
@@ -73,7 +74,11 @@ class ChatService:
             chat_history=history,
             include_user_model=not has_anchor,
         )
-        return format_system_prompt(context, anchor_block=anchor_block)
+        return format_system_prompt(
+            context,
+            anchor_block=anchor_block,
+            interface_language=interface_language,
+        )
 
     async def chat_stream(
         self,

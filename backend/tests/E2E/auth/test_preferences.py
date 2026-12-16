@@ -17,6 +17,8 @@ DEFAULT_PREFERENCES = {
     "accent": "amber",
     "fontStyle": "serif",
     "fontSize": "medium",
+    "language": "en",
+    "calendar": "persian",
     "echo": False,
     "echo_explanations": True,
 }
@@ -303,3 +305,33 @@ async def test_preferences_survive_login_logout(authenticated_client: AsyncClien
     # Assert: Preferences from previous update are still there
     assert response.status_code == 200
     assert response.json()["preferences"]["accent"] == "moss"
+
+
+@pytest.mark.asyncio
+async def test_update_language_and_calendar_preferences(authenticated_client: AsyncClient, test_user: dict):
+    """Test updating valid language and calendar preferences and rejecting invalid values."""
+    resp = await authenticated_client.put(
+        f"{AUTH_PREFIX}{AuthRoutes.PREFERENCES}",
+        json={"language": "fa", "calendar": "gregory"},
+    )
+    assert resp.status_code == 200
+    prefs = resp.json()["preferences"]
+    assert prefs["language"] == "fa"
+    assert prefs["calendar"] == "gregory"
+
+    db_user = await User.find_one(User.email == test_user["email"])
+    assert db_user is not None
+    assert db_user.preferences.language == "fa"
+    assert db_user.preferences.calendar == "gregory"
+
+    bad_lang = await authenticated_client.put(
+        f"{AUTH_PREFIX}{AuthRoutes.PREFERENCES}",
+        json={"language": "es"},
+    )
+    assert bad_lang.status_code == 422
+
+    bad_cal = await authenticated_client.put(
+        f"{AUTH_PREFIX}{AuthRoutes.PREFERENCES}",
+        json={"calendar": "lunar"},
+    )
+    assert bad_cal.status_code == 422

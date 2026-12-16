@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import i18n from '@/i18n';
 import { api, ApiError } from '@utils/api';
 import { journalResponseSchema } from '@/types/schemas';
 import { JOURNAL_TITLE_MAX_LENGTH, type JournalEntry } from '@/types';
@@ -65,7 +66,7 @@ export async function syncUnsyncedEntries(
       window.dispatchEvent(new CustomEvent('journal:synced', { detail: result }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && isCurrentAuthSession(session)) {
-        toast.error('Entry changed elsewhere. Your local draft is still on this device.', { id: 'journal-conflict-' + id });
+        toast.error(i18n.t('Entry changed elsewhere. Your local draft is still on this device.'), { id: 'journal-conflict-' + id });
       }
       console.warn('Journal sync deferred');
     } finally {

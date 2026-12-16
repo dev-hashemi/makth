@@ -1,7 +1,9 @@
 import { parseHashTags, journalSearch } from '@utils/tagUtils';
 import { features } from '@/config/features';
 import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
+import { formatCompactDate } from '@utils/localeFormat';
 import { ViewType, JournalEntry, isValidView } from '@/types';
 import { useAuth } from './contexts/AuthContext';
 import { useJournalEntries } from '@hooks/useJournalEntries';
@@ -24,9 +26,10 @@ import { useFeedbackTriggers } from '@hooks/useFeedbackTriggers';
 import { useBackgroundSync } from '@hooks/useBackgroundSync';
 
 const AppInner: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   useBackendHealth();
-  const { mode, fontSize, resolvedMode,
+  const { mode, fontSize, language, calendar, resolvedMode,
     setMode, setFontSize, syncFromRemote } = useTheme();
   const { runBeforeLeave } = useShell();
   
@@ -144,9 +147,7 @@ const AppInner: React.FC = () => {
     hasEditedEntry.current = true;
     sessionEntryCount.current += 1;
     const created = await addEntry({
-      date: created_at
-        ? new Date(created_at).toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-        : new Date().toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+      date: formatCompactDate(created_at ?? new Date(), language, calendar, true),
       title,
       tags,
       content,
@@ -158,9 +159,9 @@ const AppInner: React.FC = () => {
   };
 
   const handleSaveTakeawayEntry = async (text: string, sourceTitle: string) => {
-    const title = text.split('\n')[0].trim().slice(0, 80) || 'Follow-up: ' + sourceTitle;
+    const title = text.split('\n')[0].trim().slice(0, 80) || `${t('Follow-up')}: ${sourceTitle}`;
     await handleSaveNewEntry(title, text, parseHashTags(text));
-    toast.success('Saved as a new entry');
+    toast.success(t('Saved as a new entry'));
   };
 
   const handleDeleteEntry = async (id: number | string) => {
@@ -169,7 +170,7 @@ const AppInner: React.FC = () => {
       return true;
     } catch (error) {
       console.error('Failed to delete entry:', error);
-      setDeleteError('Failed to delete journal entry. Please try again.');
+      setDeleteError(t('Failed to delete journal entry. Please try again.'));
       return false;
     }
   };
@@ -198,7 +199,7 @@ const AppInner: React.FC = () => {
         className="min-h-screen flex items-center justify-center"
         style={{ background: 'var(--paper, #F5F0E6)' }}
       >
-        <WaitMark size={24} label="Loading..." />
+        <WaitMark size={24} label={t('Loading...')} />
       </div>
     );
   }
@@ -249,7 +250,7 @@ const AppInner: React.FC = () => {
             <div key={screenKey} className="flex-1 min-h-0 flex flex-col makth-fade-in">
               {activeView === 'journal' && loading && entries.length === 0 && !searchQuery ? (
                 <div className="flex-1 flex items-center justify-center min-h-[400px]">
-                  <WaitMark size={24} label="Loading journals..." />
+                  <WaitMark size={24} label={t('Loading journals...')} />
                 </div>
               ) : activeView === 'journal' ? (
                 <JournalView
@@ -309,24 +310,24 @@ const AppInner: React.FC = () => {
                       type="button"
                       onClick={() => updateNavigationState({ activeView: 'settings' })}
                       className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
-                      aria-label="Back to settings"
+                      aria-label={t('Back to settings')}
                     >
-                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                      <ChevronLeft className="w-5 h-5 rtl:rotate-180" strokeWidth={1.75} />
                     </button>
-                    <h1 className="text-[20px] font-medium text-ink">Admin</h1>
+                    <h1 className="text-[20px] font-medium text-ink">{t('Admin')}</h1>
                   </header>
                   {user?.role === 'admin' ? (
                     <Suspense fallback={
                       <div className="flex items-center justify-center min-h-[400px]">
-                        <WaitMark size={24} label="Loading admin panel..." />
+                        <WaitMark size={24} label={t('Loading admin panel...')} />
                       </div>
                     }>
                       <AdminView />
                     </Suspense>
                   ) : (
                     <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
-                      <p className="text-danger font-bold text-xl">Access Denied</p>
-                      <p className="text-muted-ink">Administrator privileges required to view this page.</p>
+                      <p className="text-danger font-bold text-xl">{t('Access Denied')}</p>
+                      <p className="text-muted-ink">{t('Administrator privileges required to view this page.')}</p>
                     </div>
                   )}
                 </div>
@@ -339,9 +340,9 @@ const AppInner: React.FC = () => {
                       type="button"
                       onClick={() => updateNavigationState({ activeView: 'settings' })}
                       className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink hover:bg-panel transition-colors"
-                      aria-label="Back to settings"
+                      aria-label={t('Back to settings')}
                     >
-                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                      <ChevronLeft className="w-5 h-5 rtl:rotate-180" strokeWidth={1.75} />
                     </button>
                   </header>
                   <FullSurvey onClose={() => updateNavigationState({ activeView: 'journal' })} sessionEntryCount={sessionEntryCount.current} />
@@ -392,9 +393,9 @@ const AppInner: React.FC = () => {
 
       <ConfirmModal
         isOpen={deleteError !== null}
-        title="Error"
+        title={t('Error')}
         message={deleteError || ''}
-        confirmLabel="OK"
+        confirmLabel={t('OK')}
         onConfirm={() => setDeleteError(null)}
       />
     </>

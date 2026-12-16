@@ -11,6 +11,8 @@ class UserPreferencesResponse(BaseModel):
     accent: str = Field(..., description="Accent color")
     fontStyle: str = Field(..., description="Font style: serif, sans, or mono")
     fontSize: str = Field(..., description="Font size: small, medium, large, or x-large")
+    language: str = Field(default="en", description="Interface language: en or fa")
+    calendar: str = Field(default="persian", description="Calendar display for Persian: persian or gregory")
 
 
 class UserResponse(BaseModel):
@@ -51,7 +53,9 @@ class UserResponse(BaseModel):
                 mode=user.preferences.mode,
                 accent=user.preferences.accent,
                 fontStyle=user.preferences.fontStyle,
-                fontSize=user.preferences.fontSize
+                fontSize=user.preferences.fontSize,
+                language=user.preferences.language,
+                calendar=user.preferences.calendar,
             )
         return cls(
             id=str(user.id),

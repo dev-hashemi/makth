@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BubbleMenuPlugin } from '@tiptap/extension-bubble-menu';
 import type { Editor } from '@tiptap/core';
 import {
@@ -23,6 +24,7 @@ interface EditorBubbleMenuProps {
 }
 
 export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) => {
+  const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isEditingLink, setIsEditingLink] = useState(false);
@@ -87,7 +89,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
     <div
       ref={menuRef}
       data-quiet-safe="true"
-      className="absolute top-0 left-0 flex items-center gap-0.5 rounded-menu border border-line bg-panel p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition-opacity z-50 pointer-events-auto"
+      className="absolute top-0 start-0 flex items-center gap-0.5 rounded-menu border border-line bg-panel p-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition-opacity z-50 pointer-events-auto"
       style={{ visibility: 'hidden' }}
     >
       {isEditingLink ? (
@@ -109,13 +111,14 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 handleCancelLink();
               }
             }}
-            placeholder="Paste URL (e.g. https://...)"
+            placeholder={t('Paste URL (e.g. https://...)')}
+            dir="ltr"
             className="w-48 px-2 py-1 text-xs rounded-control bg-paper border border-control text-ink"
           />
           <button
             type="submit"
             className="p-1 rounded-control text-success hover:bg-paper/60"
-            title="Apply Link"
+            title={t('Apply Link')}
           >
             <Check className="h-3.5 w-3.5" />
           </button>
@@ -123,7 +126,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
             type="button"
             onClick={handleCancelLink}
             className="p-1 rounded-control text-muted-ink hover:bg-paper/60"
-            title="Cancel"
+            title={t('Cancel')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -142,7 +145,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Bold (Ctrl+B)"
+            title={t('Bold (Ctrl+B)')}
           >
             <Bold className="h-4 w-4" />
           </button>
@@ -159,7 +162,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Italic (Ctrl+I)"
+            title={t('Italic (Ctrl+I)')}
           >
             <Italic className="h-4 w-4" />
           </button>
@@ -176,7 +179,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Strikethrough (Ctrl+Shift+X)"
+            title={t('Strikethrough (Ctrl+Shift+X)')}
           >
             <Strikethrough className="h-4 w-4" />
           </button>
@@ -193,7 +196,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Inline Code"
+            title={t('Inline Code')}
           >
             <Code className="h-4 w-4" />
           </button>
@@ -214,7 +217,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title={editor.isActive('link') ? 'Remove Link' : 'Add Link'}
+            title={editor.isActive('link') ? t('Remove Link') : t('Add Link')}
           >
             {editor.isActive('link') ? <Unlink className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
           </button>
@@ -233,7 +236,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Heading 1 (# )"
+            title={t('Heading 1 (# )')}
           >
             <Heading1 className="h-4 w-4" />
           </button>
@@ -250,7 +253,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Heading 2 (## )"
+            title={t('Heading 2 (## )')}
           >
             <Heading2 className="h-4 w-4" />
           </button>
@@ -267,7 +270,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Quote (> )"
+            title={t('Quote (> )')}
           >
             <Quote className="h-4 w-4" />
           </button>
@@ -286,7 +289,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Bullet List (- )"
+            title={t('Bullet List (- )')}
           >
             <List className="h-4 w-4" />
           </button>
@@ -303,7 +306,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
                 ? 'bg-primary/15 text-primary dark:bg-primary/25 font-semibold'
                 : 'text-secondary hover:bg-muted/50 hover:text-main'
             }`}
-            title="Numbered List (1. )"
+            title={t('Numbered List (1. )')}
           >
             <ListOrdered className="h-4 w-4" />
           </button>
@@ -318,7 +321,7 @@ export const EditorBubbleMenu: React.FC<EditorBubbleMenuProps> = ({ editor }) =>
               editor.chain().unsetAllMarks().clearNodes().focus().run();
             }}
             className="rounded-lg p-1.5 transition-colors text-secondary hover:bg-red-500/10 hover:text-red-500 dark:hover:bg-red-400/20"
-            title="Clear Formatting"
+            title={t('Clear Formatting')}
           >
             <RemoveFormatting className="h-4 w-4" />
           </button>

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Send, Clock, HelpCircle, EyeOff, Frown } from 'lucide-react';
 import { api } from '@/utils/api';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 
 interface ShortSurveyProps {
   trigger: 'session_nudge' | 'exit_intent';
@@ -9,6 +12,9 @@ interface ShortSurveyProps {
 }
 
 export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sessionEntryCount = 0 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -53,15 +59,15 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
           <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-accent/10 flex items-center justify-center">
             <Send className="w-5 h-5 text-accent" />
           </div>
-          <h3 className="text-base font-bold text-primary mb-1">Thanks!</h3>
+          <h3 className="text-base font-bold text-primary mb-1">{t('Thanks!')}</h3>
           <p className="text-sm text-secondary mb-3">
-            Want to share more? Tap 'Send feedback' anytime in Settings.
+            {t("Want to share more? Tap 'Send feedback' anytime in Settings.")}
           </p>
           <button
             onClick={onClose}
             className="px-4 py-1.5 rounded-lg btn-primary font-medium text-sm transition-all"
           >
-            Got it
+            {t('Got it')}
           </button>
         </div>
       </div>
@@ -72,9 +78,10 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
       <div className="card p-5 max-w-sm w-full shadow-xl">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-bold text-primary">Quick feedback</h3>
+          <h3 className="text-base font-bold text-primary">{t('Quick feedback')}</h3>
           <button
             onClick={handleDismiss}
+            aria-label={t('Close')}
             className="p-1 text-muted hover:text-primary rounded-lg hover:bg-hover transition-all"
           >
             <X className="w-4 h-4" />
@@ -82,11 +89,10 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
         </div>
 
         <div className="space-y-4">
-          {/* Q1: overall_feel */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-primary">How's it going so far?</p>
+            <p className="text-sm font-medium text-primary">{t("How's it going so far?")}</p>
             <div className="flex items-center gap-1 justify-center">
-              <span className="text-[10px] text-muted w-10 text-right leading-tight">Poor</span>
+              <span className="text-[10px] text-muted w-10 text-end leading-tight">{t('Poor')}</span>
               {[1, 2, 3, 4, 5].map(n => {
                 const labels = ['', 'Poor', 'Okay', 'Good', 'Great', 'Excellent'];
                 return (
@@ -99,21 +105,22 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
                         : 'border-default text-secondary hover:border-hover hover:bg-hover'
                     }`}
                   >
-                    <span className={`text-sm font-bold ${answers.overall_feel === n ? 'text-accent' : ''}`}>{n}</span>
+                    <span className={`text-sm font-bold ${answers.overall_feel === n ? 'text-accent' : ''}`}>
+                      {formatNumber(n, language)}
+                    </span>
                     <span className={`text-[8px] leading-tight ${answers.overall_feel === n ? 'text-accent' : 'text-muted'}`}>
-                      {labels[n]}
+                      {t(labels[n])}
                     </span>
                   </button>
                 );
               })}
-              <span className="text-[10px] text-muted w-10 leading-tight">Great</span>
+              <span className="text-[10px] text-muted w-10 leading-tight">{t('Great')}</span>
             </div>
           </div>
 
-          {/* Q2: journaling_blocker (exit_intent only) */}
           {trigger === 'exit_intent' && (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-primary">What stopped you from writing more today?</p>
+              <p className="text-sm font-medium text-primary">{t('What stopped you from writing more today?')}</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
                   { value: 'No time', label: 'No time', icon: Clock },
@@ -135,7 +142,7 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
                     >
                       <Icon className={`w-5 h-5 ${isSelected ? 'text-accent' : 'text-muted'}`} />
                       <span className={`text-[10px] leading-tight ${isSelected ? 'text-accent font-medium' : ''}`}>
-                        {opt.label}
+                        {t(opt.label)}
                       </span>
                     </button>
                   );
@@ -144,14 +151,13 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
             </div>
           )}
 
-          {/* Q3: open_note */}
           <div className="space-y-1">
-            <p className="text-sm font-medium text-primary mb-0.5">Anything you want to tell us?</p>
+            <p className="text-sm font-medium text-primary mb-0.5">{t('Anything you want to tell us?')}</p>
             <textarea
               value={(answers.open_note as string) || ''}
               onChange={e => setAnswer('open_note', e.target.value)}
-              placeholder="Optional..."
-              className="w-full px-3 py-2 rounded-lg border border-default bg-surface text-primary text-sm focus:border-accent min-h-[50px]"
+              placeholder={t('Optional...')}
+              className="w-full px-3 py-2 rounded-lg border border-default bg-surface text-primary text-sm focus:border-accent min-h-[50px] bidi-plaintext"
             />
           </div>
         </div>
@@ -161,14 +167,14 @@ export const ShortSurvey: React.FC<ShortSurveyProps> = ({ trigger, onClose, sess
             onClick={handleDismiss}
             className="flex-1 py-2 rounded-lg border border-default text-sm text-secondary hover:text-primary hover:bg-hover transition-all"
           >
-            Skip
+            {t('Skip')}
           </button>
           <button
             onClick={handleSubmit}
             disabled={submitting}
             className="flex-1 py-2 rounded-lg btn-primary text-sm font-medium transition-all disabled:opacity-50"
           >
-            {submitting ? 'Sending...' : 'Send'}
+            {submitting ? t('Sending...') : t('Send')}
           </button>
         </div>
       </div>

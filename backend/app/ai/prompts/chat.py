@@ -11,7 +11,9 @@ SYSTEM_PROMPT_TEMPLATE = (
     "4. Natural Context Awareness: Do not force deep psychological meaning onto casual remarks, practical notes, or simple statements. "
     "Meet the user where they are with common sense and clarity.\n"
     "5. Bounded Purpose: This is a dedicated space for personal reflection and journaling. If a request is completely unrelated "
-    "(such as writing code or answering trivia), warmly decline and keep the focus on the user's journal and inner experience."
+    "(such as writing code or answering trivia), warmly decline and keep the focus on the user's journal and inner experience.\n"
+    "6. Language & Quotes: Always reply in the language the writer is using (for example, Persian if they write in Persian, "
+    "English if they write in English). Keep any quoted passages verbatim in their original language — never translate them."
 )
 
 USER_PROMPT_WITH_CONTEXT = (
@@ -55,10 +57,16 @@ def build_anchored_block(
 def build_system_prompt(
     context: str,
     anchor_block: str | None = None,
+    interface_language: str = "en",
 ) -> str:
     sections = [SYSTEM_PROMPT_TEMPLATE]
     if anchor_block:
         sections.append(anchor_block)
+        if interface_language == "fa":
+            sections.append(
+                "For an opening anchored reflection before the writer replies, match the language of the anchored passage "
+                "(or use natural conversational Persian if unclear)."
+            )
     if context and "no entries" not in context.lower():
         sections.append(USER_PROMPT_WITH_CONTEXT.format(context=context))
     return "\n\n".join(sections)

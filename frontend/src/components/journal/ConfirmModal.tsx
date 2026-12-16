@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -15,12 +16,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'default',
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useTranslation();
+  const resolvedConfirmLabel = confirmLabel ?? t('Confirm');
+  const resolvedCancelLabel = cancelLabel ?? t('Cancel');
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -87,7 +91,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               onClick={onCancel}
               className="min-h-[44px] px-2 text-[15px] text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer transition-colors"
             >
-              {cancelLabel}
+              {resolvedCancelLabel}
             </button>
           )}
           <button
@@ -95,7 +99,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onConfirm}
             className={`text-[15px] cursor-pointer ${confirmClass}`}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </button>
         </div>
       </div>

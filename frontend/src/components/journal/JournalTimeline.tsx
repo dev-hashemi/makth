@@ -1,11 +1,14 @@
 import { tagPrefix } from '@utils/tagUtils';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search, CloudOff } from 'lucide-react';
 import { JournalEntry } from '@/types';
 import { features } from '@/config/features';
 import { Mark, WaitMark } from '@components/common';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
+import { findNormalizedHighlightRanges } from '@utils/searchNormalize';
 import { getUnsyncedEntriesSnapshot, subscribeUnsyncedChanges } from '@utils/offlineStorage';
-import { detectRTL, detectLineDirection } from '@utils/textDirection';
 import { getEntryDateParts } from './dateUtils';
 
 type SortOption = 'date-desc' | 'date-asc';
@@ -26,26 +29,26 @@ interface JournalTimelineProps {
   onLoadMore: () => void;
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function highlightText(text: string, query: string): React.ReactNode {
   const trimmed = query.trim();
   if (!trimmed || !text) return text;
-  const regex = new RegExp(`(${escapeRegExp(trimmed)})`, 'ig');
-  const parts = text.split(regex);
-  if (parts.length === 1) return text;
-  const lowerQuery = trimmed.toLowerCase();
-  return parts.map((part, idx) =>
-    part.toLowerCase() === lowerQuery ? <mark key={idx}>{part}</mark> : part
-  );
+  const ranges = findNormalizedHighlightRanges(text, trimmed);
+  if (ranges.length === 0) return text;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  ranges.forEach(([start, end], idx) => {
+    if (start > cursor) nodes.push(text.slice(cursor, start));
+    nodes.push(<mark key={idx}>{text.slice(start, end)}</mark>);
+    cursor = end;
+  });
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
 }
 
 function renderContentPreview(text: string, query: string): React.ReactNode {
   const lines = text.split('\n');
   return lines.map((line, index) => (
-    <span key={index} style={{ direction: detectLineDirection(line), display: 'block' }}>
+    <span key={index} className="bidi-plaintext block">
       {line ? highlightText(line, query) : '\u00A0'}
     </span>
   ));
@@ -66,6 +69,11 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   hasMore,
   onLoadMore,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+
   const hasActiveFilters = searchQuery.trim() !== '';
   const [searchOpen, setSearchOpen] = useState(() => searchQuery.trim() !== '');
   const isSearchOpen = searchOpen || searchQuery.trim() !== '';
@@ -127,7 +135,6 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
     }
   };
 
-  const currentYear = new Date().getFullYear();
   let lastMonthKey = '';
 
   return (
@@ -137,13 +144,13 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
           <span className="min-[900px]:hidden">
             <Mark size={30} />
           </span>
-          Journal
+          <span>{t('Journal')}</span>
         </h1>
 
         <button
           type="button"
           onClick={handleSearchToggle}
-          aria-label="Search"
+          aria-label={t('Search')}
           aria-expanded={isSearchOpen}
           className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink bg-transparent border-0 cursor-pointer shrink-0 hover:bg-panel transition-colors"
         >
@@ -158,7 +165,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             htmlFor="journal-search"
             className="flex flex-col gap-1.5 text-[13px] leading-[1.4] font-medium text-ink"
           >
-            Search your journal
+            <span>{t('Search your journal')}</span>
             <input
               id="journal-search"
               ref={searchInputRef}
@@ -184,7 +191,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             />
           </label>
           {matches.length > 0 && (
-            <div id="search-tags" role="listbox" aria-label="Hashtags" className="max-h-56 overflow-y-auto rounded-menu bg-panel border border-line">
+            <div id="search-tags" role="listbox" aria-label={t('Hashtags')} className="max-h-56 overflow-y-auto rounded-menu bg-panel border border-line">
               {matches.map(({ name, count }, i) => (
                 <button
                   id={'search-tag-' + i}
@@ -198,13 +205,13 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   className="flex w-full items-center justify-between gap-2 px-3 h-11 text-ink hover:bg-paper aria-selected:bg-paper"
                 >
                   <bdi className="truncate">#{name}</bdi>
-                  <span className="text-muted-ink text-sm">{count}</span>
+                  <span className="text-muted-ink text-sm">{formatNumber(count, language)}</span>
                 </button>
               ))}
             </div>
           )}
 
-          <div className="flex gap-1" role="group" aria-label="Sort order">
+          <div className="flex gap-1" role="group" aria-label={t('Sort order')}>
             <button
               type="button"
               onClick={() => onSortByChange('date-desc')}
@@ -215,7 +222,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   : 'bg-transparent text-ink border-control'
               }`}
             >
-              Newest first
+              {t('Newest first')}
             </button>
             <button
               type="button"
@@ -227,7 +234,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   : 'bg-transparent text-ink border-control'
               }`}
             >
-              Oldest first
+              {t('Oldest first')}
             </button>
           </div>
         </div>
@@ -236,14 +243,15 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
       {entries.length === 0 ? (
         hasActiveFilters ? (
           <p role="status" className="text-[13px] text-muted-ink py-8">
-            No journals match your search.
+            {t('No journals match your search.')}
           </p>
         ) : (
           <div className="py-8 max-w-[460px]">
-            <p className="text-[17px] text-ink mb-2 mt-0">Nothing here yet.</p>
+            <p className="text-[17px] text-ink mb-2 mt-0">{t('Nothing here yet.')}</p>
             {features.noteImport && onImportNotes && (
-              <p className="text-[14px] text-muted-ink leading-relaxed mb-5 mt-0">
-                Begin with a single sentence, or bring your existing notes.{features.echo ? ' Resurfacing needs a little history before anything can appear.' : ''}
+              <p className="text-[14px] text-muted-ink leading-[var(--lh-ui,1.6)] mb-5 mt-0">
+                {t('Begin with a single sentence, or bring your existing notes.')}
+                {features.echo ? ` ${t('Resurfacing needs a little history before anything can appear.')}` : ''}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
@@ -252,7 +260,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                 onClick={onNewEntry}
                 className="btn-primary min-h-[44px] px-5 text-[15px] font-medium cursor-pointer"
               >
-                Start writing
+                {t('Start writing')}
               </button>
               {features.noteImport && onImportNotes && (
                 <button
@@ -260,7 +268,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   onClick={onImportNotes}
                   className="min-h-[44px] px-5 rounded-control bg-transparent border border-control text-[15px] text-ink hover:bg-panel transition-colors cursor-pointer"
                 >
-                  Bring your notes
+                  {t('Bring your notes')}
                 </button>
               )}
             </div>
@@ -269,7 +277,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
       ) : (
         <div id="list">
           {entries.map((entry, idx) => {
-            const { monthKey, monthLabel, dayLabel } = getEntryDateParts(entry, currentYear);
+            const { monthKey, monthLabel, dayLabel } = getEntryDateParts(entry, { language, calendar });
             const showMonth = monthLabel !== '' && monthKey !== lastMonthKey;
             if (monthLabel !== '') {
               lastMonthKey = monthKey;
@@ -280,11 +288,8 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
               <>
                 <span className="flex items-baseline justify-between gap-4">
                   <h2
-                    className="m-0 mb-0.5 text-[18px] leading-[1.4] font-semibold text-ink break-words flex-1 min-w-0"
-                    style={{
-                      fontFamily: 'var(--font-write)',
-                      direction: detectRTL(entry.title) ? 'rtl' : 'ltr',
-                    }}
+                    className="m-0 mb-0.5 text-[18px] leading-[var(--lh-title,1.4)] font-semibold text-ink break-words flex-1 min-w-0 bidi-plaintext"
+                    style={{ fontFamily: 'var(--font-write)' }}
                   >
                     {highlightText(entry.title, searchQuery)}
                   </h2>
@@ -292,10 +297,10 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                     {isUnsynced && (
                       <span
                         className="inline-flex items-center gap-1 text-[12px] leading-[1.4] text-brand-text whitespace-nowrap"
-                        title="Saved on this device"
+                        title={t('Saved on this device')}
                       >
                         <CloudOff className="w-3 h-3" aria-hidden="true" />
-                        <span>Device only</span>
+                        <span>{t('Device only')}</span>
                       </span>
                     )}
                     <span className="text-[13px] leading-[1.4] font-medium text-muted-ink whitespace-nowrap opacity-55 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-55">
@@ -306,7 +311,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
 
                 {entry.content && (
                   <p
-                    className="m-0 text-[16px] leading-[1.6] text-ink line-clamp-1"
+                    className="m-0 text-[16px] leading-[var(--lh-write,1.6)] text-ink line-clamp-1"
                     style={{ fontFamily: 'var(--font-write)' }}
                   >
                     {renderContentPreview(entry.content, searchQuery)}
@@ -343,7 +348,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
 
       {isLoadingMore && (
         <div className="flex justify-center py-6">
-          <WaitMark size={20} label="Loading..." />
+          <WaitMark size={20} label={t('Loading...')} />
         </div>
       )}
     </div>

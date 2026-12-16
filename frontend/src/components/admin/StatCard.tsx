@@ -1,5 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 
 interface StatCardProps {
   title: string;
@@ -20,6 +22,9 @@ export const StatCard: React.FC<StatCardProps> = ({
   icon,
   description,
 }) => {
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? 'en';
+
   let deltaPercent: number | null = null;
   if (typeof prevValue === 'number' && typeof currentValue === 'number') {
     if (prevValue === 0) {
@@ -40,7 +45,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
       <div className="flex items-baseline justify-between">
         <span className="text-3xl font-bold font-serif text-primary">
-          {typeof value === 'number' ? value.toLocaleString() : value}
+          {typeof value === 'number' ? formatNumber(value, language) : value}
         </span>
 
         {deltaPercent !== null && (
@@ -60,7 +65,7 @@ export const StatCard: React.FC<StatCardProps> = ({
             ) : (
               <Minus className="w-3.5 h-3.5" />
             )}
-            {deltaPercent > 0 ? `+${deltaPercent}%` : `${deltaPercent}%`}
+            <bdi dir="ltr">{deltaPercent > 0 ? `+${deltaPercent}%` : `${deltaPercent}%`}</bdi>
           </span>
         )}
       </div>
@@ -68,7 +73,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       {(subValue || description) && (
         <div className="text-xs text-muted">
           {subValue && <span className="font-medium text-secondary">{subValue}</span>}
-          {subValue && description && <span> · </span>}
+          {subValue && description && <span>{' · '}</span>}
           {description && <span>{description}</span>}
         </div>
       )}

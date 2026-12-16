@@ -11,6 +11,27 @@
     <meta name="theme-color" content="#1E1A16" media="(prefers-color-scheme: dark)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>makth</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('my-inner-pages-theme');
+          var parsed = raw ? JSON.parse(raw) : {};
+          var lang = parsed.language === 'fa' || parsed.language === 'en'
+            ? parsed.language
+            : (/^fa\b/i.test(navigator.language || '') ? 'fa' : 'en');
+          var root = document.documentElement;
+          root.lang = lang;
+          root.dir = lang === 'fa' ? 'rtl' : 'ltr';
+          root.setAttribute('data-lang', lang);
+          document.title = lang === 'fa' ? 'مکث' : 'makth';
+          var mode = parsed.mode === 'light' || parsed.mode === 'dark'
+            ? parsed.mode
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          root.setAttribute('data-mode', mode);
+          if (mode === 'dark') root.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

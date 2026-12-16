@@ -60,7 +60,8 @@ async def register(
         # Register user
         await facade.register(
             email=register_request.email,
-            password=register_request.password
+            password=register_request.password,
+            language=register_request.language or "en",
         )
         
         return MessageResponse(
@@ -268,7 +269,10 @@ async def resend_verification(
     - **email**: User email address
     """
     try:
-        await facade.resend_verification(resend_request.email)
+        await facade.resend_verification(
+            resend_request.email,
+            language=resend_request.language,
+        )
         return MessageResponse(
             message="Verification email sent"
         )

@@ -1,5 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 
 export type IconComponent = React.FC<{ className?: string }>;
 
@@ -87,12 +90,15 @@ export function VisualScale({ label, low, high, value, onChange }: {
   value?: number;
   onChange: (v: number) => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
   const labels = ['', 'Poor', 'Okay', 'Good', 'Great', 'Excellent'];
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-primary">{label}</p>
       <div className="flex items-center gap-1 justify-center">
-        <span className="text-[10px] text-muted w-12 text-right leading-tight">{low}</span>
+        <span className="text-[10px] text-muted w-12 text-end leading-tight">{low}</span>
         {[1, 2, 3, 4, 5].map(n => (
           <button
             key={n}
@@ -103,9 +109,11 @@ export function VisualScale({ label, low, high, value, onChange }: {
                 : 'border-default text-secondary hover:border-hover hover:bg-hover'
             }`}
           >
-            <span className={`text-sm font-bold ${value === n ? 'text-accent' : ''}`}>{n}</span>
+            <span className={`text-sm font-bold ${value === n ? 'text-accent' : ''}`}>
+              {formatNumber(n, language)}
+            </span>
             <span className={`text-[9px] leading-tight ${value === n ? 'text-accent' : 'text-muted'}`}>
-              {labels[n]}
+              {t(labels[n])}
             </span>
           </button>
         ))}
@@ -122,6 +130,8 @@ export function VisualYesNo({ label, value, onChange, yesLabel, noLabel }: {
   yesLabel?: string;
   noLabel?: string;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-primary">{label}</p>
@@ -135,7 +145,7 @@ export function VisualYesNo({ label, value, onChange, yesLabel, noLabel }: {
           }`}
         >
           <ThumbsUp className={`w-5 h-5 ${value === 'Yes' ? 'text-accent' : 'text-muted'}`} />
-          <span className={`text-xs ${value === 'Yes' ? 'text-accent font-medium' : ''}`}>{yesLabel || 'Yes'}</span>
+          <span className={`text-xs ${value === 'Yes' ? 'text-accent font-medium' : ''}`}>{yesLabel || t('Yes')}</span>
         </button>
         <button
           onClick={() => onChange('No')}
@@ -146,7 +156,7 @@ export function VisualYesNo({ label, value, onChange, yesLabel, noLabel }: {
           }`}
         >
           <ThumbsDown className={`w-5 h-5 ${value === 'No' ? 'text-accent' : 'text-muted'}`} />
-          <span className={`text-xs ${value === 'No' ? 'text-accent font-medium' : ''}`}>{noLabel || 'No'}</span>
+          <span className={`text-xs ${value === 'No' ? 'text-accent font-medium' : ''}`}>{noLabel || t('No')}</span>
         </button>
       </div>
     </div>

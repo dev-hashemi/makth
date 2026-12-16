@@ -89,7 +89,8 @@ def bounded(text, start, end, limit):
 
 
 def split(text, target=80, maximum=160, mode="structure"):
-    segmenter = pysbd.Segmenter(language="en", clean=False, char_span=True)
+    en_segmenter = pysbd.Segmenter(language="en", clean=False, char_span=True)
+    fa_segmenter = None
     if mode == "paragraph":
         return [
             Passage(s.start, s.end, (s,))
@@ -103,10 +104,17 @@ def split(text, target=80, maximum=160, mode="structure"):
         ]
     parts = []
     for line in re.finditer(r"[^\n]+", text):
-        if not line.group().strip():
+        raw_line = line.group()
+        if not raw_line.strip():
             continue
+        if re.search(r"[\u0600-\u06FF]", raw_line):
+            if fa_segmenter is None:
+                fa_segmenter = pysbd.Segmenter(language="fa", clean=False, char_span=True)
+            segmenter = fa_segmenter
+        else:
+            segmenter = en_segmenter
         spans = []
-        for item in segmenter.segment(line.group()):
+        for item in segmenter.segment(raw_line):
             for span in bounded(
                 text, line.start() + item.start, line.start() + item.end, maximum
             ):

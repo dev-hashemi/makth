@@ -7,6 +7,7 @@ import { Placeholder } from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 
 import { parseHashTags, tagPrefix } from '@utils/tagUtils';
+import i18n from '@/i18n';
 import { useJournalDoc } from '@hooks/useJournalDoc';
 import type { JournalEntry } from '@/types';
 
@@ -73,7 +74,7 @@ export function useJournalEditor(entry: JournalEntry, isNew: boolean, allAppTags
       field: 'content',
     }),
     Placeholder.configure({
-      placeholder: "Write what's on your mind.",
+      placeholder: () => i18n.t("Write what's on your mind."),
     }),
   ], [ydoc]);
 
@@ -93,7 +94,7 @@ export function useJournalEditor(entry: JournalEntry, isNew: boolean, allAppTags
     autofocus: isNew ? 'end' : false,
     editorProps: {
       attributes: {
-        class: 'focus:outline-none min-h-[12rem] leading-[1.7] text-ink max-w-none',
+        class: 'focus:outline-none min-h-[12rem] text-ink max-w-none',
         style: 'unicode-bidi: plaintext;',
       },
     },
@@ -102,6 +103,18 @@ export function useJournalEditor(entry: JournalEntry, isNew: boolean, allAppTags
       checkAutocomplete(ed);
     },
   }, [ydoc]);
+
+  useEffect(() => {
+    const refreshPlaceholder = () => {
+      if (editor && !editor.isDestroyed) {
+        editor.view.dispatch(editor.state.tr);
+      }
+    };
+    i18n.on('languageChanged', refreshPlaceholder);
+    return () => {
+      i18n.off('languageChanged', refreshPlaceholder);
+    };
+  }, [editor]);
 
   useEffect(() => {
     if (editor && !editor.isDestroyed && isLoaded && hydratedEditor.current !== editor) {

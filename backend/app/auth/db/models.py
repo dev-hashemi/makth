@@ -15,6 +15,8 @@ class UserPreferences(BaseModel):
     accent: str = "amber"
     fontStyle: str = "serif"
     fontSize: str = "medium"
+    language: str = "en"
+    calendar: str = "persian"
 
 
 class RefreshToken(Document):

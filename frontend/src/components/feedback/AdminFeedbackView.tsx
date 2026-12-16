@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '@/utils/api';
 import { RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatCompactDate, formatNumber, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 
 import type {
   FeedbackSummaryResponse as SummaryResponse,
@@ -8,6 +11,11 @@ import type {
 } from '@/types';
 
 export const AdminFeedbackView: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
+
   const [tab, setTab] = useState<'summary' | 'raw'>('summary');
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [list, setList] = useState<ListResponse | null>(null);
@@ -65,22 +73,21 @@ export const AdminFeedbackView: React.FC = () => {
   }
 
   const questionLabels: Record<string, string> = {
-    usage_frequency: 'Usage frequency',
-    journaling_blocker: 'Journaling blocker',
-    features_tried: 'Features tried',
-    features_most_useful: 'Most useful feature',
-    ai_personalization: 'AI personalization',
-    chat_realism: 'Chat realism',
-    overall_feel: 'Overall feel',
-    self_understanding: 'Self-understanding',
-    felt_lost: 'Felt lost',
-    would_use_free: 'Would use free',
-    would_pay: 'Would pay',
+    usage_frequency: t('Usage frequency'),
+    journaling_blocker: t('Journaling blocker'),
+    features_tried: t('Features tried'),
+    features_most_useful: t('Most useful feature'),
+    ai_personalization: t('AI personalization'),
+    chat_realism: t('Chat realism'),
+    overall_feel: t('Overall feel'),
+    self_understanding: t('Self-understanding'),
+    felt_lost: t('Felt lost'),
+    would_use_free: t('Would use free'),
+    would_pay: t('Would pay'),
   };
 
   return (
     <div className="space-y-6">
-      {/* Tabs */}
       <div className="flex gap-1 bg-base rounded-lg p-1 border border-default w-fit">
         <button
           onClick={() => setTab('summary')}
@@ -88,7 +95,7 @@ export const AdminFeedbackView: React.FC = () => {
             tab === 'summary' ? 'bg-surface text-primary shadow-sm' : 'text-secondary hover:text-primary'
           }`}
         >
-          Summary
+          {t('Summary')}
         </button>
         <button
           onClick={() => setTab('raw')}
@@ -96,33 +103,31 @@ export const AdminFeedbackView: React.FC = () => {
             tab === 'raw' ? 'bg-surface text-primary shadow-sm' : 'text-secondary hover:text-primary'
           }`}
         >
-          Raw Responses
+          {t('Raw Responses')}
         </button>
       </div>
 
       {tab === 'summary' && summary && (
         <div className="space-y-6">
-          {/* Headline counts */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="card p-4 border-accent/30">
-              <p className="text-xs text-secondary uppercase font-semibold mb-1">Total</p>
-              <p className="text-2xl font-bold text-primary">{summary.total_responses}</p>
+              <p className="text-xs text-secondary uppercase font-semibold mb-1">{t('Total')}</p>
+              <p className="text-2xl font-bold text-primary">{formatNumber(summary.total_responses, language)}</p>
             </div>
             {Object.entries(summary.by_variant).map(([k, v]) => (
               <div key={k} className="card p-4">
                 <p className="text-xs text-secondary uppercase font-semibold mb-1">{k}</p>
-                <p className="text-2xl font-bold text-primary">{v}</p>
+                <p className="text-2xl font-bold text-primary">{formatNumber(v, language)}</p>
               </div>
             ))}
             {summary.average_overall_feel != null && (
               <div className="card p-4 border-accent/30">
-                <p className="text-xs text-secondary uppercase font-semibold mb-1">Avg. feel</p>
+                <p className="text-xs text-secondary uppercase font-semibold mb-1">{t('Avg. feel')}</p>
                 <p className="text-2xl font-bold text-primary">{summary.average_overall_feel.toFixed(1)}</p>
               </div>
             )}
           </div>
 
-          {/* Headline retention/pricing */}
           {summary.headline_counts && Object.keys(summary.headline_counts).length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {Object.entries(summary.headline_counts).map(([qid, counts]) => (
@@ -132,7 +137,7 @@ export const AdminFeedbackView: React.FC = () => {
                     {Object.entries(counts).map(([label, count]) => (
                       <div key={label} className="flex items-center justify-between text-sm">
                         <span className="text-secondary">{label}</span>
-                        <span className="font-medium text-primary">{count}</span>
+                        <span className="font-medium text-primary">{formatNumber(count, language)}</span>
                       </div>
                     ))}
                   </div>
@@ -141,7 +146,6 @@ export const AdminFeedbackView: React.FC = () => {
             </div>
           )}
 
-          {/* Question distributions */}
           {Object.entries(summary.question_distributions).map(([qid, dist]) => (
             <div key={qid} className="card p-4">
               <p className="text-sm font-semibold text-primary mb-3">{questionLabels[qid] || qid}</p>
@@ -153,7 +157,9 @@ export const AdminFeedbackView: React.FC = () => {
                     <div key={d.label} className="space-y-0.5">
                       <div className="flex justify-between text-xs">
                         <span className="text-secondary">{d.label}</span>
-                        <span className="font-medium text-primary">{d.count} ({pct}%)</span>
+                        <span className="font-medium text-primary">
+                          {formatNumber(d.count, language)} ({formatNumber(pct, language)}%)
+                        </span>
                       </div>
                       <div className="w-full h-1.5 bg-base rounded-full overflow-hidden">
                         <div
@@ -172,35 +178,33 @@ export const AdminFeedbackView: React.FC = () => {
 
       {tab === 'raw' && (
         <div className="space-y-4">
-          {/* Filters */}
           <div className="flex gap-3 flex-wrap">
             <select
               value={variantFilter}
               onChange={e => { setVariantFilter(e.target.value); setPage(1); }}
               className="px-3 py-1.5 rounded-lg border border-default bg-surface text-sm text-primary focus:border-accent"
             >
-              <option value="">All variants</option>
-              <option value="full">Full</option>
-              <option value="short">Short</option>
+              <option value="">{t('All variants')}</option>
+              <option value="full">{t('Full')}</option>
+              <option value="short">{t('Short')}</option>
             </select>
             <select
               value={triggerFilter}
               onChange={e => { setTriggerFilter(e.target.value); setPage(1); }}
               className="px-3 py-1.5 rounded-lg border border-default bg-surface text-sm text-primary focus:border-accent"
             >
-              <option value="">All triggers</option>
-              <option value="button">Button</option>
-              <option value="session_nudge">Session nudge</option>
-              <option value="exit_intent">Exit intent</option>
+              <option value="">{t('All triggers')}</option>
+              <option value="button">{t('Button')}</option>
+              <option value="session_nudge">{t('Session nudge')}</option>
+              <option value="exit_intent">{t('Exit intent')}</option>
             </select>
             <span className="text-sm text-secondary self-center">
-              {list ? `${list.total} response(s)` : ''}
+              {list ? t('feedback.responseCount', { count: formatNumber(list.total, language) }) : ''}
             </span>
           </div>
 
-          {/* List */}
           {list && list.items.length === 0 && (
-            <p className="text-secondary text-sm py-8 text-center">No responses yet.</p>
+            <p className="text-secondary text-sm py-8 text-center">{t('No responses yet.')}</p>
           )}
           {list?.items.map(item => (
             <div key={item.id} className="card p-4">
@@ -212,9 +216,9 @@ export const AdminFeedbackView: React.FC = () => {
                   {expandedIds.has(item.id) ? (
                     <ChevronDown className="w-4 h-4 text-muted" />
                   ) : (
-                    <ChevronRight className="w-4 h-4 text-muted" />
+                    <ChevronRight className="w-4 h-4 text-muted rtl:rotate-180" />
                   )}
-                  <span className="text-xs text-muted font-mono">{item.id.slice(-8)}</span>
+                  <span className="text-xs text-muted font-mono"><bdi dir="ltr">{item.id.slice(-8)}</bdi></span>
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${
                     item.variant === 'full' ? 'bg-accent-tint text-accent' : 'bg-blue-50 text-blue-600 dark:bg-blue-950/20 dark:text-blue-400'
                   }`}>
@@ -223,27 +227,27 @@ export const AdminFeedbackView: React.FC = () => {
                   <span className="text-xs text-secondary">{item.trigger}</span>
                 </div>
                 <span className="text-xs text-muted">
-                  {new Date(item.created_at).toLocaleDateString()}
+                  {formatCompactDate(item.created_at, language, calendar)}
                 </span>
               </button>
 
               {expandedIds.has(item.id) && (
                 <div className="mt-3 pt-3 border-t border-default space-y-3">
                   <div className="grid grid-cols-2 gap-2 text-xs text-secondary">
-                    <div>User: <span className="text-primary font-mono">{item.user_id.slice(-8)}</span></div>
-                    <div>Session entries: <span className="text-primary">{item.context.session_entry_count}</span></div>
-                    <div>Total entries: <span className="text-primary">{item.context.entry_count}</span></div>
-                    <div>Locale: <span className="text-primary">{item.context.locale || '-'}</span></div>
-                    <div>Days since signup: <span className="text-primary">{item.context.days_since_signup}</span></div>
-                    <div>View: <span className="text-primary">{item.context.current_view || '-'}</span></div>
-                    <div>Questionnaire: <span className="text-primary font-mono">v{item.questionnaire_version}</span></div>
-                    <div>App version: <span className="text-primary font-mono">{item.app_version || '?'}</span></div>
+                    <div>{t('User:')} <span className="text-primary font-mono"><bdi dir="ltr">{item.user_id.slice(-8)}</bdi></span></div>
+                    <div>{t('Session entries:')} <span className="text-primary">{formatNumber(item.context.session_entry_count ?? 0, language)}</span></div>
+                    <div>{t('Total entries:')} <span className="text-primary">{formatNumber(item.context.entry_count ?? 0, language)}</span></div>
+                    <div>{t('Locale:')} <span className="text-primary"><bdi dir="ltr">{item.context.locale || '-'}</bdi></span></div>
+                    <div>{t('Days since signup:')} <span className="text-primary">{formatNumber(item.context.days_since_signup ?? 0, language)}</span></div>
+                    <div>{t('View:')} <span className="text-primary">{item.context.current_view || '-'}</span></div>
+                    <div>{t('Questionnaire:')} <span className="text-primary font-mono"><bdi dir="ltr">{`v${item.questionnaire_version}`}</bdi></span></div>
+                    <div>{t('App version:')} <span className="text-primary font-mono"><bdi dir="ltr">{item.app_version || '?'}</bdi></span></div>
                   </div>
                   <div className="space-y-1">
                     {Object.entries(item.answers).map(([qid, val]) => (
                       <div key={qid} className="text-xs">
-                        <span className="text-secondary font-medium">{questionLabels[qid] || qid}: </span>
-                        <span className="text-primary">
+                        <span className="text-secondary font-medium">{questionLabels[qid] || qid}{': '}</span>
+                        <span className="text-primary bidi-plaintext">
                           {Array.isArray(val) ? val.join(', ') : String(val)}
                         </span>
                       </div>
@@ -254,7 +258,6 @@ export const AdminFeedbackView: React.FC = () => {
             </div>
           ))}
 
-          {/* Pagination */}
           {list && list.total_pages > 1 && (
             <div className="flex justify-center items-center gap-2 pt-2">
               <button
@@ -262,17 +265,20 @@ export const AdminFeedbackView: React.FC = () => {
                 disabled={page <= 1}
                 className="px-3 py-1.5 rounded-lg border border-default text-sm text-secondary hover:text-primary disabled:opacity-30"
               >
-                Prev
+                {t('Prev')}
               </button>
               <span className="text-xs text-muted">
-                Page {list.page} of {list.total_pages}
+                {t('users.pageOf', {
+                  page: formatNumber(list.page, language),
+                  total: formatNumber(list.total_pages, language),
+                })}
               </span>
               <button
                 onClick={() => setPage(p => Math.min(list.total_pages, p + 1))}
                 disabled={page >= list.total_pages}
                 className="px-3 py-1.5 rounded-lg border border-default text-sm text-secondary hover:text-primary disabled:opacity-30"
               >
-                Next
+                {t('Next')}
               </button>
             </div>
           )}

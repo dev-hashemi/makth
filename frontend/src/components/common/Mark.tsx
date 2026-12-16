@@ -28,7 +28,7 @@ export const Mark: React.FC<MarkProps> = ({
       height={size}
       viewBox="0 0 64 64"
       aria-hidden="true"
-      className={`overflow-visible shrink-0 ${className}`}
+      className={`overflow-visible shrink-0 rtl:-scale-x-100 ${className}`}
     >
       <rect x="12" y="11" width="16" height="34" rx="6.5" fill={bar1Color} />
       <rect

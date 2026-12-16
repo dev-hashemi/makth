@@ -12,16 +12,20 @@ USER_MODEL_UPDATE_PROMPT = """You are updating a user model for a journaling app
 ## RECENT JOURNAL ENTRIES
 {journal_entries}
 
+## INTERFACE LANGUAGE
+{interface_language}
+
 ## INSTRUCTIONS
 Analyze the journal entries and update the user model. Follow these rules strictly:
 
 1. **Preserve stability**: Keep existing long-term traits unless strong repeated evidence contradicts them.
 2. **Avoid overreacting**: A single emotional entry should not shift the model. Look for patterns across multiple entries.
 3. **Language contract**: Frame observations through the user's writing (e.g., "In recent entries, you often explore...", "A recurring thread in your writing is..."). Never assign fixed personality labels or say "You are..." or "You tend to be...".
-4. **No clinical framing**: Never use diagnostic terms, clinical labels, or psychiatric language.
-5. **Verbatim excerpts**: For each recurring pattern, identify 1-2 exact short verbatim excerpts from the provided entries that support the pattern. Provide the `entry_id` from the entry header and the exact `quote`.
-6. **Maintain continuity**: Each update should be an evolution, not a rewrite.
-7. **Return only valid JSON**: No explanation, no markdown, no conversational text.
+4. **Output language**: Write `description`, `evidence`, `baseline` fields, `activeThemes`, and `conversationGuidelines` in `{interface_language}` (if Persian, use natural, plain conversational Persian).
+5. **No clinical framing**: Never use diagnostic terms, clinical labels, or psychiatric language.
+6. **Verbatim excerpts**: For each recurring pattern, identify 1-2 exact short verbatim excerpts from the provided entries that support the pattern. Provide the `entry_id` from the entry header and the exact `quote` in its original language, character-for-character — NEVER translate quotes.
+7. **Maintain continuity**: Each update should be an evolution, not a rewrite.
+8. **Return only valid JSON**: No explanation, no markdown, no conversational text.
 
 Update these fields:
 - **baseline**: emotionalTone (overall emotional landscape), thinkingStyle (cognitive patterns), selfFocus (self-directed vs. external focus), confidence (0.0-1.0 how well-understood the user seems).

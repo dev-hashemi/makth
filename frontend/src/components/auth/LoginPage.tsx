@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff } from 'lucide-react';
 import { AuthShell } from './AuthShell';
 
@@ -15,6 +16,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigateToRegister,
   onBack,
 }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -26,12 +28,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setError('');
 
     if (!email || !password) {
-      setError('Please fill in all fields');
+      setError(t('Please fill in all fields'));
       return;
     }
 
     if (!email.includes('@')) {
-      setError('Please enter a valid email address');
+      setError(t('Please enter a valid email address'));
       return;
     }
 
@@ -39,7 +41,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       await onLogin(email.toLowerCase().trim(), password);
     } catch (err: any) {
-      setError(err.message || 'Failed to login. Please try again.');
+      setError(err.message || t('Failed to login. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -48,20 +50,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   return (
     <AuthShell onBack={onBack}>
       <h1 className="text-[24px] leading-[1.2] tracking-[-0.015em] font-semibold text-ink m-0">
-        Welcome back
+        {t('Welcome back')}
       </h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className="text-[13px] font-medium text-ink">
-            Email address
+            {t('Email address')}
           </label>
           <input
             id="email"
             type="email"
+            dir="ltr"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
             className="input-field w-full min-h-[44px]"
             disabled={isLoading}
           />
@@ -69,12 +72,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="password" className="text-[13px] font-medium text-ink">
-            Password
+            {t('Password')}
           </label>
           <div className="relative">
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
+              dir="ltr"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder=""
@@ -84,8 +88,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink transition-colors bg-transparent border-0 cursor-pointer"
+              aria-label={showPassword ? t('Hide password') : t('Show password')}
+              className="absolute end-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink transition-colors bg-transparent border-0 cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -106,10 +110,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {isLoading ? (
             <>
               <span className="w-4 h-4 border-2 border-paper border-t-transparent rounded-full animate-spin" />
-              <span>Signing in...</span>
+              <span>{t('Signing in...')}</span>
             </>
           ) : (
-            <span>Sign In</span>
+            <span>{t('Sign In')}</span>
           )}
         </button>
 
@@ -126,18 +130,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
           </svg>
-          <span>Continue with Google</span>
+          <span>{t('Continue with Google')}</span>
         </button>
       </form>
 
       <div className="text-[14px] text-ink">
-        New here?{' '}
+        {t('New here?')}{' '}
         <button
           type="button"
           onClick={onNavigateToRegister}
           className="bg-transparent border-0 p-0 font-medium text-brand-text hover:underline cursor-pointer"
         >
-          Create one
+          {t('Create one')}
         </button>
       </div>
     </AuthShell>

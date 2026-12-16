@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SaveStatus } from '@hooks/useJournalAutosave';
 
 interface JournalMetaBarProps {
@@ -11,11 +12,13 @@ interface JournalMetaBarProps {
 }
 
 const SaveIndicator: React.FC<{ status: SaveStatus; onRetry?: () => void }> = ({ status, onRetry }) => {
+  const { t } = useTranslation();
+
   if (!status) {
     return <span className="text-[13px] leading-[1.4] text-muted-ink" role="status" />;
   }
 
-  const label = status === 'error' ? "Couldn't save" : 'Saved on this device';
+  const label = status === 'error' ? t("Couldn't save") : t('Saved on this device');
   const colorClass = status === 'error' ? 'text-danger' : 'text-muted-ink';
 
   return (
@@ -29,7 +32,7 @@ const SaveIndicator: React.FC<{ status: SaveStatus; onRetry?: () => void }> = ({
             onClick={onRetry}
             className="text-brand-text underline bg-transparent border-0 p-0 cursor-pointer text-[13px]"
           >
-            Retry
+            {t('Retry')}
           </button>
         </>
       )}
@@ -45,6 +48,7 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
   onRetrySave,
   mode = 'both',
 }) => {
+  const { t } = useTranslation();
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   if (mode === 'status') {
@@ -57,7 +61,7 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
         type="button"
         onClick={() => dateInputRef.current?.showPicker?.()}
         className="text-[13px] leading-[1.4] font-medium text-muted-ink hover:text-ink transition-colors text-start bg-transparent border-0 p-0 cursor-pointer min-h-[32px]"
-        aria-label={`Edit date: ${formattedDate}`}
+        aria-label={t('journal.editDate', { date: formattedDate })}
       >
         {formattedDate}
       </button>

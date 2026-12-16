@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import i18n from '@/i18n';
 import { z } from 'zod';
 import * as Sentry from '@sentry/react';
 
@@ -142,7 +143,7 @@ export async function fetchWithAuth(
                     data: { endpoint, duration_ms: Math.round(duration) },
                 });
             } else if (response.status === 429) {
-                toast.error('Too many requests — please slow down');
+                toast.error(i18n.t('Too many requests — please slow down'));
             }
 
             if (response.status >= 500) {

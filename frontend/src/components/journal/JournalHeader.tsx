@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 
 interface JournalHeaderProps {
@@ -18,6 +19,7 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
   onDeleteClick,
   statusSlot,
 }) => {
+  const { t } = useTranslation();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -37,9 +39,9 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
         type="button"
         onClick={onBack}
         className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink bg-transparent border-0 cursor-pointer hover:bg-panel transition-colors shrink-0"
-        aria-label="Back to journal"
+        aria-label={t('Back to journal')}
       >
-        <ChevronLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+        <ChevronLeft className="w-5 h-5 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
       </button>
 
       <div className="flex-1 flex items-center justify-center min-w-0">
@@ -52,7 +54,7 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
             type="button"
             onClick={() => setShowMenu((prev) => !prev)}
             className="w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-ink bg-transparent border-0 cursor-pointer hover:bg-panel transition-colors"
-            aria-label="Entry options"
+            aria-label={t('Entry options')}
             aria-expanded={showMenu}
           >
             <MoreHorizontal className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -68,21 +70,21 @@ export const JournalHeader: React.FC<JournalHeaderProps> = ({
                 onClick={() => { onCopy(); setShowMenu(false); }}
                 className="w-full min-h-[44px] px-3 text-start text-[15px] text-ink rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
               >
-                Copy
+                {t('Copy')}
               </button>
               <button
                 type="button"
                 onClick={() => { onChat(); setShowMenu(false); }}
                 className="w-full min-h-[44px] px-3 text-start text-[15px] text-ink rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
               >
-                Explore in chat
+                {t('Explore in chat')}
               </button>
               <button
                 type="button"
                 onClick={() => { onDeleteClick(); setShowMenu(false); }}
                 className="w-full min-h-[44px] px-3 text-start text-[15px] text-danger rounded-control hover:bg-paper/60 transition-colors bg-transparent border-0 cursor-pointer"
               >
-                Delete
+                {t('Delete')}
               </button>
             </div>
           )}

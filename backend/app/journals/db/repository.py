@@ -9,6 +9,7 @@ from beanie.odm.queries.update import UpdateResponse
 from pymongo.errors import PyMongoError, DuplicateKeyError
 
 from app.journals.db.models import Journal
+from app.journals.utils.search_normalize import build_journal_search_text, normalize_search_text
 from app.core.logging import get_logger
 from app.core.repository import repository_errors
 
@@ -50,6 +51,7 @@ class JournalRepository:
                 title=title,
                 content_json=content_json,
                 content_text=content_text,
+                search_text=build_journal_search_text(title, content_text),
                 word_count=word_count if word_count is not None else len(content_text.split()),
                 tags=tags or [],
                 rumination_index=rumination_index,
@@ -136,13 +138,16 @@ class JournalRepository:
 
             and_conditions: list[dict] = []
             if q and q.strip():
-                escaped = re.escape(q.strip())
-                and_conditions.append({
-                    "$or": [
-                        {"title": {"$regex": escaped, "$options": "i"}},
-                        {"content_text": {"$regex": escaped, "$options": "i"}},
-                    ]
-                })
+                raw_q = q.strip()
+                norm_q = normalize_search_text(raw_q)
+                escaped_raw = re.escape(raw_q)
+                or_clauses: list[dict] = [
+                    {"title": {"$regex": escaped_raw, "$options": "i"}},
+                    {"content_text": {"$regex": escaped_raw, "$options": "i"}},
+                ]
+                if norm_q:
+                    or_clauses.append({"search_text": {"$regex": re.escape(norm_q), "$options": "i"}})
+                and_conditions.append({"$or": or_clauses})
             if cursor:
                 decoded = self._decode_cursor(cursor)
                 if decoded is None:
@@ -230,11 +235,12 @@ class JournalRepository:
         rumination_index: Optional[float] = None,
         created_at: Optional[datetime] = None,
         revision: Optional[int] = None,
+        search_text: Optional[str] = None,
     ) -> Optional[Journal]:
         with repository_errors(
             logger, "journal_update_failed", "update journal", journal_id=str(journal_id)
         ):
-            update_data = {"updated_at": datetime.now(timezone.utc)}
+            update_data: dict[str, Any] = {"updated_at": datetime.now(timezone.utc)}
 
             if title is not None:
                 update_data["title"] = title
@@ -250,6 +256,17 @@ class JournalRepository:
                 update_data["rumination_index"] = rumination_index
             if created_at is not None:
                 update_data["created_at"] = created_at
+            if search_text is not None:
+                update_data["search_text"] = search_text
+            elif title is not None or content_text is not None:
+                if title is not None and content_text is not None:
+                    update_data["search_text"] = build_journal_search_text(title, content_text)
+                else:
+                    existing = await self.find_by_id(journal_id, user_id)
+                    if existing:
+                        effective_title = title if title is not None else existing.title
+                        effective_text = content_text if content_text is not None else existing.content_text
+                        update_data["search_text"] = build_journal_search_text(effective_title, effective_text)
 
             query = {"_id": journal_id, "user_id": user_id}
             if revision is not None:

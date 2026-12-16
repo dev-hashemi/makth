@@ -16,14 +16,14 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - `structlog` for structured logging (key-value pairs)
 
 ## Architecture
-- Use the shared journal tag character check on writes and reads to preserve combining marks and Persian half-spaces. Patterns returns journey status, dates and evidence-backed patterns. Keep word aggregation in the memory pipeline.
-- [G-20] Echo uses `app/echo` and the provider registry in `app/ai/embeddings`. Preserve ordered document boundaries and configuration fingerprints. Selector routes live in `app/echo/selector.py`. Groq requires verified zero retention for real entries. Use `scripts.echo_quality` for synthetic retrieval and selector evaluation. See `docs/features/echo.md` for evaluation and worker settings.
+- Use the shared journal tag character check on writes and reads to preserve combining marks and Persian half-spaces. `app/journals/utils/search_normalize.py` builds the internal `search_text` field (`ي`→`ی`, `ك`→`ک`, Persian/Arabic-Indic digits→ASCII, ZWNJ→space, diacritic stripping, lowercase) queried by server search. Patterns returns journey status, dates and evidence-backed patterns, with `app/memory/` generating pattern observations in `preferences.language` (`ensure_ascii=False`) while keeping quoted passages verbatim.
+- [G-20] Echo uses `app/echo` and the provider registry in `app/ai/embeddings`. Preserve ordered document boundaries and configuration fingerprints. Selector routes live in `app/echo/selector.py` (`build_selector_prompt(..., language)` injects the interface language rule; `passages.py` uses `pysbd(language="fa")` for Arabic-script line segmentation). Groq requires verified zero retention for real entries. Use `scripts.echo_quality` for synthetic retrieval and selector evaluation. See `docs/features/echo.md` for evaluation and worker settings.
 - [G-20] Run `uv run python -m scripts.echo_quality --suite recognition` offline on development scenarios. Keep the held-out topics frozen until the finalist is fixed. Use only synthetic histories, separate provider failures from abstentions and never log secrets. See `docs/features/echo-evaluation.md` for paired comparisons, blind review and `scripts.echo_performance`.
 - [G-20] Use `--selector-model` for development comparisons. The free Muse Ember route requires `OPENROUTER_API_KEY` and preserves Echo's provider constraints. Keep the held-out comparison on Groq.
 - [G-20] When `preferences.echo_explanations` is false, select passages with the quote-only prompt and schema. Omit observations from current cards while preserving passage matching and all card actions.
 - Journal creates accept expected_owner and a stable client_id. The unique index is per writer. Updates use the revision returned by the server. A stale revision produces HTTP 409. Reconcile tag counts from journals after changes.
 - Memory jobs use one MongoDB lease per writer. Validate excerpts verbatim at generation and again when serving Patterns. Never return an unsupported pattern.
-- **Domain modules:** `auth/`, `journals/`, `chat/`, `ai/` (streaming chat and LLM provider management), `memory/`, `portability/` (note import adapters for Markdown/TXT/Notion/Google Keep/Day One/makth JSON and Markdown/JSON archive export)
+- **Domain modules:** `auth/` (`UserPreferences` includes `language: "en" | "fa"` and `calendar: "persian" | "gregory"`), `journals/`, `chat/`, `ai/` (streaming chat replying in the writer's language with `preferences.language` fallback + LLM provider management), `memory/`, `portability/` (note import adapters for Markdown/TXT/Notion/Google Keep/Day One/makth JSON and Markdown/JSON archive export)
 - **Shared infra:** `core/` (config, logging, middleware, rate-limit, cache, deps)
 - **Layer pattern per module:** `api/routes/` → `facade/` → `services/` → `db/repository.py`
 - **Auth module sub-services:** `TokenService` (JWT + hashing), `SessionService` (session lifecycle + RTR + Redis blacklisting), `SessionRepository` (RefreshToken persistence), `UserAgentService` (UA parsing), `CookieService`, `TokenBlacklistService`
@@ -45,7 +45,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 
 ## Email verification
 - Implemented via Resend SDK (`resend` PyPI package)
-- `EmailService` in `app/core/services/email_service.py` wraps `resend.Emails.send()`
+- `EmailService` (`build_verification_email` / `send_verification_email`) in `app/core/services/email_service.py` wraps `resend.Emails.send()` and renders bilingual (`en` LTR / `fa` RTL spoken «تو» register) v2 light-paper templates with inline SVG lockups (`makth` / `مکث`)
 - Verification tokens are 32-byte URL-safe random strings, stored on the `User` document
 - Token expiry configurable via `AuthModuleConfig.verification_token_expire_hours` (default: 24h)
 - Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip verification in dev/test (auto-verifies on register)

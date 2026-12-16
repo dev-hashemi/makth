@@ -72,12 +72,12 @@ Verification and transactional emails are sent via [Resend](https://resend.com) 
 3. Emails from `support@innerpages.ir` are automatically configured with Resend's DKIM/SPF
 
 ### Disable verification for testing
-Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and auto-verify users on registration.
+Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and auto-verify users on registration. Verification emails render localized light-paper templates in `en` (LTR) or spoken `fa` (RTL) based on the requested/user language.
 
 ## API Endpoints
 
 ### REST
-- **Auth** (`/api/v0/auth`) — register, login, me, verify, verify-email, resend-verification
+- **Auth** (`/api/v0/auth`) — register, login, me, `PATCH /preferences` (`language`: `en`/`fa`, `calendar`: `persian`/`gregory`, theme/size), verify, verify-email, resend-verification
 - **Journals** (`/api/v0/journals`) — CRUD (JWT required)
   - `GET /journals?tags=growth&tags=personal&tag_mode=and` — filter by tags (OR/AND)
   - `POST /journals/import` — import Markdown/TXT, Notion, Google Keep, Day One, or makth JSON (`dry_run` preview + idempotent commit)

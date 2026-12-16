@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pencil, ChevronDown, ChevronUp } from 'lucide-react';
 import { WaitMark } from '@components/common';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -42,6 +43,8 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   handleCopy,
   toggleExpand,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="py-5 space-y-5">
       {messages.map((msg, idx) => {
@@ -63,7 +66,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 {isLastUserMsg && editingId === msg.id ? (
                   <div className="rounded-control border border-line bg-panel p-3 w-full">
                     <textarea
-                      aria-label="Edit last message"
+                      aria-label={t('Edit last message')}
                       maxLength={10000}
                       ref={editInputRef}
                       value={editContent}
@@ -78,7 +81,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           setEditContent('');
                         }
                       }}
-                      className="w-full resize-none bg-transparent outline-none text-[15px] text-ink placeholder:text-muted-ink scrollbar-theme"
+                      className="w-full resize-none bg-transparent outline-none text-[15px] text-ink placeholder:text-muted-ink scrollbar-theme bidi-plaintext"
                       autoFocus
                     />
                     <div className="flex gap-2 justify-end mt-2">
@@ -87,7 +90,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => { setEditingId(null); setEditContent(''); }}
                         className="text-xs text-muted-ink hover:text-ink transition-colors px-2 py-1"
                       >
-                        Cancel
+                        {t('Cancel')}
                       </button>
                       <button
                         type="button"
@@ -95,7 +98,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={saveEdit}
                         className="btn-primary text-xs px-3 py-1 rounded-control"
                       >
-                        Save and resend
+                        {t('Save and resend')}
                       </button>
                     </div>
                   </div>
@@ -114,7 +117,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => toggleExpand(msg.id)}
                         className="flex items-center gap-1 text-xs text-muted-ink hover:text-ink transition-colors mt-1.5 bg-transparent border-0 p-0 cursor-pointer"
                       >
-                        {expandedMessages.has(msg.id) ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show more</>}
+                        {expandedMessages.has(msg.id)
+                          ? <><ChevronUp className="w-3.5 h-3.5" /> <span>{t('Show less')}</span></>
+                          : <><ChevronDown className="w-3.5 h-3.5" /> <span>{t('Show more')}</span></>}
                       </button>
                     )}
                   </div>
@@ -129,7 +134,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         type="button"
                         onClick={() => { setEditingId(msg.id); setEditContent(msg.content); }}
                         className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-2.5 rounded-control hover:bg-panel text-muted-ink hover:text-ink"
-                        title="Edit last message"
+                        title={t('Edit last message')}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -143,7 +148,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   {msg.content ? (
                     <MarkdownRenderer content={msg.content} isDark={isDark} />
                   ) : isStreaming ? (
-                    <WaitMark size={20} label="Thinking" />
+                    <WaitMark size={20} label={t('Thinking')} />
                   ) : null}
                 </div>
                 {msg.content && (

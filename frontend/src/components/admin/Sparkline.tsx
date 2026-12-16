@@ -1,4 +1,7 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 
 interface DailyData {
   date: string;
@@ -12,6 +15,10 @@ interface SparklineProps {
 }
 
 export const Sparkline: React.FC<SparklineProps> = ({ data, height = 64 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+
   if (!data || data.length === 0) return null;
 
   const maxCount = Math.max(...data.map(d => d.count), 1);
@@ -23,10 +30,10 @@ export const Sparkline: React.FC<SparklineProps> = ({ data, height = 64 }) => {
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs text-secondary">
         <span className="font-semibold uppercase tracking-wider text-[10px]">
-          Signups (Last {data.length} Days)
+          {t('admin.sparklineTitle', { days: formatNumber(data.length, language) })}
         </span>
         <span className="font-mono text-muted">
-          {data[0]?.date} — {data[data.length - 1]?.date}
+          <bdi dir="ltr">{data[0]?.date} — {data[data.length - 1]?.date}</bdi>
         </span>
       </div>
 
@@ -49,7 +56,7 @@ export const Sparkline: React.FC<SparklineProps> = ({ data, height = 64 }) => {
                     d.count > 0 ? 'fill-accent hover:fill-accent-hover' : 'fill-muted/20'
                   } transition-colors`}
                 />
-                <title>{`${d.date}: ${d.count} signup${d.count === 1 ? '' : 's'}`}</title>
+                <title>{t('admin.sparklineTooltip', { date: d.date, count: formatNumber(d.count, language) })}</title>
               </g>
             );
           })}

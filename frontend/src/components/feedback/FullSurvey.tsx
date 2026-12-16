@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Send, X } from 'lucide-react';
 import { api } from '@/utils/api';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatNumber, type AppLanguage } from '@utils/localeFormat';
 import { UsageStep } from './surveySteps/UsageStep';
 import { FeaturesStep } from './surveySteps/FeaturesStep';
 import { UIUXStep } from './surveySteps/UIUXStep';
@@ -21,6 +24,9 @@ interface FullSurveyProps {
 }
 
 export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCount = 0 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -59,15 +65,15 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
           <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-accent/10 flex items-center justify-center">
             <Send className="w-7 h-7 text-accent" />
           </div>
-          <h2 className="text-xl font-bold text-primary mb-2">Thank You!</h2>
+          <h2 className="text-xl font-bold text-primary mb-2">{t('Thank You!')}</h2>
           <p className="text-sm text-secondary mb-6">
-            Your feedback helps us make the app better for everyone.
+            {t('Your feedback helps us make the app better for everyone.')}
           </p>
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-lg btn-primary font-medium text-sm transition-all"
           >
-            Back to app
+            {t('Back to app')}
           </button>
         </div>
       </div>
@@ -80,16 +86,17 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
     <div className="max-w-lg mx-auto p-4 pt-4">
       <div className="card p-5">
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-xl font-bold text-primary">Help us improve</h1>
+          <h1 className="text-xl font-bold text-primary">{t('Help us improve')}</h1>
           <button
             onClick={onClose}
+            aria-label={t('Close')}
             className="p-2 text-muted hover:text-primary rounded-lg hover:bg-hover transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
         <p className="text-sm text-secondary mb-3">
-          All questions are optional — share what you're comfortable with.
+          {t("All questions are optional — share what you're comfortable with.")}
         </p>
 
         <div className="w-full h-1 bg-base rounded-full mb-4">
@@ -99,7 +106,11 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
           />
         </div>
         <p className="text-xs text-muted mb-3 text-center">
-          Step {step + 1} of {STEPS.length} — {STEPS[step].title}
+          {t('feedback.stepTitle', {
+            step: formatNumber(step + 1, language),
+            total: formatNumber(STEPS.length, language),
+            title: t(STEPS[step].title),
+          })}
         </p>
 
         <div className="space-y-4">
@@ -116,8 +127,8 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
             disabled={step === 0}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-secondary hover:text-primary hover:bg-hover transition-all disabled:opacity-30"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Back
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+            <span>{t('Back')}</span>
           </button>
 
           {step < STEPS.length - 1 ? (
@@ -126,8 +137,8 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
               disabled={!canAdvance()}
               className="flex items-center gap-1.5 px-5 py-2 rounded-lg btn-primary font-medium transition-all disabled:opacity-50"
             >
-              Next
-              <ArrowRight className="w-4 h-4" />
+              <span>{t('Next')}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </button>
           ) : (
             <button
@@ -135,7 +146,7 @@ export const FullSurvey: React.FC<FullSurveyProps> = ({ onClose, sessionEntryCou
               disabled={submitting}
               className="flex items-center gap-1.5 px-5 py-2 rounded-lg btn-primary font-medium transition-all disabled:opacity-50"
             >
-              {submitting ? 'Submitting...' : 'Submit'}
+              <span>{submitting ? t('Submitting...') : t('Submit')}</span>
               <Send className="w-4 h-4" />
             </button>
           )}

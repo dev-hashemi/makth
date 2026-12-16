@@ -1,0 +1,19 @@
+/* makth Persian (fa, RTL) overrides. Load after tokens.css. Apply data-lang="fa" dir="rtl" lang="fa" on <html>.
+   Colour, spacing and motion tokens are NOT changed for Persian. */
+:root[data-lang="fa"]{
+  /* Instrument Sans stays first so Latin text (English entries, URLs, filenames) keeps the same face; Vazirmatn covers Arabic script, Persian digits and punctuation. */
+  --font-ui: 'Instrument Sans', 'Vazirmatn', system-ui, sans-serif;
+  --font-write: 'Instrument Sans', 'Vazirmatn', system-ui, sans-serif;
+  --write-scale: 1.08;            /* writing size multiplier */
+  --lh-write: 1.95;               /* writing and entry text */
+  --lh-ui: 1.85;                  /* UI paragraphs, status lines */
+  --lh-title: 1.6;
+}
+/* Arabic script must never be letter-spaced or uppercased: letter-spacing breaks the joins. */
+:root[data-lang="fa"] *{letter-spacing:0!important;text-transform:none!important}
+:root[data-lang="fa"] i,:root[data-lang="fa"] em{font-style:normal} /* no italics in Persian */
+:root[data-lang="fa"] [lang="en"] i,:root[data-lang="fa"] [lang="en"] em,:root[data-lang="fa"] .en i,:root[data-lang="fa"] .en em{font-style:italic}
+/* Each entry paragraph picks its own direction, so an English entry stays LTR inside a Persian interface. */
+.entry-text,.row h3,.row p,.write p,.title,
+.ProseMirror p,.ProseMirror h1,.ProseMirror h2,.ProseMirror h3,.ProseMirror h4,.ProseMirror h5,.ProseMirror h6,.ProseMirror li,.ProseMirror blockquote,
+.bidi-plaintext{unicode-bidi:plaintext;text-align:start}

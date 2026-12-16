@@ -5,6 +5,7 @@ import { getOfflineOwner, getUnsyncedEntries, isEntryUnsynced, saveUnsyncedEntry
 import { getAuthSession, isCurrentAuthSession } from '@utils/authSession';
 import { ApiError } from '@utils/api';
 import { toast } from 'sonner';
+import i18n from '@/i18n';
 
 export type SaveStatus = 'error' | 'unsynced' | null;
 
@@ -104,7 +105,7 @@ export function useJournalAutosave({
       setSaveStatus('unsynced');
     } else {
       setSaveStatus('error');
-      toast.error('Could not store this edit locally. Keep this page open and retry.');
+      toast.error(i18n.t('Could not store this edit locally. Keep this page open and retry.'));
     }
   }, [active]);
 

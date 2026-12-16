@@ -27,6 +27,8 @@ export function isValidView(v: string): v is ViewType {
 
 export type Mode = 'light' | 'dark' | 'system';
 export type Accent = 'sage' | 'dusk' | 'amber' | 'slate' | 'blush' | 'ink' | 'sand' | 'moss';
+export type AppLanguage = 'en' | 'fa';
+export type AppCalendar = 'persian' | 'gregory';
 
 export type FontStyle = 'serif' | 'sans' | 'mono';
 export type ContentFontSize = 'small' | 'medium' | 'large' | 'x-large';

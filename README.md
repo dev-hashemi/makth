@@ -12,6 +12,7 @@
 - **Calm chronological journal (`JournalTimeline`)**: Single-line entries grouped by month with faint trailing dates, client/server search across words, dates, and typed `#tags`, plus date sorting.
 - **Anchored conversations (`AnchoredChatPanel`)**: Open **"Explore in chat"** from an entry menu or pattern card to reflect in a `380px` side pane (desktop) or bottom sheet (mobile) with the passage pinned above the thread, a gentle turn boundary at 6+ messages, and an **"Anything you want to keep?"** flow that saves only your own words as a follow-up entry. Older threads remain accessible under each entry and in **Settings > Past conversations**.
 - **Patterns (`DiscoveriesView`)**: Surfaces recurring themes paired verbatim with your dated excerpts (`You wrote, ...`) and an option to explore a pattern in context.
+- **Bilingual English & Persian (RTL)**: Instant switching between English (`en`, LTR) and Persian (`fa`, RTL with `Vazirmatn`, mirrored Staircase marks, informal spoken copy, normalized `ي`/`ك`/ZWNJ/digit search, and optional Jalali `شمسی` or Gregorian `میلادی` calendar display) without altering user-written text (`unicode-bidi: plaintext`).
 - **Import & Export**: Bring notes from Markdown/TXT, Notion, Google Keep, Day One, or makth backups (first-run **Bring your notes** or **Settings → Import notes**), and export your complete archive anytime as Markdown (`.zip`) or lossless `.json` (**Settings → Export your data**).
 
 ---

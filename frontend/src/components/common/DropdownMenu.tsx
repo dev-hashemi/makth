@@ -19,7 +19,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     <>
       <div className="fixed inset-0 z-10" onClick={(e) => { e.stopPropagation(); onClose(); }} />
       <div
-        className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-2 min-w-[12rem] rounded-lg shadow-card-lg z-20 card`}
+        className={`absolute ${align === 'right' ? 'end-0' : 'start-0'} mt-2 min-w-[12rem] rounded-lg shadow-card-lg z-20 card`}
       >
         <div className="py-1">
           {children}

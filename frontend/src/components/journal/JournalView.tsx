@@ -1,7 +1,11 @@
 import { journalSearch, tagSuggestions } from '@utils/tagUtils';
 import { EchoSlot, useEcho, quotedDraft } from './Echo';
 import React, { useState, useMemo, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatCompactDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
+import { normalizeSearchText } from '@utils/searchNormalize';
 import { JournalEntry } from '@/types';
 import { features } from '@/config/features';
 import { JournalTimeline } from './JournalTimeline';
@@ -43,17 +47,10 @@ interface JournalViewProps {
   onImportComplete?: () => void;
 }
 
-function makeDraftEntry(): JournalEntry {
-  const now = new Date();
+function makeDraftEntry(language: AppLanguage, calendar: AppCalendar): JournalEntry {
   return {
     id: 'new',
-    date: now.toLocaleString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    }),
+    date: formatCompactDate(new Date(), language, calendar, true),
     title: '',
     content: '',
     tags: [],
@@ -80,6 +77,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onSortByChange: onControlledSortByChange,
   onImportComplete,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
   const [showImportModal, setShowImportModal] = useState(false);
   const isNewEntry = selectedEntryId === 'new';
   const [editorSessionKey, setEditorSessionKey] = useState<string>('');
@@ -142,8 +143,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   const filteredEntries = useMemo(() => {
     const allEntriesMap = new Map<string | number, JournalEntry>();
-    const currentYear = new Date().getFullYear();
     const { search: trimmedSearch, tags } = journalSearch(searchQuery.toLowerCase());
+    const normalizedSearch = normalizeSearchText(trimmedSearch);
 
     // Preserve loaded unfiltered entries while searching so backend ?q= results
     // don't drop loaded entries matching by month, year, or weekday.
@@ -163,20 +164,20 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
     const allEntries = Array.from(allEntriesMap.values());
     const filtered = allEntries.filter(entry => {
-      const dateText = trimmedSearch
-        ? getEntryDateParts(entry, currentYear).searchableText
+      const dateText = normalizedSearch
+        ? getEntryDateParts(entry, { language, calendar }).searchableText
         : '';
-      const matchesSearch = trimmedSearch === '' ||
-        entry.title.toLowerCase().includes(trimmedSearch) ||
-        entry.content.toLowerCase().includes(trimmedSearch) ||
-        dateText.includes(trimmedSearch);
-      const matchesTags = tags.every(tag => entry.tags?.some(t => t.toLowerCase() === tag));
+      const matchesSearch = normalizedSearch === '' ||
+        normalizeSearchText(entry.title).includes(normalizedSearch) ||
+        normalizeSearchText(entry.content).includes(normalizedSearch) ||
+        dateText.includes(normalizedSearch);
+      const matchesTags = tags.every(tag => entry.tags?.some(tagItem => tagItem.toLowerCase() === tag));
       return matchesSearch && matchesTags;
     });
 
     filtered.sort((a, b) => {
-      const aTs = getEntryDateParts(a, currentYear).timestamp;
-      const bTs = getEntryDateParts(b, currentYear).timestamp;
+      const aTs = getEntryDateParts(a, { language, calendar }).timestamp;
+      const bTs = getEntryDateParts(b, { language, calendar }).timestamp;
       switch (sortBy) {
         case 'date-desc':
           return bTs - aTs;
@@ -188,7 +189,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
     });
 
     return filtered;
-  }, [entries, cachedEntries, unsyncedMap, searchQuery, sortBy]);
+  }, [entries, cachedEntries, unsyncedMap, searchQuery, sortBy, language, calendar]);
 
   const [linkedEntry, setLinkedEntry] = useState<JournalEntry>();
   const currentEntry = useMemo(() => {
@@ -205,9 +206,9 @@ export const JournalView: React.FC<JournalViewProps> = ({
     let active = true;
     api.get('/journals/' + selectedEntryId, journalResponseSchema)
       .then(data => { if (active) setLinkedEntry(mapEntry(data)); })
-      .catch(() => { if (active) toast.error('Could not open this entry.'); });
+      .catch(() => { if (active) toast.error(t('Could not open this entry.')); });
     return () => { active = false; };
-  }, [selectedEntryId, currentEntry]);
+  }, [selectedEntryId, currentEntry, t]);
 
   const handleSelectEntry = useCallback((id: number | string) => {
     navigatedAwayRef.current = false;
@@ -256,15 +257,15 @@ export const JournalView: React.FC<JournalViewProps> = ({
   }, [removeEntry, onSelectEntry]);
 
   const echo = useEcho();
-  const [draftEntry, setDraftEntry] = useState(makeDraftEntry);
+  const [draftEntry, setDraftEntry] = useState(() => makeDraftEntry(language, calendar));
   useEffect(() => {
-    if (!isNewEntry) setDraftEntry(makeDraftEntry());
-  }, [isNewEntry]);
+    if (!isNewEntry) setDraftEntry(makeDraftEntry(language, calendar));
+  }, [isNewEntry, language, calendar]);
   const slot = features.echo && onSaveTakeawayEntry && <EchoSlot echo={echo} dark={!!isDark}
     entryId={selectedEntryId === null ? undefined : String(selectedEntryId)}
-    save={text => onSaveTakeawayEntry(text, 'Echo')}
+    save={text => onSaveTakeawayEntry(text, t('Echo'))}
     write={(doc: ReturnType<typeof quotedDraft>) => {
-      setDraftEntry({...makeDraftEntry(), content_json: doc});
+      setDraftEntry({...makeDraftEntry(language, calendar), content_json: doc});
       handleNewEntry();
     }} />;
   const displayEntry = isNewEntry ? draftEntry : currentEntry;

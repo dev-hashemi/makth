@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import inspect
 import json
 import os
 import time
@@ -67,7 +68,7 @@ class Engine:
             return None
         user = await self.db.users.find_one(
             {"_id": ObjectId(uid), "preferences.echo": True},
-            {"preferences.echo": 1, "preferences.echo_explanations": 1},
+            {"preferences.echo": 1, "preferences.echo_explanations": 1, "preferences.language": 1},
         )
         return UserPreferences.model_validate(user["preferences"]) if user else None
 
@@ -91,8 +92,8 @@ class Engine:
         if not ok.matched_count:
             raise RuntimeError("Echo budget exhausted")
 
-    async def choose(self, prompt: str, *, explain: bool = True) -> str:
-        return await select(prompt, self.reserve, explain=explain)
+    async def choose(self, prompt: str, *, explain: bool = True, language: str = "en") -> str:
+        return await select(prompt, self.reserve, explain=explain, language=language)
 
     async def init_state(self, uid):
         if not await self.consent(uid):
@@ -289,7 +290,10 @@ class Engine:
         if preferences is None:
             return {}
         explain = preferences.echo_explanations
-        raw = await self.choose(json.dumps(pairs, ensure_ascii=False), explain=explain)
+        choose_kwargs: dict[str, object] = {"explain": explain}
+        if "language" in inspect.signature(self.choose).parameters:
+            choose_kwargs["language"] = preferences.language
+        raw = await self.choose(json.dumps(pairs, ensure_ascii=False), **choose_kwargs)
         if raw.strip() == "null":
             return {}
         choice = (Choice if explain else QuoteChoice).model_validate_json(raw)

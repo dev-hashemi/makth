@@ -5,6 +5,7 @@ import type {
   SessionListResponse,
 } from '@/types';
 import { api, refreshSessionSingleFlight } from '@utils/api';
+import i18n from '@/i18n';
 
 export type { UserResponse, LoginResponse, SessionResponse, SessionListResponse };
 
@@ -42,7 +43,8 @@ export const authService = {
   },
 
   async register(email: string, password: string, confirmPassword: string): Promise<void> {
-    await api.post('/auth/register', { email, password, confirm_password: confirmPassword });
+    const language = i18n.language === 'fa' ? 'fa' : 'en';
+    await api.post('/auth/register', { email, password, confirm_password: confirmPassword, language });
   },
 
   async logout(): Promise<void> {
@@ -61,7 +63,8 @@ export const authService = {
   },
 
   async resendVerification(email: string): Promise<void> {
-    await api.post('/auth/resend-verification', { email });
+    const language = i18n.language === 'fa' ? 'fa' : 'en';
+    await api.post('/auth/resend-verification', { email, language });
   },
 
 };

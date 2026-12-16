@@ -1,4 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import sampleContentEn from '@/locales/sample-content.en.json';
+import sampleContentFa from '@/locales/sample-content.fa.json';
 
 export interface LandingSampleEntry {
   t: string;
@@ -6,33 +9,7 @@ export interface LandingSampleEntry {
   r: string;
 }
 
-export const LANDING_SAMPLE_ENTRIES: LandingSampleEntry[] = [
-  {
-    t: "I keep saying I'll slow down| after this week. It's been three weeks of after this week. Today I sat down without my phone. It felt strange, and then it felt quiet.",
-    o: 'You wrote this in October, too: “I’ll rest once the launch is done.”',
-    r: "A thread that's shown up before.",
-  },
-  {
-    t: 'Called my sister today.| We talked for an hour and I never checked the time. I forgot how much I miss her laugh. I should do this more than twice a year.',
-    o: 'You wrote, in June: “I owe her a call.”',
-    r: 'You have come back to this before.',
-  },
-  {
-    t: "Didn't get the job.| I thought I'd be more upset. Mostly I feel relieved, and that surprises me. Maybe I wanted the idea of it more than the work.",
-    o: 'You wrote, in March: “I’m not sure I even want this.”',
-    r: 'Relief has come up around decisions before.',
-  },
-  {
-    t: "The garden is finally doing something.| Three tomatoes, small and green, but still. I water them before I make coffee now. It's the calmest ten minutes of my day.",
-    o: 'You wrote, in May: “Mornings are the only time I feel steady.”',
-    r: 'Mornings come up when you feel steady.',
-  },
-  {
-    t: "I snapped at him over nothing.| I knew it while I was doing it. I haven't slept properly in days. I'll say sorry tonight, and mean it.",
-    o: 'You wrote, in August: “I’m always sorry the next day.”',
-    r: 'This has happened on tired weeks before.',
-  },
-];
+export const LANDING_SAMPLE_ENTRIES: LandingSampleEntry[] = sampleContentEn.landing;
 
 interface ScriptStage {
   key: 't0' | 't1' | 't2';
@@ -43,7 +20,7 @@ interface ScriptStage {
 function toScript(entry: LandingSampleEntry): ScriptStage[] {
   const parts: [string, number][] = [];
   const gaps: number[] = [];
-  const sentences = entry.t.match(/[^.?!]+[.?!]+\s*/g) || [entry.t];
+  const sentences = entry.t.match(/[^.?!\u061F]+[.?!\u061F]+\s*/g) || [entry.t];
   sentences.forEach((sentence, sIdx) => {
     sentence.split('|').forEach((half, hIdx) => {
       if (!half) return;
@@ -73,13 +50,17 @@ function prefersReducedMotion(): boolean {
 }
 
 export const LandingWriter: React.FC = () => {
+  const { i18n } = useTranslation();
+  const isFa = i18n.language === 'fa';
+  const entries: LandingSampleEntry[] = isFa ? sampleContentFa.landing : sampleContentEn.landing;
   const reducedMotion = prefersReducedMotion();
+
   const [lines, setLines] = useState<{ t0: string; t1: string; t2: string }>(() =>
     reducedMotion
       ? {
-          t0: LANDING_SAMPLE_ENTRIES[0].t.replace('|', ''),
-          t1: LANDING_SAMPLE_ENTRIES[0].o,
-          t2: LANDING_SAMPLE_ENTRIES[0].r,
+          t0: entries[0].t.replace('|', ''),
+          t1: entries[0].o,
+          t2: entries[0].r,
         }
       : { t0: '', t1: '', t2: '' }
   );
@@ -93,7 +74,18 @@ export const LandingWriter: React.FC = () => {
   const lastIndexRef = useRef(-1);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    orderRef.current = [];
+    lastIndexRef.current = -1;
+
+    if (reducedMotion) {
+      setActiveStage(null);
+      setLines({
+        t0: entries[0].t.replace('|', ''),
+        t1: entries[0].o,
+        t2: entries[0].r,
+      });
+      return;
+    }
 
     let cancelled = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -119,7 +111,7 @@ export const LandingWriter: React.FC = () => {
 
     const nextEntry = (): LandingSampleEntry => {
       if (orderRef.current.length === 0) {
-        const nextOrder = LANDING_SAMPLE_ENTRIES.map((_, idx) => idx);
+        const nextOrder = entries.map((_, idx) => idx);
         for (let i = nextOrder.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [nextOrder[i], nextOrder[j]] = [nextOrder[j], nextOrder[i]];
@@ -131,7 +123,7 @@ export const LandingWriter: React.FC = () => {
       }
       const nextIdx = orderRef.current.shift()!;
       lastIndexRef.current = nextIdx;
-      return LANDING_SAMPLE_ENTRIES[nextIdx];
+      return entries[nextIdx];
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -188,9 +180,9 @@ export const LandingWriter: React.FC = () => {
       document.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, entries]);
 
-  const first = LANDING_SAMPLE_ENTRIES[0];
+  const first = entries[0];
 
   return (
     <div className="relative">
@@ -208,19 +200,19 @@ export const LandingWriter: React.FC = () => {
         }`}
       >
         <div
-          className="text-[clamp(22px,5.4vw,32px)] leading-[1.4] tracking-[-0.01em] font-medium text-ink min-h-[1.4em]"
+          className="text-[clamp(22px,5.4vw,32px)] leading-[var(--lh-title,1.4)] tracking-[-0.01em] font-medium text-ink min-h-[1.4em] bidi-plaintext"
           style={{ fontFamily: 'var(--font-write)' }}
         >
           {lines.t0}
           {activeStage === 't0' && <span className="makth-caret" />}
         </div>
 
-        <div className="ms-[20px] text-[clamp(16px,3.4vw,20px)] leading-[1.5] font-normal text-muted-ink min-h-[1.4em]">
+        <div className="ms-[20px] text-[clamp(16px,3.4vw,20px)] leading-[var(--lh-ui,1.5)] font-normal text-muted-ink min-h-[1.4em]">
           {lines.t1}
           {activeStage === 't1' && <span className="makth-caret" />}
         </div>
 
-        <div className="ms-[40px] text-[clamp(15px,3vw,17px)] leading-[1.5] font-normal text-brand-text min-h-[1.4em]">
+        <div className="ms-[40px] text-[clamp(15px,3vw,17px)] leading-[var(--lh-ui,1.5)] font-normal text-brand-text min-h-[1.4em]">
           {lines.t2}
           {activeStage === 't2' && <span className="makth-caret" />}
         </div>

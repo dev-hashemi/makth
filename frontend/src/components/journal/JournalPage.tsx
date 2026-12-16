@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EditorContent } from '@tiptap/react';
+import { useOptionalTheme } from '@/contexts/ThemeContext';
+import { formatCompactDate, formatDate, formatNumber, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 import { useJournalEditor } from '@hooks/useJournalEditor';
 import { api } from '@utils/api';
 import {
@@ -12,7 +15,6 @@ import {
 import { useShell } from '@/contexts/ShellContext';
 import { WaitMark } from '@components/common';
 import { AnchoredChatPanel } from '@components/chat';
-import { detectRTL } from '@utils/textDirection';
 import { ConfirmModal } from './ConfirmModal';
 import { EditorBubbleMenu } from './EditorBubbleMenu';
 import { useJournalAutosave } from '@hooks/useJournalAutosave';
@@ -56,6 +58,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   onSaveTakeawayEntry,
   onBack,
 }) => {
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
+  const calendar: AppCalendar = theme?.calendar ?? 'persian';
   const [emptyDecision, setEmptyDecision] = useState<((remove: boolean) => void) | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -85,17 +91,10 @@ export const JournalPage: React.FC<JournalPageProps> = ({
     markEdited();
     setEntryDate(value);
   };
-  const formattedDate = useMemo(() => {
-    const d = new Date(entryDate);
-    if (Number.isNaN(d.getTime())) return entryDate;
-    const currentYear = new Date().getFullYear();
-    return d.toLocaleDateString('en-US', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      ...(d.getFullYear() !== currentYear ? { year: 'numeric' } : {}),
-    });
-  }, [entryDate]);
+  const formattedDate = useMemo(
+    () => formatDate(entryDate, language, calendar, 'full'),
+    [entryDate, language, calendar],
+  );
 
   const { setIsWriting, registerBeforeLeave } = useShell();
   const [writingActive, setWritingActive] = useState(isNew);
@@ -431,7 +430,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
   if (!isLoaded) {
     return (
       <div className="w-full max-w-[640px] mx-auto flex items-center justify-center min-h-[50vh]">
-        <WaitMark size={24} label="Loading..." />
+        <WaitMark size={24} label={t('Loading...')} />
       </div>
     );
   }
@@ -470,15 +469,16 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           <input
             ref={titleInputRef}
             type="text"
+            dir={title.trim() ? 'auto' : undefined}
             value={title}
             maxLength={JOURNAL_TITLE_MAX_LENGTH}
             onChange={e => updateTitle(e.target.value)}
             onPaste={handleTitlePaste}
             onBlur={() => { if (title.trim()) void save(); }}
-            placeholder="Title..."
-            aria-label="Title"
-            className="w-full text-[24px] leading-[1.3] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words placeholder:text-muted-ink placeholder:opacity-55"
-            style={{ direction: detectRTL(title) ? 'rtl' : 'ltr', fontFamily: 'var(--font-write)' }}
+            placeholder={t('Title...')}
+            aria-label={t('Title')}
+            className="w-full text-[24px] leading-[var(--lh-title,1.3)] font-semibold text-ink bg-transparent border-none focus:outline-none p-0 mt-2 mb-4 break-words text-start placeholder:text-muted-ink placeholder:opacity-55"
+            style={{ fontFamily: 'var(--font-write)' }}
           />
 
           <div
@@ -503,19 +503,19 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           {!writingActive && !panelOpen && echo}
           {!isNew && linkedChats.length > 0 && (
             <section
-              aria-label="Conversations about this entry"
+              aria-label={t('Conversations about this entry')}
               className="makth-chrome mt-12 pt-6 border-t border-line"
             >
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span className="text-[13px] font-medium text-muted-ink">
-                  Conversations about this entry
+                  {t('Conversations about this entry')}
                 </span>
                 <button
                   type="button"
                   onClick={handleExploreInChat}
                   className="bg-transparent border-0 p-1 min-h-[36px] text-[13px] text-brand-text hover:underline cursor-pointer"
                 >
-                  New conversation
+                  {t('New conversation')}
                 </button>
               </div>
               <div className="space-y-1">
@@ -531,19 +531,19 @@ export const JournalPage: React.FC<JournalPageProps> = ({
                       onClick={() => handleOpenExistingChat(chat.id)}
                       className="flex-1 min-w-0 text-start bg-transparent border-0 p-0 cursor-pointer"
                     >
-                      <span className="block text-[15px] text-ink truncate">
-                        {chat.title || chat.source_title || 'Conversation'}
+                      <span className="block text-[15px] text-ink truncate bidi-plaintext">
+                        {chat.title || chat.source_title || t('Conversation')}
                       </span>
                       <span className="block text-[12px] text-muted-ink mt-0.5">
-                        {chat.message_count} message{chat.message_count !== 1 ? 's' : ''}
+                        {formatNumber(chat.message_count, language)} {t(chat.message_count === 1 ? 'message' : 'messages')}
                         {' · '}
-                        {new Date(chat.updated_at).toLocaleDateString()}
+                        {formatCompactDate(chat.updated_at, language, calendar)}
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setChatToDeleteId(chat.id)}
-                      aria-label={`Delete conversation ${chat.title || 'Conversation'}`}
+                      aria-label={t('journal.deleteConversationAria', { title: chat.title || t('Conversation') })}
                       className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-2 rounded-control text-muted-ink hover:text-danger bg-transparent border-0 transition-opacity cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -573,17 +573,17 @@ export const JournalPage: React.FC<JournalPageProps> = ({
         failedContent={failedContent}
         onSaveTakeaway={
           onSaveTakeawayEntry
-            ? (text) => onSaveTakeawayEntry(text, title.trim() || 'Entry reflection')
+            ? (text) => onSaveTakeawayEntry(text, title.trim() || t('Entry reflection'))
             : undefined
         }
       />
 
       <ConfirmModal
         isOpen={!!emptyDecision}
-        title="Delete this entry?"
-        message="You cleared the title and text. Keep the last saved version or delete the entry permanently."
-        confirmLabel="Delete"
-        cancelLabel="Keep entry"
+        title={t('Delete this entry?')}
+        message={t('You cleared the title and text. Keep the last saved version or delete the entry permanently.')}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Keep entry')}
         variant="danger"
         onConfirm={() => emptyDecision?.(true)}
         onCancel={() => emptyDecision?.(false)}
@@ -591,9 +591,9 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
       <ConfirmModal
         isOpen={showDeleteConfirm}
-        title="Delete this entry?"
-        message="This can't be undone."
-        confirmLabel="Delete"
+        title={t('Delete this entry?')}
+        message={t("This can't be undone.")}
+        confirmLabel={t('Delete')}
         variant="danger"
         onConfirm={handleConfirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
@@ -601,9 +601,9 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
       <ConfirmModal
         isOpen={chatToDeleteId !== null}
-        title="Delete conversation"
-        message="This removes this conversation permanently."
-        confirmLabel="Delete"
+        title={t('Delete conversation')}
+        message={t('This removes this conversation permanently.')}
+        confirmLabel={t('Delete')}
         variant="danger"
         onConfirm={() => {
           if (chatToDeleteId) handleDeleteLinkedChat(chatToDeleteId);

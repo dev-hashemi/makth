@@ -6,6 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCallback, useMemo } from 'react';
 import { journalPayload, syncUnsyncedEntries as syncService } from '@/services/syncService';
 import type { z } from 'zod';
+import i18n from '@/i18n';
+import { formatCompactDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 
 const QUERY_KEY = ['journals'] as const;
 const TAGS_QUERY_KEY = ['tags'] as const;
@@ -19,6 +21,8 @@ export interface JournalQueryFilters {
 }
 
 export function mapEntry(item: z.infer<typeof journalResponseSchema>): JournalEntry {
+  const lang: AppLanguage = i18n.language === 'fa' ? 'fa' : 'en';
+  const calendar: AppCalendar = 'persian';
   return {
     id: item.id,
     revision: item.revision,
@@ -28,13 +32,7 @@ export function mapEntry(item: z.infer<typeof journalResponseSchema>): JournalEn
     content_text: item.content_text,
     content: item.content_text || '',
     tags: item.tags,
-    date: new Date(item.created_at).toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    }),
+    date: formatCompactDate(item.created_at, lang, calendar, true),
     created_at: item.created_at,
   };
 }

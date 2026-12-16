@@ -6,6 +6,11 @@ import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/quicksand/700.css';
+import '@fontsource/vazirmatn/400.css';
+import '@fontsource/vazirmatn/500.css';
+import '@fontsource/vazirmatn/600.css';
+import './i18n';
+import i18n from './i18n';
 import App from './App';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import './index.css';
@@ -59,13 +64,13 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                 </svg>
               </div>
-              <h1 className="text-xl font-semibold text-ink mb-2">Something went wrong</h1>
-              <p className="text-muted-ink mb-4">Our team has been notified. Please try refreshing the page.</p>
+              <h1 className="text-xl font-semibold text-ink mb-2">{i18n.t('Something went wrong')}</h1>
+              <p className="text-muted-ink mb-4">{i18n.t('Our team has been notified. Please try refreshing the page.')}</p>
               <button
                 onClick={() => window.location.reload()}
                 className="px-4 py-2 btn-primary font-medium"
               >
-                Refresh page
+                {i18n.t('Refresh page')}
               </button>
             </div>
           </div>
