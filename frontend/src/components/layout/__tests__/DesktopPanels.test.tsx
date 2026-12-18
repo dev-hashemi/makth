@@ -55,7 +55,9 @@ describe('Desktop sidebar & resizable anchored chat panel', () => {
     expect(nav.parentElement).not.toHaveClass('is-collapsed');
     expect(header).toHaveClass('min-[900px]:px-6');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hide sidebar' }));
+    const hideBtn = screen.getByRole('button', { name: 'Hide sidebar' });
+    expect(hideBtn.getAttribute('title')).toMatch(/Hide sidebar \((?:⌘|Ctrl\+)\\\)/);
+    fireEvent.click(hideBtn);
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(window.localStorage.getItem('makth.desktopSidebarCollapsed')).toBe('true');
@@ -63,6 +65,7 @@ describe('Desktop sidebar & resizable anchored chat panel', () => {
 
     const showBtn = screen.getByRole('button', { name: 'Show sidebar' });
     expect(showBtn).toHaveClass('makth-chrome');
+    expect(showBtn.getAttribute('title')).toMatch(/Show sidebar \((?:⌘|Ctrl\+)\\\)/);
 
     // Keyboard shortcut restores sidebar
     fireEvent.keyDown(document, { key: '\\', code: 'Backslash', ctrlKey: true });

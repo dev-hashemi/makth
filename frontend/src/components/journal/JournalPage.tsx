@@ -24,6 +24,34 @@ import { JournalMetaBar } from './JournalMetaBar';
 import { JournalAutoTagDropdown } from './JournalAutoTagDropdown';
 import { Trash2 } from 'lucide-react';
 
+const QUIET_HINT_STORAGE_KEY = 'makth.quietWritingHintSeen';
+
+function hasSeenQuietHint(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(QUIET_HINT_STORAGE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markQuietHintSeen(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(QUIET_HINT_STORAGE_KEY, '1');
+    }
+  } catch {
+    // Ignore storage errors (private browsing, quota exceeded)
+  }
+}
+
+function isCoarsePointer(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  );
+}
+
 interface JournalPageProps {
   echo?: React.ReactNode;
   onEvaluate?: (id: string, json: unknown) => Promise<void>;
@@ -98,6 +126,7 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
   const { setIsWriting, registerBeforeLeave } = useShell();
   const [writingActive, setWritingActive] = useState(isNew);
+  const [showQuietHint, setShowQuietHint] = useState(() => !hasSeenQuietHint());
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   const [panelOpen, setPanelOpen] = useState(false);
@@ -223,11 +252,17 @@ export const JournalPage: React.FC<JournalPageProps> = ({
 
   const wasWriting = useRef(writingActive);
   useEffect(() => {
-    if (onEvaluate && wasWriting.current && !writingActive && echoEdit.current && !isNavigatingBackRef.current) {
-      void flushAndSave();
+    if (wasWriting.current && !writingActive) {
+      if (showQuietHint) {
+        markQuietHintSeen();
+        setShowQuietHint(false);
+      }
+      if (onEvaluate && echoEdit.current && !isNavigatingBackRef.current) {
+        void flushAndSave();
+      }
     }
     wasWriting.current = writingActive;
-  }, [writingActive, flushAndSave, onEvaluate, echoEdit]);
+  }, [writingActive, showQuietHint, flushAndSave, onEvaluate, echoEdit]);
 
   const handleBack = useCallback(async () => {
     if (isNavigatingBackRef.current) return;
@@ -446,6 +481,18 @@ export const JournalPage: React.FC<JournalPageProps> = ({
           onChat={handleExploreInChat}
           onDeleteClick={() => setShowDeleteConfirm(true)}
           statusSlot={
+            writingActive && showQuietHint && !saveStatus && !panelOpen ? (
+              <span className="text-[12px] leading-[1.4] text-muted-ink text-center">
+                {isCoarsePointer()
+                  ? t('Tap outside for controls · saves automatically')
+                  : t('Esc or click outside for controls · saves automatically')}
+              </span>
+            ) : undefined
+          }
+        />
+
+        {saveStatus && (
+          <div className="flex justify-center px-5 pb-1">
             <JournalMetaBar
               mode="status"
               entryDate={entryDate}
@@ -454,8 +501,8 @@ export const JournalPage: React.FC<JournalPageProps> = ({
               onEntryDateChange={changeDate}
               onRetrySave={handleRetry}
             />
-          }
-        />
+          </div>
+        )}
 
         <div className="w-full max-w-[704px] mx-auto px-5 min-[900px]:px-8 pt-5 pb-14 flex flex-col flex-1">
           <JournalMetaBar

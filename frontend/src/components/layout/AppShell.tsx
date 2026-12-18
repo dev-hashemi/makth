@@ -36,6 +36,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   const navRef = useRef<HTMLElement>(null);
   const hideBtnRef = useRef<HTMLButtonElement>(null);
   const showBtnRef = useRef<HTMLButtonElement>(null);
+  const sidebarShortcut =
+    typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+      ? '⌘\\'
+      : 'Ctrl+\\';
 
   useEffect(() => {
     if (!isDesktop) return;
@@ -151,7 +155,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 aria-label={t('Hide sidebar')}
                 aria-expanded={true}
                 aria-keyshortcuts="Meta+Backslash Control+Backslash"
-                title={t('Hide sidebar')}
+                title={`${t('Hide sidebar')} (${sidebarShortcut})`}
                 className="w-[44px] h-[44px] -me-2 -my-2 inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink hover:bg-panel transition-colors bg-transparent border-0 cursor-pointer shrink-0"
               >
                 <PanelLeftClose className="w-4 h-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
@@ -180,7 +184,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             aria-label={t('Show sidebar')}
             aria-expanded={false}
             aria-keyshortcuts="Meta+Backslash Control+Backslash"
-            title={t('Show sidebar')}
+            title={`${t('Show sidebar')} (${sidebarShortcut})`}
             className="makth-chrome absolute top-3 start-4 z-20 w-[44px] h-[44px] inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink hover:bg-panel transition-colors bg-paper border-0 cursor-pointer"
           >
             <PanelLeftOpen className="w-4 h-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />

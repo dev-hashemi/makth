@@ -6,6 +6,7 @@ import { AppShell } from '@components/layout/AppShell';
 import { JournalView } from '../JournalView';
 import { JournalPage } from '../JournalPage';
 import { JournalEntry } from '@/types';
+import { saveUnsyncedEntry } from '@utils/offlineStorage';
 import * as Y from 'yjs';
 
 vi.mock('@hooks/useTags', () => ({
@@ -29,6 +30,7 @@ vi.mock('@hooks/useJournalDoc', () => ({
 describe('Quiet Writing & Navigation Save Flush', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     ydocMap.clear();
   });
 
@@ -67,17 +69,64 @@ describe('Quiet Writing & Navigation Save Flush', () => {
     expect(container.querySelector('.is-writing')).not.toBeNull();
     expect(headerEl.getBoundingClientRect()).toEqual(beforeRect);
 
-    // Escape reveals chrome and blurs
+    // One-time quiet-writing exit cue is shown and outside .makth-chrome
+    const quietHint = screen.getByText('Esc or click outside for controls · saves automatically');
+    expect(quietHint.closest('.makth-chrome')).toBeNull();
+
+    // Explore in chat sits directly in the header, while Copy/Delete stay in Entry options
+    const exploreBtn = screen.getByRole('button', { name: 'Explore in chat' });
+    expect(exploreBtn.closest('.makth-chrome')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Entry options' }));
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Explore in chat' })).toHaveLength(1);
+
+    // Escape reveals chrome, blurs, and permanently retires the quiet cue
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(container.querySelector('.is-writing')).toBeNull();
+    expect(window.localStorage.getItem('makth.quietWritingHintSeen')).toBe('1');
+    expect(screen.queryByText('Esc or click outside for controls · saves automatically')).toBeNull();
 
-    // Focusing editor enters quiet writing mode; pointerdown outside reveals chrome
+    // Focusing editor enters quiet writing mode without re-showing the retired cue; pointerdown outside reveals chrome
     const proseMirror = container.querySelector('.ProseMirror')!;
     fireEvent.focusIn(proseMirror);
     expect(container.querySelector('.is-writing')).not.toBeNull();
+    expect(screen.queryByText('Esc or click outside for controls · saves automatically')).toBeNull();
 
     fireEvent.pointerDown(document.body);
     expect(container.querySelector('.is-writing')).toBeNull();
+  });
+
+  it('keeps unsynced save status visible outside .makth-chrome while writing', () => {
+    const entry: JournalEntry = {
+      id: 'entry-unsynced-1',
+      title: 'Offline entry',
+      content: 'Saved locally only',
+      tags: [],
+      date: 'December 8, 2026',
+      created_at: '2026-12-08T10:00:00Z',
+    };
+    saveUnsyncedEntry(entry);
+
+    const { container } = render(
+      <ShellProvider>
+        <JournalPage
+          entry={entry}
+          isNew={false}
+          onUpdate={vi.fn()}
+          onDelete={vi.fn()}
+          onBack={vi.fn()}
+        />
+      </ShellProvider>,
+    );
+
+    const titleInput = screen.getByPlaceholderText('Title...');
+    fireEvent.focusIn(titleInput);
+    expect(container.querySelector('.is-writing')).not.toBeNull();
+
+    const statusText = screen.getByText('Saved on this device');
+    expect(statusText.closest('.makth-chrome')).toBeNull();
+    expect(screen.queryByText('Esc or click outside for controls · saves automatically')).toBeNull();
   });
 
   it('awaits save before leaving an entry via rail Journal navigation and preserves typed text', async () => {
@@ -203,6 +252,7 @@ describe('Quiet Writing & Navigation Save Flush', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     const searchInput = screen.getByLabelText('Search your journal');
+    expect(searchInput).toHaveAttribute('placeholder', 'Words, #tags, or dates like "March"');
 
     fireEvent.change(searchInput, { target: { value: 'march' } });
     expect(screen.getByText('Spring Walk')).toBeInTheDocument();
@@ -217,6 +267,11 @@ describe('Quiet Writing & Navigation Save Flush', () => {
 
     fireEvent.change(searchInput, { target: { value: 'july' } });
     expect(screen.queryByText('Spring Walk')).not.toBeInTheDocument();
+    expect(screen.getByText('Offline Thought')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(searchInput).toHaveValue('');
+    expect(screen.getByText('Spring Walk')).toBeInTheDocument();
     expect(screen.getByText('Offline Thought')).toBeInTheDocument();
   });
 });

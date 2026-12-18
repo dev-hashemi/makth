@@ -5,7 +5,6 @@ async function openEntryExploreInChat(page: Page, title: string, content: string
   await createJournalEntry(page, title, content);
   await page.locator('h2').filter({ hasText: title }).first().click();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Entry options' }).click();
   await page.getByRole('button', { name: 'Explore in chat', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Conversation about this passage' });
   await expect(panel).toBeVisible({ timeout: 10000 });
@@ -62,7 +61,6 @@ test.describe('Anchored Chat & Past conversations flows', () => {
     await expect(panel).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Conversations about this entry' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Entry options' }).click();
     await page.getByRole('button', { name: 'Explore in chat', exact: true }).click();
     await expect(panel).toBeVisible({ timeout: 10000 });
     expect(streamRequests).toBe(0);

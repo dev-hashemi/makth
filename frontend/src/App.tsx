@@ -25,6 +25,26 @@ import { useBackendHealth } from '@hooks/useBackendHealth';
 import { useFeedbackTriggers } from '@hooks/useFeedbackTriggers';
 import { useBackgroundSync } from '@hooks/useBackgroundSync';
 
+const ALPHA_WARNING_STORAGE_KEY = 'makth.alphaWarningDismissed';
+
+function hasDismissedAlphaWarning(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(ALPHA_WARNING_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function dismissAlphaWarning(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ALPHA_WARNING_STORAGE_KEY, '1');
+    }
+  } catch {
+    // Ignore storage errors (private browsing, quota exceeded)
+  }
+}
+
 const AppInner: React.FC = () => {
   const { t } = useTranslation();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -85,7 +105,9 @@ const AppInner: React.FC = () => {
     if (authLoading) return;
     if (isAuthenticated && !wasAuthenticated.current) {
       syncFromRemote();
-      setShowAlphaWarning(true);
+      if (!hasDismissedAlphaWarning()) {
+        setShowAlphaWarning(true);
+      }
     }
     wasAuthenticated.current = isAuthenticated;
 
@@ -392,7 +414,10 @@ const AppInner: React.FC = () => {
 
       <AlphaWarningModal
         isOpen={showAlphaWarning}
-        onDismiss={() => setShowAlphaWarning(false)}
+        onDismiss={() => {
+          dismissAlphaWarning();
+          setShowAlphaWarning(false);
+        }}
       />
 
       <ConfirmModal

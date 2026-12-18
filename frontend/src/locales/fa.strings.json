@@ -610,5 +610,8 @@
  "Choose date and time": "انتخاب تاریخ و ساعت",
  "Hide sidebar": "پنهان کردن نوار کناری",
  "Show sidebar": "نمایش نوار کناری",
- "Resize conversation panel": "تغییر اندازه‌ی پنل گفت‌وگو"
+ "Resize conversation panel": "تغییر اندازه‌ی پنل گفت‌وگو",
+ "Esc or click outside for controls · saves automatically": "برای دیدن دکمه‌ها Esc بزن یا بیرون صفحه کلیک کن · خودکار ذخیره می‌شه",
+ "Tap outside for controls · saves automatically": "برای دیدن دکمه‌ها بیرون صفحه بزن · خودکار ذخیره می‌شه",
+ "Words, #tags, or dates like \"March\"": "کلمه، #برچسب یا تاریخ مثل «اسفند»"
 }

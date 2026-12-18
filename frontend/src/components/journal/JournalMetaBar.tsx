@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
 import { SaveStatus } from '@hooks/useJournalAutosave';
 import { useOptionalTheme } from '@/contexts/ThemeContext';
 import type { AppCalendar, AppLanguage } from '@utils/localeFormat';
@@ -32,6 +33,7 @@ const SaveIndicator: React.FC<{ status: SaveStatus; onRetry?: () => void }> = ({
           <span aria-hidden="true">·</span>
           <button
             type="button"
+            data-quiet-safe="true"
             onClick={onRetry}
             className="text-brand-text underline bg-transparent border-0 p-0 cursor-pointer text-[13px]"
           >
@@ -68,12 +70,17 @@ export const JournalMetaBar: React.FC<JournalMetaBarProps> = ({
         ref={dateTriggerRef}
         type="button"
         onClick={() => setPickerOpen((prev) => !prev)}
-        className="text-[13px] leading-[1.4] font-medium text-muted-ink hover:text-ink transition-colors text-start bg-transparent border-0 p-0 cursor-pointer min-h-[32px]"
+        className="inline-flex items-center gap-1.5 text-[13px] leading-[1.4] font-medium text-muted-ink hover:text-ink transition-colors text-start bg-transparent border-0 p-0 -my-1.5 cursor-pointer min-h-[44px]"
         aria-label={t('journal.editDate', { date: formattedDate })}
         aria-expanded={pickerOpen}
         aria-haspopup="dialog"
       >
-        {formattedDate}
+        <span>{formattedDate}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 opacity-60 shrink-0 transition-transform duration-150 ${pickerOpen ? 'rotate-180' : ''}`}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
       </button>
       <JournalDatePicker
         isOpen={pickerOpen}

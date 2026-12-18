@@ -1,7 +1,7 @@
 import { tagPrefix } from '@utils/tagUtils';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, CloudOff } from 'lucide-react';
+import { Search, CloudOff, X } from 'lucide-react';
 import { JournalEntry } from '@/types';
 import { features } from '@/config/features';
 import { Mark, WaitMark } from '@components/common';
@@ -161,35 +161,50 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
 
       {isSearchOpen && (
         <div className="flex flex-col gap-4 mb-6">
-          <label
-            htmlFor="journal-search"
-            className="flex flex-col gap-1.5 text-[13px] leading-[1.4] font-medium text-ink"
-          >
-            <span>{t('Search your journal')}</span>
-            <input
-              id="journal-search"
-              ref={searchInputRef}
-              type="search"
-              value={searchQuery}
-              role="combobox"
-              aria-expanded={matches.length > 0}
-              aria-controls={matches.length ? 'search-tags' : undefined}
-              aria-activedescendant={matches[active] ? 'search-tag-' + active : undefined}
-              aria-autocomplete="list"
-              onChange={e => {
-                setActive(-1);
-                setSuggesting(e.target.selectionStart === e.target.value.length);
-                onSearchChange(e.target.value);
-              }}
-              onSelect={e => {
-                if (e.currentTarget.selectionStart !== searchQuery.length) setSuggesting(false);
-              }}
-              onBlur={() => setSuggesting(false)}
-              onKeyDown={handleKey}
-              autoComplete="off"
-              className="input-field min-h-[44px] w-full px-3 py-2 text-[16px] font-normal text-ink"
-            />
-          </label>
+          <div className="flex flex-col gap-1.5 text-[13px] leading-[1.4] font-medium text-ink">
+            <label htmlFor="journal-search">{t('Search your journal')}</label>
+            <div className="relative">
+              <input
+                id="journal-search"
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                role="combobox"
+                aria-expanded={matches.length > 0}
+                aria-controls={matches.length ? 'search-tags' : undefined}
+                aria-activedescendant={matches[active] ? 'search-tag-' + active : undefined}
+                aria-autocomplete="list"
+                onChange={e => {
+                  setActive(-1);
+                  setSuggesting(e.target.selectionStart === e.target.value.length);
+                  onSearchChange(e.target.value);
+                }}
+                onSelect={e => {
+                  if (e.currentTarget.selectionStart !== searchQuery.length) setSuggesting(false);
+                }}
+                onBlur={() => setSuggesting(false)}
+                onKeyDown={handleKey}
+                placeholder={t('Words, #tags, or dates like "March"')}
+                autoComplete="off"
+                className="input-field min-h-[44px] w-full ps-3 pe-11 py-2 text-[16px] font-normal text-ink"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSearchChange('');
+                    setSuggesting(false);
+                    setActive(-1);
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label={t('Clear search')}
+                  className="absolute end-0 top-0 bottom-0 w-[44px] inline-flex items-center justify-center rounded-control text-muted-ink hover:text-ink bg-transparent border-0 cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
           {matches.length > 0 && (
             <div id="search-tags" role="listbox" aria-label={t('Hashtags')} className="max-h-56 overflow-y-auto rounded-menu bg-panel border border-line">
               {matches.map(({ name, count }, i) => (
