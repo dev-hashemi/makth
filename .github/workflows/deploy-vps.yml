@@ -58,12 +58,14 @@ jobs:
         env:
           VITE_API_URL: https://innerpages.ir/api/v0
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_ECHO_ENABLED: "true"
         run: |
           SHA=${{ github.sha }}
           echo "Building frontend image..."
           docker build \
             --build-arg VITE_API_URL=$VITE_API_URL \
             --build-arg VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
+            --build-arg VITE_ECHO_ENABLED=$VITE_ECHO_ENABLED \
             -t inner-pages-frontend:$SHA \
             -t inner-pages-frontend \
             ./frontend

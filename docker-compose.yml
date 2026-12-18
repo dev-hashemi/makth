@@ -27,6 +27,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_URL=${VITE_API_URL:-http://localhost:8000/api/v0}
+        - VITE_ECHO_ENABLED=${VITE_ECHO_ENABLED:-true}
     container_name: journaling-frontend
     ports:
       - "127.0.0.1:3000:80"
