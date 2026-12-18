@@ -59,6 +59,7 @@ jobs:
           VITE_API_URL: https://innerpages.ir/api/v0
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
           VITE_ECHO_ENABLED: "true"
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
         run: |
           SHA=${{ github.sha }}
           echo "Building frontend image..."
@@ -66,6 +67,7 @@ jobs:
             --build-arg VITE_API_URL=$VITE_API_URL \
             --build-arg VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
             --build-arg VITE_ECHO_ENABLED=$VITE_ECHO_ENABLED \
+            --build-arg VITE_SITE_URL="$VITE_SITE_URL" \
             -t inner-pages-frontend:$SHA \
             -t inner-pages-frontend \
             ./frontend

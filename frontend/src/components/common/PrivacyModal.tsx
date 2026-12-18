@@ -8,6 +8,7 @@ interface PrivacyModalProps {
   onClose: () => void;
 }
 
+/** Keep policy disclosures aligned with seo/privacyPage.ts (standalone /privacy/ page). */
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
 

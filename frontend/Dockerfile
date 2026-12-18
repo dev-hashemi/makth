@@ -13,6 +13,9 @@ ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 ARG VITE_ECHO_ENABLED=true
 ENV VITE_ECHO_ENABLED=$VITE_ECHO_ENABLED
 
+ARG VITE_SITE_URL=
+ENV VITE_SITE_URL=$VITE_SITE_URL
+
 # Copy package files first for better caching
 COPY package.json package-lock.json ./
 

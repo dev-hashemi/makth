@@ -76,6 +76,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {t('Quiet by design')}
             </h2>
             <p className="text-[15px] leading-[var(--lh-ui,1.65)] text-muted-ink mb-3 mt-0">
+              {t('makth is a private journaling app with optional AI reflection, built for revisiting your own words without clinical labels or advice.')}
+            </p>
+            <p className="text-[15px] leading-[var(--lh-ui,1.65)] text-muted-ink mb-3 mt-0">
               {t('No streaks, scores or notifications. A single sentence is enough.')}
             </p>
             <p className="text-[15px] leading-[var(--lh-ui,1.65)] text-muted-ink m-0">
@@ -90,13 +93,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <p className="text-[15px] leading-[var(--lh-ui,1.65)] text-muted-ink mb-3 mt-0">
               {t('Your browser keeps a local copy as you write. Saved entries sync to our server across devices. AI features send relevant text to third-party providers. Your writing is not end-to-end encrypted.')}
             </p>
-            <button
-              type="button"
-              onClick={() => setShowPrivacyModal(true)}
-              className="bg-transparent border-0 p-0 min-h-[44px] inline-flex items-center text-[14px] text-brand-text hover:underline cursor-pointer"
-            >
-              {t('Read the privacy policy')}
-            </button>
+            <div className="flex items-center gap-5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(true)}
+                className="bg-transparent border-0 p-0 min-h-[44px] inline-flex items-center text-[14px] text-brand-text hover:underline cursor-pointer"
+              >
+                {t('Read the privacy policy')}
+              </button>
+              <a
+                href="/privacy/"
+                className="min-h-[44px] inline-flex items-center text-[14px] text-muted-ink hover:text-ink hover:underline"
+              >
+                {t('Open privacy page')}
+              </a>
+            </div>
           </section>
 
           <section className="py-9 border-t border-line pb-16">

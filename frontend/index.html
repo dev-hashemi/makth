@@ -9,8 +9,32 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png" />
     <meta name="theme-color" content="#F5F0E6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1E1A16" media="(prefers-color-scheme: dark)" />
+    <style>
+      html { background: #F5F0E6; color: #1E1A16; }
+      html[data-mode='dark'] { background: #1E1A16; color: #EFE8DA; }
+      #root a { color: #8A5118; }
+      html[data-mode='dark'] #root a { color: #E0A25A; }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>makth</title>
+    <title>makth — Private AI journaling that reads you back to yourself</title>
+    <meta
+      name="description"
+      content="A quiet, private AI journaling app that surfaces recurring passages from your own writing — no streaks, scores, notifications, or clinical labels."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="makth" />
+    <meta property="og:title" content="makth — Private AI journaling that reads you back to yourself" />
+    <meta
+      property="og:description"
+      content="A quiet, private AI journaling app that surfaces recurring passages from your own writing — no streaks, scores, notifications, or clinical labels."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="makth — Private AI journaling that reads you back to yourself" />
+    <meta
+      name="twitter:description"
+      content="A quiet, private AI journaling app that surfaces recurring passages from your own writing — no streaks, scores, notifications, or clinical labels."
+    />
     <script>
       (function () {
         try {
@@ -34,7 +58,37 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="max-width:640px;margin:0 auto;padding:32px 24px 64px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;">
+        <header>
+          <h1>makth</h1>
+          <p>A private place to write that reads you back to yourself, with your own words as the evidence.</p>
+        </header>
+        <main>
+          <section>
+            <h2>Quiet by design</h2>
+            <p>
+              makth is a private journaling app with optional AI reflection, built for revisiting
+              your own words without clinical labels or advice.
+            </p>
+            <p>No streaks, scores or notifications. A single sentence is enough.</p>
+            <p>As your journal grows, Patterns can show you passages where you return to the same idea.</p>
+          </section>
+          <section>
+            <h2>Where your writing goes</h2>
+            <p>
+              Your browser keeps a local copy as you write. Saved entries sync to our server across
+              devices. AI features send relevant text to third-party providers. Your writing is not
+              end-to-end encrypted.
+            </p>
+            <p><a href="/privacy/">Read the privacy policy</a></p>
+          </section>
+        </main>
+        <footer>
+          <p><strong>makth</strong> (<span lang="fa">مکث</span>): Persian for <em>pause</em>.</p>
+        </footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
