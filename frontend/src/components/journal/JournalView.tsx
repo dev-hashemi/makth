@@ -225,14 +225,17 @@ export const JournalView: React.FC<JournalViewProps> = ({
     onSelectEntry(null);
   }, [onSelectEntry]);
 
+  const echo = useEcho();
+  const { beginWrite, cancelWrite, commitWrite } = echo;
   const handleCreateEntry = useCallback(async (title: string, content: string, tags: string[], created_at?: string, content_json?: JournalEntry['content_json'], client_id?: string) => {
     const id = await onSaveNewEntry(title, content, tags, created_at, content_json, client_id);
+    await commitWrite();
     if (!navigatedAwayRef.current) {
       activeEditorIdRef.current = id;
       onSelectEntry(id, 'replace');
     }
     return id;
-  }, [onSaveNewEntry, onSelectEntry]);
+  }, [onSaveNewEntry, onSelectEntry, commitWrite]);
 
   const handleDraftCreated = useCallback((draftId: string) => {
     if (!navigatedAwayRef.current) {
@@ -256,16 +259,20 @@ export const JournalView: React.FC<JournalViewProps> = ({
     onSelectEntry(null);
   }, [removeEntry, onSelectEntry]);
 
-  const echo = useEcho();
   const [draftEntry, setDraftEntry] = useState(() => makeDraftEntry(language, calendar));
   useEffect(() => {
-    if (!isNewEntry) setDraftEntry(makeDraftEntry(language, calendar));
-  }, [isNewEntry, language, calendar]);
+    if (!isNewEntry) {
+      setDraftEntry(makeDraftEntry(language, calendar));
+      cancelWrite();
+    }
+  }, [isNewEntry, language, calendar, cancelWrite]);
   const slot = features.echo && onSaveTakeawayEntry && <EchoSlot echo={echo} dark={!!isDark}
     entryId={selectedEntryId === null ? undefined : String(selectedEntryId)}
+    onOpenSource={handleSelectEntry}
     save={text => onSaveTakeawayEntry(text, t('Echo'))}
-    write={(doc: ReturnType<typeof quotedDraft>) => {
-      setDraftEntry({...makeDraftEntry(language, calendar), content_json: doc});
+    write={(card) => {
+      beginWrite(card);
+      setDraftEntry({...makeDraftEntry(language, calendar), content_json: quotedDraft(card)});
       handleNewEntry();
     }} />;
   const displayEntry = isNewEntry ? draftEntry : currentEntry;

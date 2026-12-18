@@ -347,10 +347,12 @@ async def update_preferences(
     Only provided fields will be updated; omitted fields retain their current values.
     """
     preferences = request.model_dump(exclude_none=True)
-    from app.echo.engine import enabled, purge
+    from app.echo.engine import Engine, enabled, purge
     if preferences.get("echo") and not enabled():
         raise HTTPException(503, "Echo unavailable")
     user = await facade.update_preferences(str(current_user.id), preferences)
-    if preferences.get("echo") is False:
+    if preferences.get("echo") is True:
+        await Engine().reconcile(str(current_user.id), incremental=True)
+    elif preferences.get("echo") is False:
         await purge(str(current_user.id))
     return UserResponse.from_document(user)

@@ -79,6 +79,9 @@ async def test_flow(authenticated_client, test_user, monkeypatch, explanations):
         await client.put("/api/v0/auth/me/preferences", json={"echo": True})
     ).json()["preferences"]["echo"]
     path = "/api/v0/echoes/"
+    # Opting in immediately reconciles backlog vectors without waiting for the 30s scan tick.
+    indexing = (await client.get(path + "status")).json()
+    assert indexing == {"status": "indexing", "indexed": 0, "total": 2}
 
     async def choose(prompt: str, *, explain: bool) -> str:
         assert explain is explanations
@@ -103,6 +106,11 @@ async def test_flow(authenticated_client, test_user, monkeypatch, explanations):
         await engine.tick()
     card = (await client.get(path + "current")).json()
     assert card["quote"] == source.content_text
+    assert (await client.get(path + "status")).json() == {
+        "status": "ready",
+        "indexed": 2,
+        "total": 2,
+    }
     job = await engine.db.echo_jobs.find_one({"uid": uid, "kind": "evaluate"})
     assert ("observation" in job) is explanations
     assert ("observation" in card) is explanations
@@ -248,6 +256,11 @@ async def test_disabled_and_pause(authenticated_client, test_user, monkeypatch):
     req = {"entry_id": str(j.id), "updated_at": j.updated_at.isoformat()}
     endpoint = "/api/v0/echoes/evaluate"
     assert (await client.post(endpoint, json=req)).json()["status"] == "disabled"
+    assert (await client.get("/api/v0/echoes/status")).json() == {
+        "status": "disabled",
+        "indexed": 0,
+        "total": 0,
+    }
     monkeypatch.setenv("ECHO_ENABLED", "true")
     monkeypatch.setenv("ECHO_PROFILE", '{"provider":"mock","model":"mock"}')
     await client.put("/api/v0/auth/me/preferences", json={"echo": True})

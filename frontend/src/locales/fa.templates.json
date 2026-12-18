@@ -1,6 +1,7 @@
 {
  "echo.wrote": "نوشته بودی، {date}",
  "echo.alsoWrote": "اینو هم نوشته بودی، {date}",
+ "echo.indexingProgress": "در حال آماده‌سازی نوشته‌های قبلیت ({indexed} از {total})…",
  "conversations.about": "درباره‌ی یه بند از {date}",
  "conversations.aboutTitled": "درباره‌ی «{title}» · {date}",
  "chat.opening": "نوشته بودی «{quote}» تو این مدتی که منتظر بودی، دلت می‌خواست چی بشه؟",

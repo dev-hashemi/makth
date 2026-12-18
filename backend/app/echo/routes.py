@@ -116,6 +116,32 @@ async def offer(engine: Engine, uid: str, *, explain: bool = False) -> dict | No
     return card
 
 
+@router.get("/status")
+async def status(
+    user: Annotated[User, Depends(get_current_user)],
+    engine: Annotated[Engine, Depends(Engine)],
+):
+    if not enabled() or not user.preferences.echo:
+        return {"status": "disabled", "indexed": 0, "total": 0}
+    uid = str(user.id)
+    total = await engine.db.journals.count_documents({"user_id": uid})
+    state = await engine.db.echo_state.find_one({"_id": uid})
+    if not state or not state.get("scanned"):
+        return {"status": "indexing", "indexed": 0, "total": total}
+    profile = state["active"]
+    indexed = await engine.db.echo_vectors.count_documents(
+        {"uid": uid, "profile": profile, "status": "ready"}
+    )
+    pending = await engine.db.echo_vectors.count_documents(
+        {"uid": uid, "profile": profile, "status": "pending"}
+    )
+    return {
+        "status": "indexing" if pending > 0 else "ready",
+        "indexed": min(indexed, total),
+        "total": total,
+    }
+
+
 @router.get("/current")
 async def current(
     user: Annotated[User, Depends(get_current_user)],

@@ -23,11 +23,15 @@ it('keeps the observation outside the marked draft', () => {
   expect(draft.content[0].attrs?.echoSource).toBe('s');
   expect(JSON.stringify(draft)).not.toContain(card.observation);
 });
-it('renders the exact passage and offers both dismissals', () => {
+it('renders the exact passage, offers both dismissals, and links to the source entry without dismissing', () => {
   const act = vi.fn();
-  render(<EchoCard card={card} act={act} />);
+  const onOpenSource = vi.fn();
+  render(<EchoCard card={card} act={act} onOpenSource={onOpenSource} />);
   expect(screen.getByText(card.quote)).toBeTruthy();
   expect(screen.getByText('Not now')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Open entry' }));
+  expect(onOpenSource).toHaveBeenCalledWith(card.source);
+  expect(act).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Not related'));
   expect(act).toHaveBeenCalledWith('not_related');
 });
@@ -73,6 +77,38 @@ it('updates explanations independently and keeps the saved choice on a failed up
   await waitFor(() => expect(toggle).toBeChecked());
   expect(api.put).toHaveBeenLastCalledWith('/auth/me/preferences', { echo_explanations: true });
   expect(screen.getByRole('switch', { name: 'Echo' })).toBeChecked();
+});
+
+it('shows indexing progress in Echo settings while preparing history and hides it when ready', async () => {
+  vi.resetAllMocks();
+  vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === '/auth/me') return { preferences: { echo: true, echo_explanations: true } };
+    if (url === '/echoes/status') return { status: 'indexing', indexed: 1, total: 3 };
+    return undefined;
+  });
+  render(<EchoSettings />);
+  expect(await screen.findByText('Preparing your past entries (1 of 3)…')).toBeTruthy();
+});
+
+it('delays write dismissal until a follow-up entry is actually committed', async () => {
+  vi.resetAllMocks();
+  vi.mocked(api.get).mockResolvedValue(card);
+  vi.mocked(api.post).mockResolvedValue({ ok: true });
+  const { result } = renderHook(() => useEcho());
+  await waitFor(() => expect(result.current.card).toEqual(card));
+
+  act(() => result.current.beginWrite(card));
+  expect(result.current.card).toEqual(card);
+  expect(api.post).not.toHaveBeenCalled();
+
+  act(() => result.current.cancelWrite());
+  expect(result.current.card).toEqual(card);
+  expect(api.post).not.toHaveBeenCalled();
+
+  act(() => result.current.beginWrite(card));
+  await act(async () => result.current.commitWrite());
+  expect(api.post).toHaveBeenCalledWith('/echoes/a/actions', { action: 'write' });
+  expect(result.current.card).toBeUndefined();
 });
 
 it.each([true, false])(

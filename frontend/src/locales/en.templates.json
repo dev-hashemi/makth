@@ -1,6 +1,7 @@
 {
  "echo.wrote": "You wrote, {date}",
  "echo.alsoWrote": "You also wrote, {date}",
+ "echo.indexingProgress": "Preparing your past entries ({indexed} of {total})…",
  "conversations.about": "About a passage from {date}",
  "conversations.aboutTitled": "About \"{title}\" · {date}",
  "chat.opening": "You wrote “{quote}.” What were you hoping would happen while you waited?",

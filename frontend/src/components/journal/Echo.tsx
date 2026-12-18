@@ -7,7 +7,7 @@ import { features } from '@/config/features';
 import { useChatStream } from '@/hooks/useChatStream';
 import { AnchoredChatPanel } from '@components/chat';
 import { useOptionalTheme } from '@/contexts/ThemeContext';
-import { formatDate, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
+import { formatDate, formatNumber, type AppCalendar, type AppLanguage } from '@utils/localeFormat';
 import type { UserResponse } from '@/types';
 
 type Offer = {
@@ -42,16 +42,42 @@ export function quotedDraft(card: Offer) {
 }
 
 export function EchoSettings() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const theme = useOptionalTheme();
+  const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
   const [preferences, setPreferences] = useState<UserResponse['preferences']>();
   const active = preferences?.echo ?? false;
   const explanations = preferences?.echo_explanations ?? true;
   const [busy, setBusy] = useState(false);
+  const [indexing, setIndexing] = useState<{ status: string; indexed: number; total: number }>();
   useEffect(() => {
     api.get<UserResponse>('/auth/me')
       .then(user => setPreferences(user.preferences))
       .catch(() => toast.error(t('Could not load Echo settings.')));
   }, [t]);
+  useEffect(() => {
+    if (!active) {
+      setIndexing(undefined);
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      try {
+        const res = await api.get<{ status: string; indexed: number; total: number }>('/echoes/status');
+        if (cancelled || !res || typeof res.status !== 'string') return;
+        setIndexing(res);
+        if (res.status === 'indexing') {
+          timer = setTimeout(() => { void poll(); }, 2500);
+        }
+      } catch { /* Never interrupt settings with a status polling error. */ }
+    };
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [active]);
   const toggle = async (key: 'echo' | 'echo_explanations', value: boolean) => {
     setBusy(true);
     try {
@@ -76,6 +102,14 @@ export function EchoSettings() {
       <p id="echo-notice" className="text-sm leading-[var(--lh-ui,1.65)] text-muted-ink">
         {t('After you write, Echo may show a related passage from your past. Turning it on sends your existing and future entries to our embedding provider. This may be Voyage AI, Perplexity or a provider reached through OpenRouter. Groq or a provider reached through OpenRouter receives selected passages to check the connection. Turning it off stops Echo and deletes its search index and suggestions.')}
       </p>
+      {active && indexing?.status === 'indexing' && indexing.total > 0 && (
+        <p role="status" className="mt-2 text-sm leading-[var(--lh-ui,1.65)] text-muted-ink">
+          {t('echo.indexingProgress', {
+            indexed: formatNumber(indexing.indexed, language),
+            total: formatNumber(indexing.total, language),
+          })}
+        </p>
+      )}
       {active && (
         <div className="mt-4">
           <div className="flex items-center justify-between gap-4">
@@ -96,7 +130,11 @@ export function EchoSettings() {
   );
 }
 
-export function EchoCard({card, act}: {card: Offer; act: (action: Action) => void}) {
+export function EchoCard({card, act, onOpenSource}: {
+  card: Offer;
+  act: (action: Action) => void;
+  onOpenSource?: (entryId: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const theme = useOptionalTheme();
   const language: AppLanguage = theme?.language ?? (i18n.language === 'fa' ? 'fa' : 'en');
@@ -105,7 +143,18 @@ export function EchoCard({card, act}: {card: Offer; act: (action: Action) => voi
 
   return (
     <section aria-label={t('Echo')} className="my-7 border-t border-line pt-6">
-      <time dateTime={card.date} className="text-[13px] text-muted-ink">{dateLabel}</time>
+      <div className="flex items-center justify-between gap-2">
+        <time dateTime={card.date} className="text-[13px] text-muted-ink">{dateLabel}</time>
+        {onOpenSource && (
+          <button
+            type="button"
+            onClick={() => onOpenSource(card.source)}
+            className="bg-transparent border-0 p-0 min-h-[44px] -my-2 text-[13px] text-muted-ink hover:text-ink underline decoration-line underline-offset-4 hover:decoration-control cursor-pointer transition-colors"
+          >
+            {t('Open entry')}
+          </button>
+        )}
+      </div>
       <blockquote dir="auto" className="my-3 border-s-2 border-line ps-4 text-ink whitespace-pre-wrap break-words bidi-plaintext">{card.quote}</blockquote>
       {card.observation && (
         <details key={card.id} className="group text-sm text-muted-ink">
@@ -131,6 +180,7 @@ export function useEcho() {
   const [pause, setPause] = useState<Evaluation>();
   const ticket = useRef(0);
   const disabled = useRef(false);
+  const pendingWriteRef = useRef<Offer | undefined>(undefined);
   const check = useCallback(async (request?: Evaluation, resume = false) => {
     if (!features.echo) return;
     const sequence = ++ticket.current;
@@ -182,15 +232,33 @@ export function useEcho() {
       }
     } catch { /* Offline drafts are ineligible. */ }
   }, [check]);
-  return {card, setCard, pause, setPause, check, evaluate};
+  const beginWrite = useCallback((target: Offer) => {
+    pendingWriteRef.current = target;
+  }, []);
+  const cancelWrite = useCallback(() => {
+    pendingWriteRef.current = undefined;
+  }, []);
+  const commitWrite = useCallback(async () => {
+    const target = pendingWriteRef.current;
+    if (!target) return;
+    pendingWriteRef.current = undefined;
+    setCard(curr => (curr?.id === target.id ? undefined : curr));
+    try {
+      await record(target, 'write');
+    } catch {
+      void check();
+    }
+  }, [check]);
+  return {card, setCard, pause, setPause, check, evaluate, beginWrite, cancelWrite, commitWrite};
 }
 
-export function EchoSlot({echo, entryId, write, save, dark}: {
+export function EchoSlot({echo, entryId, write, save, dark, onOpenSource}: {
   echo: ReturnType<typeof useEcho>;
   entryId?: string;
-  write: (doc: ReturnType<typeof quotedDraft>) => void;
+  write: (card: Offer) => void;
   save: (text: string) => Promise<void>;
   dark: boolean;
+  onOpenSource?: (entryId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useOptionalTheme();
@@ -199,11 +267,22 @@ export function EchoSlot({echo, entryId, write, save, dark}: {
   const {card, pause} = echo;
   const chat = useChatStream();
   const [open, setOpen] = useState(false);
+  const [activeChatCard, setActiveChatCard] = useState<Offer>();
+  const chatCommittedRef = useRef(false);
   const [resting, setResting] = useState(false);
   const visible = card && (!entryId || entryId === card.entry_id);
   useEffect(() => {
     if (visible && card) void record(card, 'shown').catch(() => {});
   }, [card, visible]);
+  const commitChat = () => {
+    if (!activeChatCard || chatCommittedRef.current) return;
+    chatCommittedRef.current = true;
+    const target = activeChatCard;
+    echo.setCard(curr => (curr?.id === target.id ? undefined : curr));
+    void record(target, 'chat').catch(() => {
+      void echo.check();
+    });
+  };
   if (pause && (!entryId || entryId === pause.entry_id)) {
     return <section className="my-6 text-sm text-muted-ink">
       {resting ? t('Take a moment to notice something around you.') : t('Want to pause for a moment?')}
@@ -216,27 +295,40 @@ export function EchoSlot({echo, entryId, write, save, dark}: {
   }
   if (open) return <AnchoredChatPanel isOpen isDark={dark} anchor={chat.anchor}
     messages={chat.messages} isStreaming={chat.isStreaming} connectionState={chat.connectionState}
-    error={chat.error} onClose={() => { chat.disconnect(); setOpen(false); }}
-    onRequestOpening={chat.anchor ? chat.requestOpening : undefined}
+    error={chat.error} onClose={() => {
+      chat.disconnect();
+      setOpen(false);
+      setActiveChatCard(undefined);
+      chatCommittedRef.current = false;
+    }}
+    onRequestOpening={chat.anchor ? () => { commitChat(); chat.requestOpening(); } : undefined}
     onSendEdit={chat.sendEdit} onRetry={chat.retry} failedContent={chat.failedContent}
-    onSendMessage={chat.sendMessage} onStopStreaming={chat.stopStreaming} onSaveTakeaway={save}/>;
+    onSendMessage={(text) => { commitChat(); chat.sendMessage(text); }}
+    onStopStreaming={chat.stopStreaming} onSaveTakeaway={save}
+    onOpenSourceEntry={onOpenSource}/>;
   if (!card || !visible) return null;
   const act = async (action: Action) => {
+    if (action === 'write') {
+      write(card);
+      return;
+    }
+    if (action === 'chat') {
+      chatCommittedRef.current = false;
+      setActiveChatCard(card);
+      setOpen(true);
+      chat.openAnchoredChat({
+        context_type:'echo',
+        linked_entry_id:card.entry_id,
+        source_date:formatDate(card.date, language, calendar, 'full'),
+        source_quote:card.quote,
+        source_title:t('Echo'),
+      });
+      return;
+    }
     echo.setCard(undefined);
     try {
-      await record(card,action);
-      if (action === 'write') write(quotedDraft(card));
-      if (action === 'chat') {
-        setOpen(true);
-        chat.openAnchoredChat({
-          context_type:'echo',
-          linked_entry_id:card.entry_id,
-          source_date:formatDate(card.date, language, calendar, 'full'),
-          source_quote:card.quote,
-          source_title:t('Echo'),
-        });
-      }
+      await record(card, action);
     } catch { void echo.check(); }
   };
-  return <EchoCard card={card} act={act}/>;
+  return <EchoCard card={card} act={act} onOpenSource={onOpenSource}/>;
 }
