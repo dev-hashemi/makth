@@ -69,7 +69,7 @@ for (const action of ['Write about this', 'Not related', 'Not now', 'Explore in 
     expect(delayed).toBe(true);
     await expect(echo.locator('blockquote')).toHaveText(earlier);
     const explanation = echo.getByText('Both mention working late.');
-    const why = echo.getByText('Why this Echo?');
+    const why = echo.locator('summary').filter({ hasText: 'Why this Echo?' });
     await expect(why).toHaveCount(quoteOnly ? 0 : 1);
     await expect(explanation).toBeHidden();
     if (action === 'Write about this') {

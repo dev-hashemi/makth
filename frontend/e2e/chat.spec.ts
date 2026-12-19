@@ -77,7 +77,7 @@ test.describe('Anchored Chat & Past conversations flows', () => {
       'I held back the question through all of lunch.',
     );
 
-    await expect(panel.getByText('About this passage')).toBeVisible();
+    await expect(panel.getByText('About this passage', { exact: true })).toBeVisible();
     await expect(panel.getByText('I held back the question through all of lunch.')).toBeVisible();
 
     const sendBtn = panel.getByRole('button', { name: 'Send', exact: true });

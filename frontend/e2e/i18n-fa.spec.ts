@@ -100,7 +100,7 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-lang', 'fa');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await page.getByRole('button', { name: 'متوجه شدم' }).click();
+    await expect(page.getByRole('button', { name: 'متوجه شدم' })).toHaveCount(0);
 
     // Open a new journal entry in Persian
     await page.getByRole('button', { name: 'نوشتن', exact: true }).click();
@@ -157,7 +157,7 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     expect(journalDesktopOverflow).toBe(false);
 
     // Search with Arabic Yeh/Kaf, space instead of ZWNJ
-    await page.getByRole('button', { name: 'جست‌وجو' }).click();
+    await page.getByRole('button', { name: 'جست‌وجو', exact: true }).click();
     const searchInput = page.getByLabel('جست‌وجو تو دفترت');
     await searchInput.fill('مي روم كتاب');
     await expect(page.locator('#list h2', { hasText: titleText }).first()).toBeVisible();
@@ -173,7 +173,7 @@ test.describe('Persian (fa, RTL) i18n smoke suite', () => {
     await expect(page.locator('#list h2', { hasText: titleText }).first()).toBeVisible();
 
     // Clear search before responsive checks
-    await page.getByRole('button', { name: 'جست‌وجو' }).click();
+    await page.getByRole('button', { name: 'جست‌وجو', exact: true }).click();
 
     // Verify zero horizontal overflow at mobile 390px in Persian across Journal, Patterns & Settings
     await page.setViewportSize({ width: 390, height: 844 });
