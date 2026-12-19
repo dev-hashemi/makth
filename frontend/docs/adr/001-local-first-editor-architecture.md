@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-07-13  
-**Deciders:** @sali72  
+**Deciders:** @dev-hashemi  
 
 ---
 

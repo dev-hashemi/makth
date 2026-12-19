@@ -77,4 +77,4 @@ Each test follows the Arrange-Act-Assert pattern:
 
 - Tests are isolated - each test gets a fresh database
 - Rate limiting is cleared between tests to avoid conflicts
-- The test database name is `journaling_app_test` (separate from production/development)
+- The test database name is `makth_app_test` (separate from production/development)

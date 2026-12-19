@@ -5,7 +5,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: journaling-backend
+    container_name: makth-backend
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
@@ -28,7 +28,7 @@ services:
       args:
         - VITE_API_URL=${VITE_API_URL:-http://localhost:8000/api/v0}
         - VITE_ECHO_ENABLED=${VITE_ECHO_ENABLED:-true}
-    container_name: journaling-frontend
+    container_name: makth-frontend
     ports:
       - "127.0.0.1:3000:80"
     depends_on:
@@ -41,7 +41,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    container_name: journaling-redis
+    container_name: makth-redis
     ports:
       - "127.0.0.1:6379:6379"
     restart: unless-stopped
@@ -53,7 +53,7 @@ services:
 
   mongodb:
     image: mongo:4.4
-    container_name: journaling-mongodb
+    container_name: makth-mongodb
     ports:
       - "127.0.0.1:27018:27017"
     volumes:

@@ -1,7 +1,7 @@
 import { JournalEntry } from '@/types';
 
-export const STORAGE_KEY = 'my-inner-pages-unsynced-journals';
-export const OWNER_KEY = 'my-inner-pages-unsynced-owner';
+export const STORAGE_KEY = 'makth-unsynced-journals';
+export const OWNER_KEY = 'makth-unsynced-owner';
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined = undefined;
@@ -122,8 +122,8 @@ export function ensureOfflineOwner(userId: string): void {
 export function getJournalDbName(entryId: string | number, userId?: string | null): string {
   const owner = userId ?? getOfflineOwner();
   return owner
-    ? `my-inner-pages-journal-${owner}-${entryId}`
-    : `my-inner-pages-journal-${entryId}`;
+    ? `makth-journal-${owner}-${entryId}`
+    : `makth-journal-${entryId}`;
 }
 
 export function deleteJournalIndexedDb(dbName: string): void {

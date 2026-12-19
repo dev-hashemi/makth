@@ -9,7 +9,7 @@ export const PRIVACY_DESCRIPTION =
 export const OG_IMAGE_PATH = '/og-image-v2.png';
 export const OG_IMAGE_ALT =
   'makth — A private place to write that reads you back to yourself.';
-export const REPO_URL = 'https://github.com/sali72/my-inner-pages';
+export const REPO_URL = 'https://github.com/dev-hashemi/makth';
 
 /**
  * Normalizes VITE_SITE_URL to an origin without trailing slashes (e.g. "https://makth.app").

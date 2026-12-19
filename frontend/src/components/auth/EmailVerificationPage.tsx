@@ -185,7 +185,8 @@ export const EmailVerificationPage: React.FC<EmailVerificationPageProps> = ({
             </button>
             <p className="text-[13px] text-muted-ink m-0">
               {t('Need help?')}{' '}
-              <a href="mailto:support@innerpages.ir" className="text-brand-text hover:underline">
+              {/* Placeholder support email until the final domain is configured */}
+              <a href="mailto:support@makth.example.com" className="text-brand-text hover:underline">
                 {t('Contact support')}
               </a>
             </p>

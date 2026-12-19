@@ -24,7 +24,7 @@ jobs:
       mongodb:
         image: mongo:4.4
         env:
-          MONGO_INITDB_DATABASE: journaling_app_test
+          MONGO_INITDB_DATABASE: makth_app_test
         options: >-
           --health-cmd "mongo --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 10s
@@ -85,7 +85,7 @@ jobs:
       - name: Run tests for ${{ matrix.test-module }}
         env:
           MONGO_URL: mongodb://localhost:27017/
-          DATABASE_NAME: journaling_app_test
+          DATABASE_NAME: makth_app_test
           JWT_SECRET_KEY: test-secret-key-for-ci
           USE_MOCK_LLM: true
           ENVIRONMENT: test

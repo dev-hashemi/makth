@@ -21,11 +21,11 @@ class Settings(EnvironmentSettings):
 
     # MongoDB Configuration
     mongo_url: str = "mongodb://localhost:27017"
-    database_name: str = "journaling_app"
+    database_name: str = "makth_app"
     
     # Application Configuration
     environment: str = "development"
-    app_name: str = "Inner Pages"
+    app_name: str = "makth"
     app_version: str = "0.7.0-alpha"  # auto-set from git tag in deploy; override via APP_VERSION env var
     bcrypt_rounds: int = 12
     
@@ -46,8 +46,8 @@ class Settings(EnvironmentSettings):
     # Resend Configuration
     resend_api_key: str | None = None
 
-    # Email Configuration
-    from_email: str = "support@innerpages.ir"
+    # Email Configuration (placeholder domain until final domain is configured)
+    from_email: str = "support@makth.example.com"
     verification_url_base: str = "http://localhost:5173?verify="
 
     # Sentry Configuration

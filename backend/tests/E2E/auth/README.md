@@ -96,4 +96,4 @@ Each test follows the Arrange-Act-Assert pattern:
 - Passwords are properly hashed in the database (never stored in plain text)
 - Email addresses are normalized to lowercase
 - Rate limiting is cleared between tests to avoid conflicts
-- The test database name is `journaling_app_test` (separate from production/development)
+- The test database name is `makth_app_test` (separate from production/development)

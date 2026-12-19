@@ -153,8 +153,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <bdi dir="ltr">{user.email}</bdi>
             </p>
           )}
+          {/* Placeholder support email until the final domain is configured */}
           <a
-            href="mailto:support@innerpages.ir"
+            href="mailto:support@makth.example.com"
             className="w-full flex items-center justify-between min-h-[44px] py-2 text-[15px] text-ink hover:text-brand-text transition-colors"
           >
             <span>{t('Contact support')}</span>

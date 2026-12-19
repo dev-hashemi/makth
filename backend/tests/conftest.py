@@ -46,7 +46,7 @@ def test_settings(monkeypatch_session) -> Settings:
     get_settings.cache_clear()
     
     worker_id = os.environ.get("PYTEST_XDIST_WORKER", "master")
-    database_name = f"journaling_app_test_{worker_id}" if worker_id != "master" else "journaling_app_test"
+    database_name = f"makth_app_test_{worker_id}" if worker_id != "master" else "makth_app_test"
 
     # Set environment variables for testing
     os.environ["RATE_LIMIT_ENABLED"] = "true"

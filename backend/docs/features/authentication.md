@@ -1,6 +1,6 @@
 # Dual-Token Authentication Architecture
 
-**Inner Pages** uses a production-ready **Dual-Token Authentication Architecture** with **Refresh Token Rotation (RTR)**, **Reuse Attack Detection**, and **HttpOnly Cookie Storage**.
+**makth** uses a production-ready **Dual-Token Authentication Architecture** with **Refresh Token Rotation (RTR)**, **Reuse Attack Detection**, and **HttpOnly Cookie Storage**.
 
 ---
 

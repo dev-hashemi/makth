@@ -72,7 +72,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
             <p className="text-xs m-0 leading-relaxed">
               {t('makth is open source software. You can inspect the full backend and frontend codebase directly on')}{' '}
               <a
-                href="https://github.com/sali72/my-inner-pages"
+                href="https://github.com/dev-hashemi/makth"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline font-medium text-brand-text"

@@ -49,7 +49,7 @@ Python 3.11+ FastAPI server with MongoDB/Beanie, LangChain AI, JWT auth.
 - Verification tokens are 32-byte URL-safe random strings, stored on the `User` document
 - Token expiry configurable via `AuthModuleConfig.verification_token_expire_hours` (default: 24h)
 - Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip verification in dev/test (auto-verifies on register)
-- `FROM_EMAIL` defaults to `support@innerpages.ir` — change via `.env`
+- `FROM_EMAIL` defaults to `support@makth.example.com` (placeholder domain) — change via `.env`
 - `VERIFICATION_URL_BASE` controls the link in the email (default: `http://localhost:5173?verify=`)
 
 ## Key conventions

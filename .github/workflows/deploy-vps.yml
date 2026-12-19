@@ -56,7 +56,8 @@ jobs:
 
       - name: Build images in CI
         env:
-          VITE_API_URL: https://innerpages.ir/api/v0
+          # Placeholder until the final public domain is configured.
+          VITE_API_URL: https://makth.example.com/api/v0
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
           VITE_ECHO_ENABLED: "true"
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
@@ -68,19 +69,19 @@ jobs:
             --build-arg VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
             --build-arg VITE_ECHO_ENABLED=$VITE_ECHO_ENABLED \
             --build-arg VITE_SITE_URL="$VITE_SITE_URL" \
-            -t inner-pages-frontend:$SHA \
-            -t inner-pages-frontend \
+            -t makth-frontend:$SHA \
+            -t makth-frontend \
             ./frontend
 
           GIT_TAG=$(git describe --tags --always)
           echo "Building backend image (version: $GIT_TAG)..."
           docker build \
-            -t inner-pages-backend:$SHA \
-            -t inner-pages-backend \
+            -t makth-backend:$SHA \
+            -t makth-backend \
             ./backend
 
           echo "Saving images..."
-          docker save inner-pages-frontend:$SHA inner-pages-backend:$SHA | gzip > /tmp/images.tar.gz
+          docker save makth-frontend:$SHA makth-backend:$SHA | gzip > /tmp/images.tar.gz
           ls -lh /tmp/images.tar.gz
 
       - name: Upload images to VPS
@@ -105,7 +106,7 @@ jobs:
             # Cleanup Docker images (NOT the tar.gz — that's needed later)
             cleanup_images() {
               echo "=== Cleanup: removing stale Docker images ==="
-              for repo in inner-pages-backend inner-pages-frontend; do
+              for repo in makth-backend makth-frontend; do
                 docker images "\$repo" --format '{{.CreatedAt}}|{{.ID}}|{{.Tag}}' \
                   | grep -v '|latest' | grep -v '|<none>' \
                   | sort -r \
@@ -149,18 +150,18 @@ jobs:
             rm -f /tmp/images.tar.gz
 
             echo "=== Ensuring MongoDB is running ==="
-            docker compose -p my-inner-pages -f docker-compose.yml -f docker-compose.prod.yml up -d mongodb --no-build
+            docker compose -p makth -f docker-compose.yml -f docker-compose.prod.yml up -d mongodb --no-build
 
             echo "=== Ensuring Redis is running ==="
-            docker compose -p my-inner-pages -f docker-compose.yml -f docker-compose.prod.yml up -d redis --no-build
+            docker compose -p makth -f docker-compose.yml -f docker-compose.prod.yml up -d redis --no-build
 
             echo "=== Ensuring Docker network exists ==="
-            docker network create my-inner-pages_app-network 2>/dev/null || true
+            docker network create makth_app-network 2>/dev/null || true
 
             echo "=== Pre-deploy import smoke test ==="
             timeout 30 docker run --rm \
               --env-file ./.env \
-              inner-pages-backend:$SHA \
+              makth-backend:$SHA \
               python -c "import app.main; print('import ok')" 2>&1 || {
               echo "Backend image import test failed (timeout or error)"
               echo "The app module cannot be imported — aborting deploy."
@@ -173,23 +174,14 @@ jobs:
             fi
 
             echo "=== Checking nginx configuration ==="
-            if ! cmp -s nginx/nginx.conf /etc/nginx/nginx.conf || ! cmp -s nginx/innerpages.ir.conf /etc/nginx/conf.d/innerpages.ir.conf; then
+            if ! cmp -s nginx/nginx.conf /etc/nginx/nginx.conf || ! cmp -s nginx/makth.conf /etc/nginx/conf.d/makth.conf; then
                 echo "Nginx config changed, updating..."
                 sudo cp nginx/nginx.conf /etc/nginx/nginx.conf
-                sudo cp nginx/innerpages.ir.conf /etc/nginx/conf.d/innerpages.ir.conf
+                sudo cp nginx/makth.conf /etc/nginx/conf.d/makth.conf
                 sudo nginx -t && sudo systemctl reload nginx
             else
                 echo "Nginx config unchanged, skipping"
             fi
-
-            echo "=== Cleaning up old-style containers (one-time migration) ==="
-            for old in journaling-frontend journaling-backend; do
-              if docker ps -q --filter name="\$old" | grep -q .; then
-                echo "Stopping old \$old container..."
-                docker stop "\$old"
-                docker rm "\$old"
-              fi
-            done
 
             echo "=== Backend: blue/green deploy ==="
             if docker ps -q --filter name=backend-blue | grep -q .; then
@@ -215,16 +207,16 @@ jobs:
 
             docker run -d \
               --name backend-\$NEW_COLOR \
-              --network my-inner-pages_app-network \
+              --network makth_app-network \
               --env-file ./.env \
               -e APP_VERSION=\$GIT_TAG \
-              -e FRONTEND_URL=https://innerpages.ir \
-              -e GOOGLE_REDIRECT_URI=https://innerpages.ir/api/v0/auth/google/callback \
+              -e FRONTEND_URL=https://makth.example.com \
+              -e GOOGLE_REDIRECT_URI=https://makth.example.com/api/v0/auth/google/callback \
               -p 127.0.0.1:\$NEW_PORT:8000 \
               --restart unless-stopped \
               -m 512m \
               --cpus 0.5 \
-              inner-pages-backend:$SHA
+              makth-backend:$SHA
 
             echo "Health-checking new backend..."
             HEALTHY=false
@@ -311,7 +303,7 @@ jobs:
             mkdir -p /srv/frontend/releases/$SHA
 
             docker rm -f frontend-extract 2>/dev/null || true
-            docker create --name frontend-extract inner-pages-frontend:$SHA
+            docker create --name frontend-extract makth-frontend:$SHA
             docker cp frontend-extract:/usr/share/nginx/html/. /srv/frontend/releases/$SHA/
             docker rm frontend-extract
             chmod -R a+rX /srv/frontend/releases/$SHA/

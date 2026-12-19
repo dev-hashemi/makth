@@ -66,7 +66,7 @@ To add a new variable in production (e.g. `VITE_SENTRY_DSN`), you must also crea
 - **Internationalization (`en` / `fa`, RTL)** - First-visit browser locale detection (`/^fa/i` → Persian), pre-paint `<html lang dir data-lang>` sync, `Vazirmatn` + mirrored Staircase assets, logical CSS properties, and `unicode-bidi: plaintext` so entries, tags, and conversations preserve original direction and script
 - **First-Run & Portability (`ImportModal`, `portabilityService`, `zipReader`)** - Empty timeline offers **Start writing** and **Bring your notes**; browser-side `DecompressionStream` filtering strips binary media from Notion/Keep/Day One `.zip` files before batched preview and import, and export flushes unsynced local entries before downloading
 
-See [DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md) for tokens, logo geometry, `-v2` static icon cache rules, and feature flags.
+See [DESIGN.md](../DESIGN.md) for tokens, logo geometry, `-v2` static icon cache rules, and feature flags.
 
 ## Tech Stack
 

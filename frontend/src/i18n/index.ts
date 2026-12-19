@@ -5,7 +5,7 @@ import enTemplates from '@/locales/en.templates.json';
 import faTemplates from '@/locales/fa.templates.json';
 import type { AppLanguage } from '@/utils/localeFormat';
 
-const STORAGE_KEY = 'my-inner-pages-theme';
+const STORAGE_KEY = 'makth-theme';
 
 export function detectInitialLanguage(): AppLanguage {
   if (typeof window !== 'undefined') {

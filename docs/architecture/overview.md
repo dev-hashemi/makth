@@ -101,7 +101,7 @@ App (root)
 - **Global State**: `AuthContext` (user, login, logout), `ThemeContext` (mode, writing size — v2 keeps light/dark/system + `S/M/L/XL`, retaining legacy schema fields on API), `ShellContext` (quiet writing chrome + `registerBeforeLeave` flush hook)
 - **Feature State**: TanStack React Query (`useJournalEntries`, `useAllTags`) + custom hooks (`useJournalDoc`, `useJournalAutosave`, `useChatStream`, `useRouter`, `useIsDesktop`, `useFeedbackTriggers`, `useBackendHealth`, `useBackgroundSync`, `useLlmProviders`)
   - `useChatStream` manages SSE streaming state (`openAnchoredChat()` + `sendMessage()`), `AbortController` cancellation, `ChatAnchor` metadata, and chat message state
-- **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`my-inner-pages-theme`) and the user-scoped offline sync queue (`my-inner-pages-unsynced-journals`)
+- **Cookies & Local Storage**: Auth tokens (`access_token`, `refresh_token`) are stored in `HttpOnly` cookies (with a non-`HttpOnly` `session_exists` flag cookie); `localStorage` caches theme preferences (`makth-theme`) and the user-scoped offline sync queue (`makth-unsynced-journals`)
 - **Feature flags** in `src/config/features.ts` enable `noteImport` and `dataExport` and gate opt-in `echo` and pending `accountDeletion`.
 - **Editor State**: `Y.Doc` per journal entry, persisted to IndexedDB via `y-indexeddb` (local source of truth)
 

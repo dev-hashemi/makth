@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2025-01-01",
   "vars": {
-    "BACKEND_ORIGIN": "https://innerpages.ir"
+    "BACKEND_ORIGIN": "https://makth.example.com"
   },
   "assets": {
     "directory": "./dist",

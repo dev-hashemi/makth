@@ -1,6 +1,6 @@
 # makth - Backend
 
-FastAPI backend with MongoDB for makth (formerly Inner Pages): journaling with authentication, pattern detection, and anchored SSE AI conversations.
+FastAPI backend with MongoDB for makth: journaling with authentication, pattern detection, and anchored SSE AI conversations.
 
 ## Quick Start
 
@@ -44,7 +44,7 @@ app/
 ```env
 # MongoDB (replica set required for transactions)
 MONGO_URL=mongodb://localhost:27017/?replicaSet=rs0
-DATABASE_NAME=journaling_db
+DATABASE_NAME=makth_db
 
 # Auth
 JWT_SECRET_KEY=change-in-production
@@ -64,12 +64,12 @@ All backend config lives in the single `.env` at the monorepo root (there is no
 
 ## Email Service (Resend)
 
-Verification and transactional emails are sent via [Resend](https://resend.com) from `support@innerpages.ir`.
+Verification and transactional emails are sent via [Resend](https://resend.com) from `support@makth.example.com` (placeholder domain — replace once the final domain is configured).
 
 ### Setup
-1. Create a Resend account and verify your domain (`innerpages.ir`)
+1. Create a Resend account and verify your domain (e.g. `makth.example.com`)
 2. Set `RESEND_API_KEY=re_your-api-key` in `.env`
-3. Emails from `support@innerpages.ir` are automatically configured with Resend's DKIM/SPF
+3. Emails from your configured `FROM_EMAIL` address are automatically configured with Resend's DKIM/SPF
 
 ### Disable verification for testing
 Set `EMAIL_VERIFICATION_REQUIRED=false` in `.env` to skip email verification and auto-verify users on registration. Verification emails render localized light-paper templates in `en` (LTR) or spoken `fa` (RTL) based on the requested/user language.

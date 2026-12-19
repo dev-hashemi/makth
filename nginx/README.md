@@ -5,7 +5,7 @@ This configuration is designed to work with Cloudflare as a reverse proxy.
 ## Files
 
 - `nginx.conf` - General nginx configuration (replaces `/etc/nginx/nginx.conf`)
-- `innerpages.ir.conf` - Site-specific configuration for innerpages.ir
+- `makth.conf` - Site-specific configuration for makth (placeholder domain `makth.example.com`)
 
 ## Features
 
@@ -38,12 +38,12 @@ sudo apt install nginx -y
 
 2. **Copy your site config:**
    ```bash
-   sudo cp nginx/innerpages.ir.conf /etc/nginx/sites-available/innerpages.ir
+   sudo cp nginx/makth.conf /etc/nginx/sites-available/makth
    ```
 
 3. **Enable the site:**
    ```bash
-   sudo ln -s /etc/nginx/sites-available/innerpages.ir /etc/nginx/sites-enabled/
+   sudo ln -s /etc/nginx/sites-available/makth /etc/nginx/sites-enabled/
    ```
 
 4. **Remove default site** (to avoid conflicts):

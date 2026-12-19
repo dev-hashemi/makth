@@ -8,7 +8,7 @@ from app.core.deps.database import init_database
 
 
 worker_id = os.environ.get("PYTEST_XDIST_WORKER", "master")
-TEST_DB_NAME = f"journaling_app_integration_test_{worker_id}" if worker_id != "master" else "journaling_app_integration_test"
+TEST_DB_NAME = f"makth_app_integration_test_{worker_id}" if worker_id != "master" else "makth_app_integration_test"
 
 COLLECTION_SPEC = [
     {"name": "refresh_tokens", "expected_indexes": {"token_hash_1", "expires_at_1"}},

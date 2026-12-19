@@ -817,83 +817,6 @@ wheels = [
 ]
 
 [[package]]
-name = "inner-pages"
-version = "0.7.0a0"
-source = { editable = "." }
-dependencies = [
-    { name = "bcrypt" },
-    { name = "beanie" },
-    { name = "email-validator" },
-    { name = "fastapi" },
-    { name = "httpx" },
-    { name = "limits" },
-    { name = "litellm" },
-    { name = "markdown-it-py" },
-    { name = "motor" },
-    { name = "numpy" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pyjwt" },
-    { name = "pymongo" },
-    { name = "pysbd" },
-    { name = "python-dotenv" },
-    { name = "python-multipart" },
-    { name = "pyyaml" },
-    { name = "redis", extra = ["hiredis"] },
-    { name = "resend" },
-    { name = "sentry-sdk", extra = ["fastapi"] },
-    { name = "slowapi" },
-    { name = "structlog" },
-    { name = "tiktoken" },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-xdist" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "bcrypt", specifier = "==4.1.2" },
-    { name = "beanie", specifier = ">=1.26.0,<2.0.0" },
-    { name = "email-validator", specifier = ">=2.1.0,<3.0.0" },
-    { name = "fastapi", specifier = ">=0.109.0,<1.0.0" },
-    { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
-    { name = "limits", specifier = ">=3.13.0,<4.0.0" },
-    { name = "litellm", specifier = "==1.91.1" },
-    { name = "markdown-it-py", specifier = ">=4.2.0" },
-    { name = "motor", specifier = ">=3.4.0,<4.0.0" },
-    { name = "numpy", specifier = ">=2.2,<2.4" },
-    { name = "pydantic", specifier = ">=2.5.0,<3.0.0" },
-    { name = "pydantic-settings", specifier = ">=2.1.0,<3.0.0" },
-    { name = "pyjwt", specifier = ">=2.8.0,<3.0.0" },
-    { name = "pymongo", specifier = ">=4.6.3,<5.0.0" },
-    { name = "pysbd", specifier = ">=0.3.4" },
-    { name = "python-dotenv", specifier = ">=1.0.0,<2.0.0" },
-    { name = "python-multipart", specifier = ">=0.0.34" },
-    { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "redis", extras = ["hiredis"], specifier = ">=5.0.0,<6.0.0" },
-    { name = "resend", specifier = ">=2.0.0,<3.0.0" },
-    { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.0.0,<3.0.0" },
-    { name = "slowapi", specifier = ">=0.1.9,<1.0.0" },
-    { name = "structlog", specifier = ">=24.1.0,<25.0.0" },
-    { name = "tiktoken", specifier = ">=0.12.0" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.27.0,<1.0.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.26.0,<1.0.0" },
-    { name = "pytest", specifier = ">=7.4.3,<8.0.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23.2,<1.0.0" },
-    { name = "pytest-xdist", specifier = ">=3.8.0" },
-]
-
-[[package]]
 name = "jinja2"
 version = "3.1.6"
 source = { registry = "https://pypi.org/simple" }
@@ -1064,6 +987,83 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a7/70/1b419158085e0cc1615642dd62c7a5d4c3254db3de77df65dade3b25165b/litellm-1.91.1.tar.gz", hash = "sha256:49a24593df7e37262c52243a8e07572d451d37c100aa1b1f347d80d501d2e386", size = 14872532, upload-time = "2026-07-08T23:07:04.559Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3d/52/166a934d194afcff2a7ec4e1928f1865504ade2e26f62e24d49aaec400d1/litellm-1.91.1-py3-none-any.whl", hash = "sha256:bf8e3d23cddf0eb4c05714dffcaafd8a944adf0f9c9b01c6c863b2637309de2e", size = 16670790, upload-time = "2026-07-08T23:07:01.151Z" },
+]
+
+[[package]]
+name = "makth"
+version = "0.7.0a0"
+source = { editable = "." }
+dependencies = [
+    { name = "bcrypt" },
+    { name = "beanie" },
+    { name = "email-validator" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "limits" },
+    { name = "litellm" },
+    { name = "markdown-it-py" },
+    { name = "motor" },
+    { name = "numpy" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyjwt" },
+    { name = "pymongo" },
+    { name = "pysbd" },
+    { name = "python-dotenv" },
+    { name = "python-multipart" },
+    { name = "pyyaml" },
+    { name = "redis", extra = ["hiredis"] },
+    { name = "resend" },
+    { name = "sentry-sdk", extra = ["fastapi"] },
+    { name = "slowapi" },
+    { name = "structlog" },
+    { name = "tiktoken" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-xdist" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "bcrypt", specifier = "==4.1.2" },
+    { name = "beanie", specifier = ">=1.26.0,<2.0.0" },
+    { name = "email-validator", specifier = ">=2.1.0,<3.0.0" },
+    { name = "fastapi", specifier = ">=0.109.0,<1.0.0" },
+    { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
+    { name = "limits", specifier = ">=3.13.0,<4.0.0" },
+    { name = "litellm", specifier = "==1.91.1" },
+    { name = "markdown-it-py", specifier = ">=4.2.0" },
+    { name = "motor", specifier = ">=3.4.0,<4.0.0" },
+    { name = "numpy", specifier = ">=2.2,<2.4" },
+    { name = "pydantic", specifier = ">=2.5.0,<3.0.0" },
+    { name = "pydantic-settings", specifier = ">=2.1.0,<3.0.0" },
+    { name = "pyjwt", specifier = ">=2.8.0,<3.0.0" },
+    { name = "pymongo", specifier = ">=4.6.3,<5.0.0" },
+    { name = "pysbd", specifier = ">=0.3.4" },
+    { name = "python-dotenv", specifier = ">=1.0.0,<2.0.0" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
+    { name = "redis", extras = ["hiredis"], specifier = ">=5.0.0,<6.0.0" },
+    { name = "resend", specifier = ">=2.0.0,<3.0.0" },
+    { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.0.0,<3.0.0" },
+    { name = "slowapi", specifier = ">=0.1.9,<1.0.0" },
+    { name = "structlog", specifier = ">=24.1.0,<25.0.0" },
+    { name = "tiktoken", specifier = ">=0.12.0" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.27.0,<1.0.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.26.0,<1.0.0" },
+    { name = "pytest", specifier = ">=7.4.3,<8.0.0" },
+    { name = "pytest-asyncio", specifier = ">=0.23.2,<1.0.0" },
+    { name = "pytest-xdist", specifier = ">=3.8.0" },
 ]
 
 [[package]]

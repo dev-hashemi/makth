@@ -210,7 +210,7 @@ describe('ThemeContext language & calendar switching', () => {
 
     fireEvent.click(screen.getByText('to-gregory'));
     expect(screen.getByTestId('cal').textContent).toBe('gregory');
-    const stored = JSON.parse(localStorage.getItem('my-inner-pages-theme') || '{}');
+    const stored = JSON.parse(localStorage.getItem('makth-theme') || '{}');
     expect(stored.language).toBe('fa');
     expect(stored.calendar).toBe('gregory');
 

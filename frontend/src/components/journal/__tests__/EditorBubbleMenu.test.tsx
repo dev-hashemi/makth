@@ -75,10 +75,10 @@ describe('EditorBubbleMenu Rich Text Toolbar', () => {
     const input = screen.getByPlaceholderText(/Paste URL/i);
     expect(input).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: 'innerpages.ir' } });
+    fireEvent.change(input, { target: { value: 'makth.example.com' } });
     fireEvent.click(screen.getByTitle(/Apply Link/i));
 
-    expect(mockChain.setLink).toHaveBeenCalledWith({ href: 'https://innerpages.ir' });
+    expect(mockChain.setLink).toHaveBeenCalledWith({ href: 'https://makth.example.com' });
   });
 
   it('unsets link when link button is clicked on existing link', () => {

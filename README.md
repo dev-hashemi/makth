@@ -25,11 +25,11 @@ Your writing is stored on our server so it follows you across devices. AI reflec
 
 ## Documentation Index
 
-- **[DESIGN.md](file:///home/ali/projects/inner-pages/DESIGN.md)** — makth v2 design system, tokens (`tokens.css`), stepped-pause logo geometry, Staircase grammar, `-v2` cache rules, and feature flags.
-- **[docs/architecture/overview.md](file:///home/ali/projects/inner-pages/docs/architecture/overview.md)** — Full-stack FastAPI + React + MongoDB/Redis architecture, data flows, and security model.
-- **[backend/docs/features/import-export.md](file:///home/ali/projects/inner-pages/backend/docs/features/import-export.md)** — Import adapters, date extraction, Tiptap AST codec, ZIP media pre-filtering, and Markdown/JSON export specs.
-- **[docs/changelog.md](file:///home/ali/projects/inner-pages/docs/changelog.md)** — Release history and `[Unreleased]` changelog.
-- **[backend/README.md](file:///home/ali/projects/inner-pages/backend/README.md)** & **[frontend/README.md](file:///home/ali/projects/inner-pages/frontend/README.md)** — Setup, environment variables, commands, and testing guides.
+- **[DESIGN.md](DESIGN.md)** — makth v2 design system, tokens (`tokens.css`), stepped-pause logo geometry, Staircase grammar, `-v2` cache rules, and feature flags.
+- **[docs/architecture/overview.md](docs/architecture/overview.md)** — Full-stack FastAPI + React + MongoDB/Redis architecture, data flows, and security model.
+- **[backend/docs/features/import-export.md](backend/docs/features/import-export.md)** — Import adapters, date extraction, Tiptap AST codec, ZIP media pre-filtering, and Markdown/JSON export specs.
+- **[docs/changelog.md](docs/changelog.md)** — Release history and `[Unreleased]` changelog.
+- **[backend/README.md](backend/README.md)** & **[frontend/README.md](frontend/README.md)** — Setup, environment variables, commands, and testing guides.
 
 ---
 
@@ -42,4 +42,4 @@ make run        # Start backend (uvicorn --reload :8000) and frontend (Vite :517
 make stop       # Stop both processes
 ```
 
-See [backend/README.md](file:///home/ali/projects/inner-pages/backend/README.md) (`uv sync`, `USE_MOCK_LLM=true`) and [frontend/README.md](file:///home/ali/projects/inner-pages/frontend/README.md) (`npm test`, `npm run test:e2e`) for full test and environment instructions.
+See [backend/README.md](backend/README.md) (`uv sync`, `USE_MOCK_LLM=true`) and [frontend/README.md](frontend/README.md) (`npm test`, `npm run test:e2e`) for full test and environment instructions.

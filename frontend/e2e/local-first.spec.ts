@@ -117,7 +117,7 @@ test.describe('Local-first editor regressions', () => {
     });
 
     await page.evaluate(({ draftId, createdAt }) => {
-      localStorage.setItem('my-inner-pages-unsynced-journals', JSON.stringify({
+      localStorage.setItem('makth-unsynced-journals', JSON.stringify({
         [draftId]: {
           id: draftId,
           title: 'Queued draft',
@@ -138,7 +138,7 @@ test.describe('Local-first editor regressions', () => {
     await expect.poll(() => postCount, { timeout: 5000 }).toBe(1);
 
     await expect.poll(async () => page.evaluate(() =>
-      localStorage.getItem('my-inner-pages-unsynced-journals')
+      localStorage.getItem('makth-unsynced-journals')
     ), { timeout: 5000 }).toBe('{}');
   });
 
@@ -154,7 +154,7 @@ test.describe('Local-first editor regressions', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
 
     await expect.poll(async () => page.evaluate(() => {
-      const raw = localStorage.getItem('my-inner-pages-unsynced-journals');
+      const raw = localStorage.getItem('makth-unsynced-journals');
       if (!raw) return null;
       const entries = Object.values(JSON.parse(raw)) as Array<{ content?: string }>;
       return entries.find(entry => entry.content === 'This edit is saved before the page is hidden.')?.content ?? null;
@@ -235,7 +235,7 @@ test.describe('Local-first editor regressions', () => {
   test('isolates offline drafts across different users on the same browser', async ({ page, request }) => {
     // Queue an unsynced draft for User A in localStorage
     await page.evaluate(() => {
-      localStorage.setItem('my-inner-pages-unsynced-journals', JSON.stringify({
+      localStorage.setItem('makth-unsynced-journals', JSON.stringify({
         'draft-user-a': {
           id: 'draft-user-a',
           title: 'User A Private Draft',

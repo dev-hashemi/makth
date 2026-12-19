@@ -47,7 +47,7 @@ uv run pytest tests/Integration/ -v
 
 ## Test Database
 
-The E2E tests use a separate test database (`journaling_app_test`) that is:
+The E2E tests use a separate test database (`makth_app_test`) that is:
 - Created automatically before each test
 - Cleaned up (dropped) automatically after each test
 - Completely isolated from your development/production databases

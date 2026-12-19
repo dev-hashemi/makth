@@ -20,7 +20,7 @@ interface ThemeContextValue {
   resetToDefaults: () => void;
 }
 
-const LOCAL_KEY = 'my-inner-pages-theme';
+const LOCAL_KEY = 'makth-theme';
 
 interface PersistedSettings {
   mode: Mode;

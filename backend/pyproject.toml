@@ -1,5 +1,5 @@
 [project]
-name = "inner-pages"
+name = "makth"
 version = "0.7.0-alpha"
 description = "AI-boosted Journaling API"
 authors = [

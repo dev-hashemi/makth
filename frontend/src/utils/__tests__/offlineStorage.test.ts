@@ -214,7 +214,7 @@ describe('offlineStorage', () => {
 
     it('namespaces IndexedDB name by owner', () => {
       ensureOfflineOwner('user-a');
-      expect(getJournalDbName('entry-1')).toBe('my-inner-pages-journal-user-a-entry-1');
+      expect(getJournalDbName('entry-1')).toBe('makth-journal-user-a-entry-1');
     });
   });
 });

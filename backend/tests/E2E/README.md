@@ -165,7 +165,7 @@ async def test_create_journal_happy_path(authenticated_client: AsyncClient, test
 ## Configuration
 
 ### Test Database
-- **Name**: `journaling_app_test`
+- **Name**: `makth_app_test`
 - **URL**: From test settings (default: `mongodb://localhost:27017`)
 - **Cleanup**: Automatic after each test
 
